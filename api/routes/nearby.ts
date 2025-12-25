@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { query } from '../utils/db';
 import jwt from 'jsonwebtoken';
+import { getJwtSecret } from '../utils/auth';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'GET') {
@@ -15,7 +16,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const token = authHeader.substring(7);
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key') as { userId: string };
+    const decoded = jwt.verify(token, getJwtSecret()) as { userId: string };
 
     const { lat, lng, radius = 5 } = req.query;
 
@@ -27,6 +28,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const userLng = parseFloat(lng as string);
     const radiusMiles = parseFloat(radius as string);
 
+    // Validate coordinates
+    if (isNaN(userLat) || isNaN(userLng)) {
+      return res.status(400).json({ error: 'Invalid latitude or longitude' });
+    }
+    if (isNaN(radiusMiles) || radiusMiles <= 0) {
+      return res.status(400).json({ error: 'Invalid radius' });
+    }
+
     // Get user's skipped events
     const skippedEvents = await query<{ event_id: string }>(
       'SELECT event_id FROM user_skipped_events WHERE user_id = $1',
@@ -35,16 +44,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const skippedEventIds = skippedEvents.map((e) => e.event_id);
 
     // Get all upcoming events
-    const events = await query(
-      `SELECT 
+    let queryString = `
+      SELECT 
         id, title, location, address, lat, lng, start_time, end_time, strip_zone
-       FROM events
-       WHERE start_time > NOW()
-         AND id != ALL($1::uuid[])
-       ORDER BY start_time ASC
-       LIMIT 100`,
-      [skippedEventIds.length > 0 ? skippedEventIds : ['00000000-0000-0000-0000-000000000000']]
-    );
+      FROM events
+      WHERE start_time > NOW()
+    `;
+    const queryParams: any[] = [];
+    
+    if (skippedEventIds.length > 0) {
+      queryString += ` AND id != ALL($1::uuid[])`;
+      queryParams.push(skippedEventIds);
+    }
+    
+    queryString += ` ORDER BY start_time ASC LIMIT 100`;
+    
+    const events = await query(queryString, queryParams.length > 0 ? queryParams : undefined);
 
     // Calculate distances and filter by radius
     const nearbyEvents = events

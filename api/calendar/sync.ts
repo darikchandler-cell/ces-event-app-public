@@ -19,10 +19,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     // Get service account credentials
-    const serviceAccount = JSON.parse(process.env.GOOGLE_CALENDAR_SERVICE_ACCOUNT || '{}');
+    let serviceAccount = {};
+    try {
+      const serviceAccountStr = process.env.GOOGLE_CALENDAR_SERVICE_ACCOUNT;
+      if (serviceAccountStr) {
+        serviceAccount = JSON.parse(serviceAccountStr);
+      }
+    } catch (error) {
+      return res.status(500).json({ error: 'Invalid Google Calendar service account configuration' });
+    }
     const calendarId = process.env.GOOGLE_CALENDAR_ID;
 
-    if (!serviceAccount.client_email || !calendarId) {
+    if (!serviceAccount || typeof serviceAccount !== 'object' || !('client_email' in serviceAccount) || !calendarId) {
       return res.status(500).json({ error: 'Google Calendar not configured' });
     }
 

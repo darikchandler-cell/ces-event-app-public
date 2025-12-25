@@ -1,6 +1,5 @@
-# Neon CLI configuration
-# Run: neon init (if not already initialized)
-# Then: neon migrations apply
+# Neon CLI configuration for CES Event Navigator
+# This file configures the Neon project connection and migration settings
 
 [project]
 name = "ces-event-navigator"
@@ -8,4 +7,47 @@ name = "ces-event-navigator"
 [database]
 # Database connection will be configured via environment variables
 # Use: neon connection-string to get the connection string
+# Connection string format: postgresql://user:password@host/database?sslmode=requireser:password@host/database?sslmode=requireser:password@host/database?sslmode=require
 
+[migrations]
+# Migration directory
+migrations_dir = "database/migrations"
+
+# Migration files to apply in order:
+# 1. 001_initial_schema.sql - Creates all tables, indexes, and foreign key constraints
+# 2. 002_seed_access_codes.sql - Seeds initial access codes
+
+# Foreign Key References (CASCADE rules):
+# - users.access_code_id -> access_codes.id (no cascade, nullable)
+# - user_sessions.user_id -> users.id (ON DELETE CASCADE)
+# - notifications.user_id -> users.id (ON DELETE CASCADE)
+# - notifications.event_id -> events.id (no cascade, nullable)
+# - user_routes.user_id -> users.id (ON DELETE CASCADE)
+# - user_skipped_events.user_id -> users.id (ON DELETE CASCADE)
+# - user_skipped_events.event_id -> events.id (no cascade)
+
+# Indexes created for performance:
+# - idx_events_start_time: For filtering events by date
+# - idx_events_strip_zone: For filtering by Las Vegas Strip zone
+# - idx_events_google_event_id: For quick lookups during sync
+# - idx_notifications_user_id: For user-specific notification queries
+# - idx_notifications_sent_at: For notification history sorting
+# - idx_parking_locations_coords: For geospatial parking queries
+# - idx_user_routes_user_id: For user route queries
+# - idx_user_routes_is_active: For active route filtering
+# - idx_user_skipped_events_user_id: For user skipped events queries
+# - idx_user_skipped_events_event_id: For event-based queries
+
+# Constraints:
+# - All UUID primary keys use gen_random_uuid() for auto-generation
+# - Email addresses are UNIQUE in users table
+# - Access codes are UNIQUE
+# - user_skipped_events has UNIQUE constraint on (user_id, event_id)
+# - Events have UNIQUE constraint on google_event_id
+
+# Data Types:
+# - UUID: For all primary keys and foreign keys
+# - TIMESTAMP: For all date/time fields (stored in UTC)
+# - DECIMAL(10,8) and DECIMAL(11,8): For lat/lng coordinates
+# - UUID[]: For arrays of event IDs in user_routes
+# - INTEGER[]: For optimized route order

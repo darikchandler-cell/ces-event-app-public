@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import jwt from 'jsonwebtoken';
+import { getJwtSecret } from '../utils/auth';
 import { queryOne } from '../utils/db';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -14,7 +15,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const token = authHeader.substring(7);
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key') as { userId: string; email: string };
+    const decoded = jwt.verify(token, getJwtSecret()) as { userId: string; email: string };
 
     // Get user from database
     const user = await queryOne<{

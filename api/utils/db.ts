@@ -1,7 +1,11 @@
 import { neon } from '@neondatabase/serverless';
 
 // Get database connection from environment variable
-const sql = neon(process.env.NEON_DATABASE_URL || '');
+const databaseUrl = process.env.NEON_DATABASE_URL;
+if (!databaseUrl) {
+  throw new Error('NEON_DATABASE_URL environment variable is not set');
+}
+const sql = neon(databaseUrl);
 
 export { sql };
 

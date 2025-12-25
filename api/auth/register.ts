@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { query, queryOne } from '../utils/db';
 import jwt from 'jsonwebtoken';
 import { authService } from './auth-service';
+import { getJwtSecret, getJwtRefreshSecret } from '../utils/auth';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
@@ -63,13 +64,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // Generate tokens
     const token = jwt.sign(
       { userId: user.id, email: user.email },
-      process.env.JWT_SECRET || 'your-secret-key',
+      getJwtSecret(),
       { expiresIn: '7d' }
     );
 
     const refreshToken = jwt.sign(
       { userId: user.id },
-      process.env.JWT_REFRESH_SECRET || 'your-refresh-secret',
+      getJwtRefreshSecret(),
       { expiresIn: '30d' }
     );
 

@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { query } from '../utils/db';
 import jwt from 'jsonwebtoken';
+import { getJwtSecret } from '../utils/auth';
 
 interface EventFilters {
   startDate?: string;
@@ -22,7 +23,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const token = authHeader.substring(7);
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key') as { userId: string };
+    const decoded = jwt.verify(token, getJwtSecret()) as { userId: string };
 
     // Get user's skipped events
     const skippedEvents = await query<{ event_id: string }>(
@@ -65,7 +66,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // Search filter
     if (req.query.search) {
-      filters.push(`(title ILIKE $${paramCount} OR location ILIKE $${paramCount} OR description ILIKE $${paramCount})`);
+      filters.push(`(title ILIKE $${paramCount} OR location ILIKE $${paramCount + 1} OR description ILIKE $${paramCount + 2})`);
       const searchTerm = `%${req.query.search}%`;
       params.push(searchTerm, searchTerm, searchTerm);
       paramCount += 3;

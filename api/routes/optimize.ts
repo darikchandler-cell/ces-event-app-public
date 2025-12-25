@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { query, queryOne } from '../utils/db';
 import jwt from 'jsonwebtoken';
 import { Client } from '@googlemaps/google-maps-services-js';
+import { getJwtSecret } from '../utils/auth';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
@@ -16,7 +17,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const token = authHeader.substring(7);
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key') as { userId: string };
+    const decoded = jwt.verify(token, getJwtSecret()) as { userId: string };
 
     const { eventIds, currentLocation } = req.body;
 
@@ -147,8 +148,10 @@ async function optimizeRoute(events: any[], currentLocation?: { lat: number; lng
 
         if (response.data.routes && response.data.routes.length > 0) {
           const route = response.data.routes[0];
-          travelTime = route.legs[0].duration_in_traffic?.value || route.legs[0].duration.value || travelTime;
-          totalDistance += route.legs[0].distance.value || 0;
+          if (route.legs && route.legs.length > 0) {
+            travelTime = route.legs[0].duration_in_traffic?.value || route.legs[0].duration.value || travelTime;
+            totalDistance += route.legs[0].distance.value || 0;
+          }
         }
       } catch (error) {
         console.error('Google Maps API error:', error);
@@ -223,7 +226,7 @@ async function saveRoute(userId: string, eventIds: string[], optimizedRoute: any
     `INSERT INTO user_routes (user_id, event_ids, optimized_order, is_active)
      VALUES ($1, $2, $3, true)
      RETURNING id`,
-    [userId, eventIds, optimizedRoute.order.map((_: any, i: number) => i)]
+    [userId, eventIds, optimizedRoute.order]
   );
 
   return result?.id || '';
