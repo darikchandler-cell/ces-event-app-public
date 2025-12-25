@@ -19,6 +19,7 @@ import { zoneNames } from '../../constants/colors';
 import { detectConflicts } from '../../utils/routeOptimizer';
 import { shareRoute } from '../../utils/shareRoute';
 import { analytics } from '../../services/analytics';
+import LoadingSpinner from '../../components/LoadingSpinner';
 
 export default function RoutePlanningScreen() {
   const navigation = useNavigation();
@@ -28,6 +29,7 @@ export default function RoutePlanningScreen() {
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [optimizedRoute, setOptimizedRoute] = useState<any>(null);
   const [conflicts, setConflicts] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
 
   // Pre-select event if passed from navigation
   useEffect(() => {
@@ -225,7 +227,10 @@ export default function RoutePlanningScreen() {
       )}
 
       {/* Events List */}
-      <FlatList
+      {isLoading ? (
+        <LoadingSpinner message="Loading events..." />
+      ) : (
+        <FlatList
         data={events}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
@@ -254,7 +259,8 @@ export default function RoutePlanningScreen() {
             <Text style={styles.emptyText}>No events available</Text>
           </View>
         }
-      />
+        />
+      )}
 
       {/* Optimize Button */}
       {selectedEventIds.size > 0 && (

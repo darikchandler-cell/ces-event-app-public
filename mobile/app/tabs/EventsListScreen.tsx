@@ -15,20 +15,25 @@ import { useEvents } from '../../hooks/useEvents';
 import EventCard from '../../components/EventCard';
 import { Event } from '../../types';
 import { apiService } from '../../services/api';
+import { useAnalytics } from '../../hooks/useAnalytics';
+import { analytics } from '../../services/analytics';
 
 export default function EventsListScreen() {
   const navigation = useNavigation();
+  useAnalytics('EventsList');
   const { events, isLoading, isRefreshing, error, lastSync, isOffline, refresh } = useEvents({
     autoSync: true,
   });
 
   const handleEventPress = (event: Event) => {
+    analytics.trackEventInteraction(event.id, 'view');
     navigation.navigate('EventDetail' as never, { event } as never);
   };
 
   const handleSkipEvent = async (eventId: string) => {
     try {
       await apiService.skipEvent(eventId);
+      analytics.trackEventInteraction(eventId, 'skip');
       refresh();
     } catch (error) {
       console.error('Error skipping event:', error);
@@ -36,6 +41,7 @@ export default function EventsListScreen() {
   };
 
   const handleAddToRoute = (eventId: string) => {
+    analytics.trackEventInteraction(eventId, 'add_to_route');
     // Navigate to route planning with event pre-selected
     navigation.navigate('Plan' as never, { selectedEventId: eventId } as never);
   };

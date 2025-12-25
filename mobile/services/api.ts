@@ -103,6 +103,15 @@ class ApiService {
       method: 'DELETE',
     });
   }
+
+  // Parking
+  async getNearbyParking(
+    lat: number,
+    lng: number,
+    radius: number = 1000
+  ): Promise<{ parkingLocations: any[]; count: number }> {
+    return this.request(`/parking/nearby?lat=${lat}&lng=${lng}&radius=${radius}`);
+  }
 }
 
 export const apiService = new ApiService();
