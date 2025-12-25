@@ -85,6 +85,24 @@ class ApiService {
       body: JSON.stringify({ eventId }),
     });
   }
+
+  // Routes
+  async saveRoute(name: string, eventIds: string[], optimizedOrder: number[]): Promise<{ routeId: string }> {
+    return this.request('/routes/save', {
+      method: 'POST',
+      body: JSON.stringify({ name, eventIds, optimizedOrder }),
+    });
+  }
+
+  async getRoutes(): Promise<{ routes: any[] }> {
+    return this.request('/routes/list');
+  }
+
+  async deleteRoute(routeId: string): Promise<void> {
+    return this.request(`/routes/delete?routeId=${routeId}`, {
+      method: 'DELETE',
+    });
+  }
 }
 
 export const apiService = new ApiService();

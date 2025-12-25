@@ -26,6 +26,9 @@ import { AuthProvider, useAuth } from './hooks/useAuth';
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
+// Initialize analytics
+analytics.initialize();
+
 function MainTabs() {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';

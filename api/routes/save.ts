@@ -1,0 +1,48 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { query, queryOne } from '../utils/db';
+import jwt from 'jsonwebtoken';
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const token = authHeader.substring(7);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key') as { userId: string };
+
+    const { name, eventIds, optimizedOrder } = req.body;
+
+    if (!name || !eventIds || !Array.isArray(eventIds)) {
+      return res.status(400).json({ error: 'Name and event IDs are required' });
+    }
+
+    // Deactivate existing routes with same name
+    await query(
+      'UPDATE user_routes SET is_active = false WHERE user_id = $1 AND name = $2',
+      [decoded.userId, name]
+    );
+
+    // Create new route
+    const result = await queryOne<{ id: string }>(
+      `INSERT INTO user_routes (user_id, name, event_ids, optimized_order, is_active)
+       VALUES ($1, $2, $3, $4, true)
+       RETURNING id`,
+      [decoded.userId, name, eventIds, optimizedOrder || eventIds.map((_: any, i: number) => i)]
+    );
+
+    return res.status(200).json({
+      success: true,
+      routeId: result?.id,
+    });
+  } catch (error) {
+    console.error('Save route error:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+}
+
