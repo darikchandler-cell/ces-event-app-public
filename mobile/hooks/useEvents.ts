@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { apiService } from '../services/api';
 import { Event } from '../types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { notificationService } from '../services/notifications';
+import { useAuth } from './useAuth';
 
 const EVENTS_CACHE_KEY = 'events_cache';
 const CACHE_EXPIRY = 15 * 60 * 1000; // 15 minutes
@@ -18,6 +20,7 @@ interface UseEventsOptions {
 
 export function useEvents(options: UseEventsOptions = {}) {
   const { autoSync = true, filters } = options;
+  const { user } = useAuth();
   const [events, setEvents] = useState<Event[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -95,6 +98,21 @@ export function useEvents(options: UseEventsOptions = {}) {
       setLastSync(new Date());
       setIsOffline(false);
       await cacheEvents(transformedEvents);
+
+      // Schedule notifications for upcoming events
+      if (user) {
+        try {
+          const upcomingEvents = transformedEvents.filter(
+            (e) => e.startTime > new Date()
+          );
+          await notificationService.scheduleMultipleNotifications(
+            upcomingEvents,
+            user.notificationPreferenceMinutes || 30
+          );
+        } catch (error) {
+          console.error('Error scheduling notifications:', error);
+        }
+      }
     } catch (err: any) {
       setError(err.message || 'Failed to load events');
       setIsOffline(true);
