@@ -10,10 +10,12 @@ import {
   Modal,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import { apiService } from '../../services/api';
 import LoadingSpinner from '../../components/LoadingSpinner';
+import { MainTabParamList } from '../../types/navigation';
 
 interface SavedRoute {
   id: string;
@@ -25,8 +27,10 @@ interface SavedRoute {
   updated: Date;
 }
 
+type NavigationProp = BottomTabNavigationProp<MainTabParamList>;
+
 export default function SavedRoutesScreen() {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NavigationProp>();
   const [routes, setRoutes] = useState<SavedRoute[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showSaveModal, setShowSaveModal] = useState(false);
@@ -75,10 +79,9 @@ export default function SavedRoutesScreen() {
   };
 
   const handleLoadRoute = (route: SavedRoute) => {
-    navigation.navigate('Plan' as never, {
-      routeId: route.id,
-      eventIds: route.eventIds,
-    } as never);
+    navigation.navigate('Plan', {
+      selectedEventId: route.eventIds[0], // Use first event ID as selected
+    });
   };
 
   const handleDeleteRoute = (routeId: string, routeName: string) => {

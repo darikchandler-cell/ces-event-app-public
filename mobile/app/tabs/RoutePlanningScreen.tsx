@@ -10,6 +10,8 @@ import {
   Alert,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { StackNavigationProp } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
 import { useEvents } from '../../hooks/useEvents';
 import { apiService } from '../../services/api';
@@ -20,9 +22,14 @@ import { detectConflicts } from '../../utils/routeOptimizer';
 import { shareRoute } from '../../utils/shareRoute';
 import { analytics } from '../../services/analytics';
 import LoadingSpinner from '../../components/LoadingSpinner';
+import { MainTabParamList, RootStackParamList } from '../../types/navigation';
+
+type TabNavigationProp = BottomTabNavigationProp<MainTabParamList>;
+type StackNavigationProp = StackNavigationProp<RootStackParamList>;
 
 export default function RoutePlanningScreen() {
-  const navigation = useNavigation();
+  const tabNavigation = useNavigation<TabNavigationProp>();
+  const stackNavigation = useNavigation<StackNavigationProp>();
   const route = useRoute();
   const { events } = useEvents({ autoSync: true });
   const [selectedEventIds, setSelectedEventIds] = useState<Set<string>>(new Set());
@@ -114,7 +121,7 @@ export default function RoutePlanningScreen() {
   };
 
   const handleViewOnMap = () => {
-    navigation.navigate('Map' as never, { route: optimizedRoute } as never);
+    tabNavigation.navigate('Map', { route: optimizedRoute });
   };
 
   const selectedEvents = events.filter((e) => selectedEventIds.has(e.id));
@@ -172,7 +179,7 @@ export default function RoutePlanningScreen() {
             </Text>
             <TouchableOpacity
               onPress={() => {
-                navigation.navigate('ConflictResolution' as never, {
+                stackNavigation.navigate('ConflictResolution', {
                   conflicts,
                   onResolve: (eventId: string) => {
                     setSelectedEventIds((prev) => {
