@@ -34,9 +34,9 @@ export default function MapScreen() {
     if (routeData) {
       setOptimizedRoute(routeData);
       // Set route coordinates for polyline
-      if (routeData.events) {
+      if (routeData.events && Array.isArray(routeData.events)) {
         const coords = routeData.events
-          .filter((e: Event) => e.lat && e.lng)
+          .filter((e: Event) => e && e.lat && e.lng && !isNaN(e.lat) && !isNaN(e.lng))
           .map((e: Event) => ({
             latitude: e.lat,
             longitude: e.lng,
@@ -79,13 +79,15 @@ export default function MapScreen() {
       setOptimizedRoute(result);
 
       // Set route coordinates
-      const coords = result.events
-        .filter((e: Event) => e.lat && e.lng)
-        .map((e: Event) => ({
-          latitude: e.lat,
-          longitude: e.lng,
-        }));
-      setRouteCoordinates(coords);
+      if (result.events && Array.isArray(result.events)) {
+        const coords = result.events
+          .filter((e: Event) => e && e.lat && e.lng && !isNaN(e.lat) && !isNaN(e.lng))
+          .map((e: Event) => ({
+            latitude: e.lat,
+            longitude: e.lng,
+          }));
+        setRouteCoordinates(coords);
+      }
     } catch (error) {
       console.error('Route optimization error:', error);
     } finally {
@@ -128,35 +130,36 @@ export default function MapScreen() {
         showsMyLocationButton={false}
       >
         {/* Event Markers */}
-        {events.map((event) => {
-          if (!event.lat || !event.lng) return null;
-          const isSelected = selectedEvents.some((e) => e.id === event.id);
-          return (
-            <Marker
-              key={event.id}
-              coordinate={{
-                latitude: event.lat,
-                longitude: event.lng,
-              }}
-              pinColor={getMarkerColor(event.zone)}
-              title={event.title}
-              description={event.location}
-              onPress={() => {
-                if (isSelected) {
-                  handleRemoveEvent(event.id);
-                } else {
-                  setSelectedEvents((prev) => [...prev, event]);
-                }
-              }}
-            >
-              {isSelected && (
-                <View style={styles.selectedMarker}>
-                  <View style={[styles.markerDot, { backgroundColor: getMarkerColor(event.zone) }]} />
-                </View>
-              )}
-            </Marker>
-          );
-        })}
+        {events
+          .filter((event) => event && event.lat && event.lng && !isNaN(event.lat) && !isNaN(event.lng))
+          .map((event) => {
+            const isSelected = selectedEvents.some((e) => e && e.id === event.id);
+            return (
+              <Marker
+                key={event.id}
+                coordinate={{
+                  latitude: event.lat,
+                  longitude: event.lng,
+                }}
+                pinColor={getMarkerColor(event.zone)}
+                title={event.title}
+                description={event.location}
+                onPress={() => {
+                  if (isSelected) {
+                    handleRemoveEvent(event.id);
+                  } else {
+                    setSelectedEvents((prev) => [...prev, event]);
+                  }
+                }}
+              >
+                {isSelected && (
+                  <View style={styles.selectedMarker}>
+                    <View style={[styles.markerDot, { backgroundColor: getMarkerColor(event.zone) }]} />
+                  </View>
+                )}
+              </Marker>
+            );
+          })}
 
         {/* Route Line */}
         {routeCoordinates.length > 1 && (
@@ -246,13 +249,18 @@ export default function MapScreen() {
           </TouchableOpacity>
         )}
 
-        {optimizedRoute && (
+        {optimizedRoute && selectedEvents.length > 0 && selectedEvents[0]?.lat && selectedEvents[0]?.lng && (
           <TouchableOpacity
             style={styles.startNavigationButton}
             onPress={() => {
               // Open Maps app with route
-              const url = `https://www.google.com/maps/dir/?api=1&destination=${selectedEvents[0].lat},${selectedEvents[0].lng}`;
-              Linking.openURL(url);
+              const firstEvent = selectedEvents[0];
+              if (firstEvent && firstEvent.lat && firstEvent.lng) {
+                const url = `https://www.google.com/maps/dir/?api=1&destination=${firstEvent.lat},${firstEvent.lng}`;
+                Linking.openURL(url).catch((error) => {
+                  console.error('Error opening Maps:', error);
+                });
+              }
             }}
           >
             <Ionicons name="navigate" size={20} color="#ffffff" />

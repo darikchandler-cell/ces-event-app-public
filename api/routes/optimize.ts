@@ -74,10 +74,28 @@ async function optimizeRoute(events: any[], currentLocation?: { lat: number; lng
   const client = new Client({});
   const apiKey = process.env.GOOGLE_MAPS_API_KEY || '';
 
+  // Validate events array
+  if (!events || events.length === 0) {
+    throw new Error('No events provided for optimization');
+  }
+
+  // Validate event coordinates
+  const validEvents = events.filter((e: any) => 
+    e && e.lat && e.lng && !isNaN(parseFloat(e.lat)) && !isNaN(parseFloat(e.lng))
+  );
+
+  if (validEvents.length === 0) {
+    throw new Error('No events with valid coordinates');
+  }
+
   // Simple nearest neighbor algorithm
   // Start from current location or first event
-  const startPoint = currentLocation || { lat: parseFloat(events[0].lat), lng: parseFloat(events[0].lng) };
-  const remaining = [...events];
+  const firstEvent = validEvents[0];
+  const startPoint = currentLocation || { 
+    lat: parseFloat(firstEvent.lat), 
+    lng: parseFloat(firstEvent.lng) 
+  };
+  const remaining = [...validEvents];
   const order: string[] = [];
   let totalTime = 0;
   let totalDistance = 0;
@@ -96,14 +114,17 @@ async function optimizeRoute(events: any[], currentLocation?: { lat: number; lng
     let nearestIndex = 0;
 
     for (let i = 1; i < remaining.length; i++) {
-      const distance = calculateDistance(
-        current.lat,
-        current.lng,
-        parseFloat(remaining[i].lat),
-        parseFloat(remaining[i].lng)
-      );
+      const event = remaining[i];
+      if (!event || !event.lat || !event.lng) continue;
+      
+      const lat = parseFloat(event.lat);
+      const lng = parseFloat(event.lng);
+      
+      if (isNaN(lat) || isNaN(lng)) continue;
+      
+      const distance = calculateDistance(current.lat, current.lng, lat, lng);
       if (distance < nearestDistance) {
-        nearest = remaining[i];
+        nearest = event;
         nearestDistance = distance;
         nearestIndex = i;
       }
@@ -137,10 +158,18 @@ async function optimizeRoute(events: any[], currentLocation?: { lat: number; lng
       totalDistance += nearestDistance * 1609.34;
     }
 
-    order.push(nearest.id);
-    totalTime += travelTime;
-    current = { lat: parseFloat(nearest.lat), lng: parseFloat(nearest.lng) };
-    remaining.splice(nearestIndex, 1);
+    if (nearest && nearest.id) {
+      order.push(nearest.id);
+      totalTime += travelTime;
+      const nearestLat = parseFloat(nearest.lat);
+      const nearestLng = parseFloat(nearest.lng);
+      if (!isNaN(nearestLat) && !isNaN(nearestLng)) {
+        current = { lat: nearestLat, lng: nearestLng };
+      }
+      remaining.splice(nearestIndex, 1);
+    } else {
+      break; // No valid nearest event found
+    }
   }
 
   // Calculate efficiency savings (vs chronological order)

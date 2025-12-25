@@ -33,9 +33,18 @@ export function useEvents(options: UseEventsOptions = {}) {
       const cached = await AsyncStorage.getItem(EVENTS_CACHE_KEY);
       if (cached) {
         const { events: cachedEvents, timestamp } = JSON.parse(cached);
+        if (!cachedEvents || !Array.isArray(cachedEvents)) {
+          return false;
+        }
         const cacheAge = Date.now() - timestamp;
         if (cacheAge < CACHE_EXPIRY) {
-          setEvents(cachedEvents);
+          // Transform dates back from strings
+          const transformedEvents = cachedEvents.map((e: any) => ({
+            ...e,
+            startTime: e.startTime ? new Date(e.startTime) : new Date(),
+            endTime: e.endTime ? new Date(e.endTime) : new Date(),
+          }));
+          setEvents(transformedEvents);
           setLastSync(new Date(timestamp));
           return true;
         }
@@ -80,19 +89,26 @@ export function useEvents(options: UseEventsOptions = {}) {
       // Fetch from API
       const response = await apiService.getEvents(filters);
       
+      // Validate response
+      if (!response || !response.events || !Array.isArray(response.events)) {
+        throw new Error('Invalid response from server');
+      }
+      
       // Transform API response to Event type
-      const transformedEvents: Event[] = response.events.map((e: any) => ({
-        id: e.id,
-        title: e.title,
-        location: e.location,
-        address: e.address || e.location,
-        startTime: new Date(e.startTime),
-        endTime: new Date(e.endTime),
-        zone: e.zone,
-        description: e.description || '',
-        lat: e.lat || 0,
-        lng: e.lng || 0,
-      }));
+      const transformedEvents: Event[] = response.events
+        .filter((e: any) => e && e.id && e.title) // Filter out invalid events
+        .map((e: any) => ({
+          id: e.id,
+          title: e.title || 'Untitled Event',
+          location: e.location || 'Location TBD',
+          address: e.address || e.location || 'Location TBD',
+          startTime: e.startTime ? new Date(e.startTime) : new Date(),
+          endTime: e.endTime ? new Date(e.endTime) : new Date(),
+          zone: e.zone || 'off-strip',
+          description: e.description || '',
+          lat: e.lat && !isNaN(parseFloat(e.lat)) ? parseFloat(e.lat) : 0,
+          lng: e.lng && !isNaN(parseFloat(e.lng)) ? parseFloat(e.lng) : 0,
+        }));
 
       setEvents(transformedEvents);
       setLastSync(new Date());

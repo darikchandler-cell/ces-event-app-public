@@ -40,15 +40,22 @@ export default function SavedRoutesScreen() {
     setIsLoading(true);
     try {
       const response = await apiService.getRoutes();
-      setRoutes(
-        response.routes.map((r: any) => ({
-          ...r,
-          created: new Date(r.created),
-          updated: new Date(r.updated),
-        }))
-      );
+      if (response && response.routes && Array.isArray(response.routes)) {
+        setRoutes(
+          response.routes
+            .filter((r: any) => r && r.id) // Filter out invalid routes
+            .map((r: any) => ({
+              ...r,
+              created: r.created ? new Date(r.created) : new Date(),
+              updated: r.updated ? new Date(r.updated) : new Date(),
+            }))
+        );
+      } else {
+        setRoutes([]);
+      }
     } catch (error) {
       console.error('Error loading routes:', error);
+      setRoutes([]);
     } finally {
       setIsLoading(false);
     }

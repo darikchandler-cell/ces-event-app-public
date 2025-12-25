@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Linking,
+  Alert,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import * as Location from 'expo-location';
@@ -44,20 +45,28 @@ export default function NearestEventScreen() {
 
       const response = await apiService.getNearbyEvents(coords.lat, coords.lng, radius);
       
+      // Validate response
+      if (!response || !response.events || !Array.isArray(response.events)) {
+        setNearbyEvents([]);
+        return;
+      }
+      
       // Transform and add distance
-      const eventsWithDistance = response.events.map((e: any) => ({
-        id: e.id,
-        title: e.title,
-        location: e.location,
-        address: e.address || e.location,
-        startTime: new Date(e.startTime),
-        endTime: new Date(e.endTime),
-        zone: e.zone,
-        description: e.description || '',
-        lat: e.lat || 0,
-        lng: e.lng || 0,
-        distance: e.distance,
-      }));
+      const eventsWithDistance = response.events
+        .filter((e: any) => e && e.id && e.title) // Filter invalid events
+        .map((e: any) => ({
+          id: e.id,
+          title: e.title || 'Untitled Event',
+          location: e.location || 'Location TBD',
+          address: e.address || e.location || 'Location TBD',
+          startTime: e.startTime ? new Date(e.startTime) : new Date(),
+          endTime: e.endTime ? new Date(e.endTime) : new Date(),
+          zone: e.zone || 'off-strip',
+          description: e.description || '',
+          lat: e.lat && !isNaN(parseFloat(e.lat)) ? parseFloat(e.lat) : 0,
+          lng: e.lng && !isNaN(parseFloat(e.lng)) ? parseFloat(e.lng) : 0,
+          distance: e.distance && !isNaN(parseFloat(e.distance)) ? parseFloat(e.distance) : 0,
+        }));
 
       setNearbyEvents(eventsWithDistance);
     } catch (error) {
@@ -68,8 +77,15 @@ export default function NearestEventScreen() {
   };
 
   const handleNavigate = (event: Event) => {
+    if (!event.lat || !event.lng || isNaN(event.lat) || isNaN(event.lng)) {
+      Alert.alert('Error', 'Event location is not available');
+      return;
+    }
     const url = `https://www.google.com/maps/dir/?api=1&destination=${event.lat},${event.lng}`;
-    Linking.openURL(url);
+    Linking.openURL(url).catch((error) => {
+      console.error('Error opening Maps:', error);
+      Alert.alert('Error', 'Could not open Maps app');
+    });
   };
 
   const radiusOptions = [1, 3, 5, 10];

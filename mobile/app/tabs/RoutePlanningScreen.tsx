@@ -74,16 +74,24 @@ export default function RoutePlanningScreen() {
     setIsOptimizing(true);
     try {
       const result = await apiService.optimizeRoute(Array.from(selectedEventIds));
+      
+      // Validate result
+      if (!result || !result.events || !Array.isArray(result.events)) {
+        throw new Error('Invalid route optimization result');
+      }
+      
       setOptimizedRoute(result);
       
       // Track analytics
       analytics.trackRouteOptimization(
         selectedEventIds.size,
         result.efficiencySavings || 0,
-        result.totalDistance
+        result.totalDistance || 0
       );
-    } catch (error) {
+    } catch (error: any) {
       console.error('Route optimization error:', error);
+      // Show error to user
+      Alert.alert('Error', error.message || 'Failed to optimize route');
     } finally {
       setIsOptimizing(false);
     }

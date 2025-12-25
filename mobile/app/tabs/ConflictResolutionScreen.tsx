@@ -54,12 +54,20 @@ export default function ConflictResolutionScreen() {
     navigation.goBack();
   };
 
-  const mapRegion = {
-    latitude: (event1.lat + event2.lat) / 2,
-    longitude: (event1.lng + event2.lng) / 2,
-    latitudeDelta: 0.05,
-    longitudeDelta: 0.05,
-  };
+  const mapRegion = (event1.lat && event1.lng && event2.lat && event2.lng &&
+                     !isNaN(event1.lat) && !isNaN(event1.lng) && !isNaN(event2.lat) && !isNaN(event2.lng))
+    ? {
+        latitude: (event1.lat + event2.lat) / 2,
+        longitude: (event1.lng + event2.lng) / 2,
+        latitudeDelta: 0.05,
+        longitudeDelta: 0.05,
+      }
+    : {
+        latitude: 36.1147, // Las Vegas Strip center fallback
+        longitude: -115.1728,
+        latitudeDelta: 0.1,
+        longitudeDelta: 0.1,
+      };
 
   return (
     <ScrollView style={styles.container}>
@@ -88,35 +96,38 @@ export default function ConflictResolutionScreen() {
         </View>
       </View>
 
-      {/* Map Preview */}
-      <View style={styles.mapContainer}>
-        <MapView
-          style={styles.map}
-          provider={PROVIDER_GOOGLE}
-          initialRegion={mapRegion}
-          scrollEnabled={false}
-          zoomEnabled={false}
-        >
-          <Marker
-            coordinate={{ latitude: event1.lat, longitude: event1.lng }}
-            pinColor={zoneColors[event1.zone]}
-            title={event1.title}
-          />
-          <Marker
-            coordinate={{ latitude: event2.lat, longitude: event2.lng }}
-            pinColor={zoneColors[event2.zone]}
-            title={event2.title}
-          />
-          <Polyline
-            coordinates={[
-              { latitude: event1.lat, longitude: event1.lng },
-              { latitude: event2.lat, longitude: event2.lng },
-            ]}
-            strokeColor="#f59e0b"
-            strokeWidth={2}
-          />
-        </MapView>
-      </View>
+        {/* Map Preview */}
+      {event1.lat && event1.lng && event2.lat && event2.lng &&
+       !isNaN(event1.lat) && !isNaN(event1.lng) && !isNaN(event2.lat) && !isNaN(event2.lng) ? (
+        <View style={styles.mapContainer}>
+          <MapView
+            style={styles.map}
+            provider={PROVIDER_GOOGLE}
+            initialRegion={mapRegion}
+            scrollEnabled={false}
+            zoomEnabled={false}
+          >
+            <Marker
+              coordinate={{ latitude: event1.lat, longitude: event1.lng }}
+              pinColor={zoneColors[event1.zone]}
+              title={event1.title}
+            />
+            <Marker
+              coordinate={{ latitude: event2.lat, longitude: event2.lng }}
+              pinColor={zoneColors[event2.zone]}
+              title={event2.title}
+            />
+            <Polyline
+              coordinates={[
+                { latitude: event1.lat, longitude: event1.lng },
+                { latitude: event2.lat, longitude: event2.lng },
+              ]}
+              strokeColor="#f59e0b"
+              strokeWidth={2}
+            />
+          </MapView>
+        </View>
+      )}
 
       {/* Event Cards */}
       <View style={styles.eventsContainer}>
