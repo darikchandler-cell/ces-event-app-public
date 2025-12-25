@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Linking,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -38,8 +39,15 @@ export default function EventDetailScreen() {
   };
 
   const handleGetDirections = () => {
+    if (!event.lat || !event.lng || isNaN(event.lat) || isNaN(event.lng)) {
+      Alert.alert('Error', 'Event location is not available');
+      return;
+    }
     const url = `https://www.google.com/maps/dir/?api=1&destination=${event.lat},${event.lng}`;
-    Linking.openURL(url);
+    Linking.openURL(url).catch((error) => {
+      console.error('Error opening Maps:', error);
+      Alert.alert('Error', 'Could not open Maps app');
+    });
   };
 
   const handleAddToRoute = () => {

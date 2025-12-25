@@ -68,13 +68,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const stripZone = determineStripZone(event.location || '');
 
         // Geocode location (simplified - you'll want to use Google Geocoding API)
-        const { lat, lng } = await geocodeLocation(event.location || '');
+        const geocodeResult = await geocodeLocation(event.location || '');
+        const lat = geocodeResult?.lat || 36.1147; // Default to Las Vegas Strip center
+        const lng = geocodeResult?.lng || -115.1728;
 
         // Check if event already exists
         const existing = await queryOne<{ id: string }>(
           'SELECT id FROM events WHERE google_event_id = $1',
           [event.id]
         );
+
+        // Validate dates
+        const startDate = new Date(startTime);
+        const endDate = new Date(endTime);
+        
+        if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+          console.error(`Invalid dates for event ${event.id}`);
+          errors++;
+          continue;
+        }
 
         if (existing) {
           // Update existing event
@@ -84,11 +96,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                  description = $6, strip_zone = $7, lat = $8, lng = $9, updated_at = NOW()
              WHERE id = $10`,
             [
-              event.summary,
+              event.summary || 'Untitled Event',
               event.location || '',
               event.location || '',
-              new Date(startTime),
-              new Date(endTime),
+              startDate,
+              endDate,
               event.description || '',
               stripZone,
               lat,
@@ -105,11 +117,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
             [
               event.id,
-              event.summary,
+              event.summary || 'Untitled Event',
               event.location || '',
               event.location || '',
-              new Date(startTime),
-              new Date(endTime),
+              startDate,
+              endDate,
               event.description || '',
               stripZone,
               lat,
