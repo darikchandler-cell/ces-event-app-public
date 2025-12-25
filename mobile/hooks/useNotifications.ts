@@ -18,7 +18,9 @@ export function useNotifications() {
 
   const checkPermissions = async () => {
     const granted = await notificationService.requestPermissions();
-    setHasPermission(granted);
+    if (granted) {
+      setHasPermission(true);
+    }
   };
 
   const loadScheduledNotifications = async () => {

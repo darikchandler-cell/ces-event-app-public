@@ -65,9 +65,7 @@ class NotificationService {
         data: { eventId: event.id, type: 'pre_event' },
         sound: true,
       },
-      trigger: {
-        date: notificationTime,
-      },
+      trigger: notificationTime,
     });
 
     return notificationId;

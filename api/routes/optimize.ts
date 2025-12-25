@@ -118,8 +118,8 @@ async function optimizeRoute(events: any[], currentLocation?: { lat: number; lng
             origin: `${current.lat},${current.lng}`,
             destination: `${nearest.lat},${nearest.lng}`,
             key: apiKey,
-            mode: 'driving',
-            traffic_model: 'best_guess',
+            mode: 'driving' as any,
+            traffic_model: 'best_guess' as any,
             departure_time: 'now',
           },
         });

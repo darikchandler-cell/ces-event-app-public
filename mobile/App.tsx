@@ -111,6 +111,24 @@ function AppNavigator() {
           border: theme.colors.border,
           notification: theme.colors.primary,
         },
+        fonts: {
+          regular: {
+            fontFamily: 'System',
+            fontWeight: '400' as const,
+          },
+          medium: {
+            fontFamily: 'System',
+            fontWeight: '500' as const,
+          },
+          bold: {
+            fontFamily: 'System',
+            fontWeight: '700' as const,
+          },
+          heavy: {
+            fontFamily: 'System',
+            fontWeight: '900' as const,
+          },
+        },
       }}
     >
       <Stack.Navigator screenOptions={{ headerShown: false }}>
