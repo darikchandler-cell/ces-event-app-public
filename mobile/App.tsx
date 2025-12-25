@@ -105,6 +105,7 @@ function AppNavigator() {
         ) : (
           <>
             <Stack.Screen name="MainTabs" component={MainTabs} />
+            <Stack.Screen name="Search" component={require('./app/tabs/SearchScreen').default} />
             <Stack.Screen name="Settings" component={SettingsScreen} />
           </>
         )}
