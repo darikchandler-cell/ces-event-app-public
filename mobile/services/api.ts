@@ -1,4 +1,4 @@
-import { API_URL } from '../constants/config';
+import { config } from '../constants/config';
 import * as SecureStore from 'expo-secure-store';
 import { Event, RouteOptimizationResult } from '../types';
 
@@ -12,7 +12,7 @@ class ApiService {
     options: RequestInit = {}
   ): Promise<T> {
     const token = await this.getAuthToken();
-    const url = `${API_URL}${endpoint}`;
+    const url = `${config.apiUrl}${endpoint}`;
 
     const response = await fetch(url, {
       ...options,

@@ -125,63 +125,64 @@ export default function EventCard({
         ]}
         {...(onSkip || onAddToRoute ? panResponder.panHandlers : {})}
       >
-        <TouchableOpacity
-          onPress={onPress}
-          activeOpacity={0.7}
-          style={styles.cardContent}
-        >
-      {/* Color-coded left border */}
-      <View style={[styles.colorBorder, { backgroundColor: zoneColor }]} />
+        {/* Color-coded left border */}
+        <View style={[styles.colorBorder, { backgroundColor: zoneColor }]} />
 
-      <View style={styles.content}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.title} numberOfLines={2}>
-            {event.title}
-          </Text>
-          <View style={[styles.zoneBadge, { backgroundColor: zoneColor + '20' }]}>
-            <View style={[styles.zoneDot, { backgroundColor: zoneColor }]} />
-            <Text style={[styles.zoneText, { color: zoneColor }]}>{zoneName}</Text>
-          </View>
-        </View>
+        <View style={styles.content}>
+          <TouchableOpacity
+            onPress={onPress}
+            activeOpacity={0.7}
+            style={styles.cardContent}
+          >
+            {/* Header */}
+            <View style={styles.header}>
+              <Text style={styles.title} numberOfLines={2}>
+                {event.title}
+              </Text>
+              <View style={[styles.zoneBadge, { backgroundColor: zoneColor + '20' }]}>
+                <View style={[styles.zoneDot, { backgroundColor: zoneColor }]} />
+                <Text style={[styles.zoneText, { color: zoneColor }]}>{zoneName}</Text>
+              </View>
+            </View>
 
-        {/* Location */}
-        <Text style={styles.location} numberOfLines={1}>
-          📍 {event.location}
-        </Text>
-
-        {/* Time and Distance */}
-        <View style={styles.footer}>
-          <Text style={styles.time}>{getTimeDisplay()}</Text>
-          {showDistance && distance !== undefined && (
-            <Text style={styles.distance}>
-              {distance.toFixed(1)} miles • {Math.round(distance * 2)} min
+            {/* Location */}
+            <Text style={styles.location} numberOfLines={1}>
+              📍 {event.location}
             </Text>
+
+            {/* Time and Distance */}
+            <View style={styles.footer}>
+              <Text style={styles.time}>{getTimeDisplay()}</Text>
+              {showDistance && distance !== undefined && (
+                <Text style={styles.distance}>
+                  {distance.toFixed(1)} miles • {Math.round(distance * 2)} min
+                </Text>
+              )}
+            </View>
+          </TouchableOpacity>
+
+          {/* Actions */}
+          {(onSkip || onAddToRoute) && (
+            <View style={styles.actions}>
+              {onSkip && (
+                <TouchableOpacity
+                  style={[styles.actionButton, styles.skipButton]}
+                  onPress={onSkip}
+                >
+                  <Text style={styles.skipButtonText}>Skip</Text>
+                </TouchableOpacity>
+              )}
+              {onAddToRoute && (
+                <TouchableOpacity
+                  style={[styles.actionButton, styles.addButton]}
+                  onPress={onAddToRoute}
+                >
+                  <Text style={styles.addButtonText}>Add to Route</Text>
+                </TouchableOpacity>
+              )}
+            </View>
           )}
         </View>
-
-        {/* Actions */}
-        {(onSkip || onAddToRoute) && (
-          <View style={styles.actions}>
-            {onSkip && (
-              <TouchableOpacity
-                style={[styles.actionButton, styles.skipButton]}
-                onPress={onSkip}
-              >
-                <Text style={styles.skipButtonText}>Skip</Text>
-              </TouchableOpacity>
-            )}
-            {onAddToRoute && (
-              <TouchableOpacity
-                style={[styles.actionButton, styles.addButton]}
-                onPress={onAddToRoute}
-              >
-                <Text style={styles.addButtonText}>Add to Route</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        )}
-        </TouchableOpacity>
       </Animated.View>
     </View>
   );
