@@ -1,0 +1,26 @@
+{
+  "name": "ces-event-api",
+  "version": "1.0.0",
+  "description": "Vercel serverless API for CES Event Navigator",
+  "scripts": {
+    "dev": "vercel dev",
+    "deploy": "vercel deploy",
+    "prod": "vercel deploy --prod"
+  },
+  "dependencies": {
+    "@googlemaps/google-maps-services-js": "^3.3.45",
+    "@neondatabase/serverless": "^0.9.0",
+    "bcryptjs": "^2.4.3",
+    "date-fns": "^3.0.0",
+    "googleapis": "^128.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/jsonwebtoken": "^9.0.5",
+    "@types/node": "^25.0.3",
+    "@vercel/node": "^3.2.29",
+    "typescript": "^5.3.0"
+  }
+}

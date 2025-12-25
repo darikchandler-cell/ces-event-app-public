@@ -1,0 +1,11 @@
+# Neon CLI configuration
+# Run: neon init (if not already initialized)
+# Then: neon migrations apply
+
+[project]
+name = "ces-event-navigator"
+
+[database]
+# Database connection will be configured via environment variables
+# Use: neon connection-string to get the connection string
+

@@ -1,0 +1,94 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { query, queryOne } from '../utils/db';
+import jwt from 'jsonwebtoken';
+import { authService } from './auth-service';
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  try {
+    const { email, accessCode } = req.body;
+
+    if (!email || !accessCode) {
+      return res.status(400).json({ error: 'Email and access code are required' });
+    }
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({ error: 'Invalid email format' });
+    }
+
+    // Verify access code
+    const codeValid = await authService.verifyCode(accessCode);
+    if (!codeValid) {
+      return res.status(403).json({ error: 'Invalid access code' });
+    }
+
+    // Check if user already exists
+    const existingUser = await queryOne<{ id: string }>(
+      'SELECT id FROM users WHERE email = $1',
+      [email.toLowerCase()]
+    );
+
+    if (existingUser) {
+      return res.status(409).json({ error: 'Email already registered. Please sign in instead.' });
+    }
+
+    // Get access code ID
+    const accessCodeRecord = await queryOne<{ id: string }>(
+      'SELECT id FROM access_codes WHERE code = $1',
+      [accessCode.toUpperCase()]
+    );
+
+    // Create user
+    const user = await queryOne<{
+      id: string;
+      email: string;
+      notification_preference_minutes: number;
+      proximity_radius_miles: number;
+    }>(
+      `INSERT INTO users (email, access_code_id, notification_preference_minutes, proximity_radius_miles)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, email, notification_preference_minutes, proximity_radius_miles`,
+      [email.toLowerCase(), accessCodeRecord?.id || null, 30, 5]
+    );
+
+    // Generate tokens
+    const token = jwt.sign(
+      { userId: user.id, email: user.email },
+      process.env.JWT_SECRET || 'your-secret-key',
+      { expiresIn: '7d' }
+    );
+
+    const refreshToken = jwt.sign(
+      { userId: user.id },
+      process.env.JWT_REFRESH_SECRET || 'your-refresh-secret',
+      { expiresIn: '30d' }
+    );
+
+    // Create session
+    await query(
+      `INSERT INTO user_sessions (user_id, access_token, refresh_token, expires_at)
+       VALUES ($1, $2, $3, NOW() + INTERVAL '7 days')`,
+      [user.id, token, refreshToken]
+    );
+
+    return res.status(201).json({
+      token,
+      refreshToken,
+      user: {
+        id: user.id,
+        email: user.email,
+        notificationPreferenceMinutes: user.notification_preference_minutes,
+        proximityRadiusMiles: user.proximity_radius_miles,
+      },
+    });
+  } catch (error) {
+    console.error('Registration error:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+}
+

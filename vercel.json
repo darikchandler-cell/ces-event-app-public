@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "api/**/*.ts",
+      "use": "@vercel/node"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "/api/$1"
+    }
+  ],
+  "env": {
+    "NEON_DATABASE_URL": "@neon-database-url",
+    "GOOGLE_CALENDAR_SERVICE_ACCOUNT": "@google-calendar-service-account",
+    "GOOGLE_CALENDAR_ID": "@google-calendar-id",
+    "GOOGLE_MAPS_API_KEY": "@google-maps-api-key",
+    "GOOGLE_PLACES_API_KEY": "@google-places-api-key",
+    "GOOGLE_ANALYTICS_ID": "@google-analytics-id",
+    "JWT_SECRET": "@jwt-secret",
+    "JWT_REFRESH_SECRET": "@jwt-refresh-secret"
+  }
+}
+
