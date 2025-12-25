@@ -47,6 +47,14 @@ lerna-debug.log*
 *.pem
 *.key
 
+# Secrets
+config/secrets/
+*.json
+!package.json
+!package-lock.json
+!tsconfig.json
+!app.json
+
 # OS
 .DS_Store
 Thumbs.db
