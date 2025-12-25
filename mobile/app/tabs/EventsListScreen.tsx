@@ -18,8 +18,12 @@ import { apiService } from '../../services/api';
 import { useAnalytics } from '../../hooks/useAnalytics';
 import { analytics } from '../../services/analytics';
 
+type TabNavigationProp = BottomTabNavigationProp<MainTabParamList>;
+type StackNavigationProp = StackNavigationProp<RootStackParamList>;
+
 export default function EventsListScreen() {
-  const navigation = useNavigation();
+  const tabNavigation = useNavigation<TabNavigationProp>();
+  const stackNavigation = useNavigation<StackNavigationProp>();
   useAnalytics('EventsList');
   const { events, isLoading, isRefreshing, error, lastSync, isOffline, refresh } = useEvents({
     autoSync: true,
@@ -27,7 +31,7 @@ export default function EventsListScreen() {
 
   const handleEventPress = (event: Event) => {
     analytics.trackEventInteraction(event.id, 'view');
-    navigation.navigate('EventDetail' as never, { event } as never);
+    stackNavigation.navigate('EventDetail', { event });
   };
 
   const handleSkipEvent = async (eventId: string) => {
@@ -43,7 +47,7 @@ export default function EventsListScreen() {
   const handleAddToRoute = (eventId: string) => {
     analytics.trackEventInteraction(eventId, 'add_to_route');
     // Navigate to route planning with event pre-selected
-    navigation.navigate('Plan' as never, { selectedEventId: eventId } as never);
+    tabNavigation.navigate('Plan', { selectedEventId: eventId });
   };
 
   const handleSearch = () => {
