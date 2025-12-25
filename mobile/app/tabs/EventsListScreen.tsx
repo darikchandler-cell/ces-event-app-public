@@ -23,8 +23,7 @@ export default function EventsListScreen() {
   });
 
   const handleEventPress = (event: Event) => {
-    // Navigate to event detail screen (to be implemented)
-    console.log('Event pressed:', event.id);
+    navigation.navigate('EventDetail' as never, { event } as never);
   };
 
   const handleSkipEvent = async (eventId: string) => {

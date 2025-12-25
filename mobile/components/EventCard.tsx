@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Animated, PanResponder } from 'react-native';
 import { format, formatDistanceToNow } from 'date-fns';
 import { zoneColors, zoneNames } from '../constants/colors';
 import { Event } from '../types';
@@ -25,6 +25,55 @@ export default function EventCard({
 }: EventCardProps) {
   const zoneColor = zoneColors[event.zone] || zoneColors['off-strip'];
   const zoneName = zoneNames[event.zone] || 'Off-Strip';
+  const translateX = React.useRef(new Animated.Value(0)).current;
+  const [swipeDirection, setSwipeDirection] = React.useState<'left' | 'right' | null>(null);
+
+  const panResponder = React.useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderMove: (_, gestureState) => {
+        translateX.setValue(gestureState.dx);
+        if (gestureState.dx > 50) {
+          setSwipeDirection('right');
+        } else if (gestureState.dx < -50) {
+          setSwipeDirection('left');
+        } else {
+          setSwipeDirection(null);
+        }
+      },
+      onPanResponderRelease: (_, gestureState) => {
+        if (gestureState.dx > 100 && onAddToRoute) {
+          // Swipe right - Add to route
+          Animated.spring(translateX, {
+            toValue: 300,
+            useNativeDriver: true,
+          }).start(() => {
+            onAddToRoute();
+            translateX.setValue(0);
+            setSwipeDirection(null);
+          });
+        } else if (gestureState.dx < -100 && onSkip) {
+          // Swipe left - Skip
+          Animated.spring(translateX, {
+            toValue: -300,
+            useNativeDriver: true,
+          }).start(() => {
+            onSkip();
+            translateX.setValue(0);
+            setSwipeDirection(null);
+          });
+        } else {
+          // Snap back
+          Animated.spring(translateX, {
+            toValue: 0,
+            useNativeDriver: true,
+          }).start();
+          setSwipeDirection(null);
+        }
+      },
+    })
+  ).current;
 
   const getTimeDisplay = () => {
     const now = new Date();
@@ -43,12 +92,44 @@ export default function EventCard({
     }
   };
 
+  const swipeActionOpacity = translateX.interpolate({
+    inputRange: [-100, 0, 100],
+    outputRange: [1, 0, 1],
+    extrapolate: 'clamp',
+  });
+
   return (
-    <TouchableOpacity
-      style={[styles.card, isSelected && styles.selectedCard]}
-      onPress={onPress}
-      activeOpacity={0.7}
-    >
+    <View style={styles.cardContainer}>
+      {/* Swipe Actions Background */}
+      <View style={styles.swipeActions}>
+        {onAddToRoute && (
+          <View style={[styles.swipeAction, styles.addAction]}>
+            <Text style={styles.swipeActionText}>Add to Route</Text>
+          </View>
+        )}
+        {onSkip && (
+          <View style={[styles.swipeAction, styles.skipAction]}>
+            <Text style={styles.swipeActionText}>Skip</Text>
+          </View>
+        )}
+      </View>
+
+      {/* Card */}
+      <Animated.View
+        style={[
+          styles.card,
+          isSelected && styles.selectedCard,
+          {
+            transform: [{ translateX }],
+          },
+        ]}
+        {...(onSkip || onAddToRoute ? panResponder.panHandlers : {})}
+      >
+        <TouchableOpacity
+          onPress={onPress}
+          activeOpacity={0.7}
+          style={styles.cardContent}
+        >
       {/* Color-coded left border */}
       <View style={[styles.colorBorder, { backgroundColor: zoneColor }]} />
 
@@ -100,23 +181,58 @@ export default function EventCard({
             )}
           </View>
         )}
-      </View>
-    </TouchableOpacity>
+        </TouchableOpacity>
+      </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  cardContainer: {
+    marginHorizontal: 16,
+    marginVertical: 8,
+    overflow: 'hidden',
+  },
+  swipeActions: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+  },
+  swipeAction: {
+    flex: 1,
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  addAction: {
+    backgroundColor: '#dbeafe',
+  },
+  skipAction: {
+    backgroundColor: '#fee2e2',
+  },
+  swipeActionText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#111827',
+  },
   card: {
     flexDirection: 'row',
     backgroundColor: '#ffffff',
     borderRadius: 12,
-    marginHorizontal: 16,
-    marginVertical: 8,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
+  },
+  cardContent: {
+    flex: 1,
   },
   selectedCard: {
     borderWidth: 2,

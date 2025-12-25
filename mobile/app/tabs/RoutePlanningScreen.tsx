@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,21 +7,44 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   ScrollView,
+  Alert,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useEvents } from '../../hooks/useEvents';
 import { apiService } from '../../services/api';
 import EventCard from '../../components/EventCard';
 import { Event } from '../../types';
 import { zoneNames } from '../../constants/colors';
+import { detectConflicts } from '../../utils/routeOptimizer';
 
 export default function RoutePlanningScreen() {
   const navigation = useNavigation();
+  const route = useRoute();
   const { events } = useEvents({ autoSync: true });
   const [selectedEventIds, setSelectedEventIds] = useState<Set<string>>(new Set());
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [optimizedRoute, setOptimizedRoute] = useState<any>(null);
+  const [conflicts, setConflicts] = useState<any[]>([]);
+
+  // Pre-select event if passed from navigation
+  useEffect(() => {
+    const selectedEventId = (route.params as any)?.selectedEventId;
+    if (selectedEventId) {
+      setSelectedEventIds(new Set([selectedEventId]));
+    }
+  }, [route.params]);
+
+  // Detect conflicts when selection changes
+  useEffect(() => {
+    if (selectedEventIds.size > 1) {
+      const selectedEvents = events.filter((e) => selectedEventIds.has(e.id));
+      const detectedConflicts = detectConflicts(selectedEvents);
+      setConflicts(detectedConflicts);
+    } else {
+      setConflicts([]);
+    }
+  }, [selectedEventIds, events]);
 
   const toggleEventSelection = (eventId: string) => {
     const newSelection = new Set(selectedEventIds);
@@ -101,6 +124,37 @@ export default function RoutePlanningScreen() {
           <Text style={styles.selectedCountText}>
             {selectedEventIds.size} events selected
           </Text>
+        </View>
+      )}
+
+      {/* Conflict Warning */}
+      {conflicts.length > 0 && (
+        <View style={styles.conflictWarning}>
+          <Ionicons name="warning" size={20} color="#f59e0b" />
+          <View style={styles.conflictWarningContent}>
+            <Text style={styles.conflictWarningText}>
+              {conflicts.length} conflict{conflicts.length > 1 ? 's' : ''} detected
+            </Text>
+            <TouchableOpacity
+              onPress={() => {
+                navigation.navigate('ConflictResolution' as never, {
+                  conflicts,
+                  onResolve: (eventId: string) => {
+                    setSelectedEventIds((prev) => {
+                      const newSet = new Set(prev);
+                      conflicts.forEach((conflict) => {
+                        if (conflict.event1.id !== eventId) newSet.delete(conflict.event1.id);
+                        if (conflict.event2.id !== eventId) newSet.delete(conflict.event2.id);
+                      });
+                      return newSet;
+                    });
+                  },
+                } as never);
+              }}
+            >
+              <Text style={styles.resolveConflictText}>Resolve Conflicts</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       )}
 
@@ -339,6 +393,30 @@ const styles = StyleSheet.create({
   optimizeButtonText: {
     color: '#ffffff',
     fontSize: 18,
+    fontWeight: '600',
+  },
+  conflictWarning: {
+    flexDirection: 'row',
+    backgroundColor: '#fef3c7',
+    borderWidth: 1,
+    borderColor: '#fde68a',
+    margin: 16,
+    padding: 12,
+    borderRadius: 8,
+  },
+  conflictWarningContent: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  conflictWarningText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#92400e',
+    marginBottom: 4,
+  },
+  resolveConflictText: {
+    fontSize: 14,
+    color: '#d97706',
     fontWeight: '600',
   },
 });

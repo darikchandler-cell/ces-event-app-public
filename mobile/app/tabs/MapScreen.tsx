@@ -5,21 +5,47 @@ import {
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
+  ScrollView,
+  Linking,
 } from 'react-native';
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { useEvents } from '../../hooks/useEvents';
+import { apiService } from '../../services/api';
 import { zoneColors } from '../../constants/colors';
 import { Event } from '../../types';
+import EventCard from '../../components/EventCard';
 
 export default function MapScreen() {
   const navigation = useNavigation();
+  const route = useRoute();
   const { events } = useEvents({ autoSync: true });
   const [userLocation, setUserLocation] = useState<Location.LocationObject | null>(null);
-  const [selectedEvents, setSelectedEvents] = useState<string[]>([]);
+  const [selectedEvents, setSelectedEvents] = useState<Event[]>([]);
   const [routeCoordinates, setRouteCoordinates] = useState<Array<{ latitude: number; longitude: number }>>([]);
+  const [optimizedRoute, setOptimizedRoute] = useState<any>(null);
+  const [isOptimizing, setIsOptimizing] = useState(false);
+
+  // Load route from navigation params
+  useEffect(() => {
+    const routeData = (route.params as any)?.route;
+    if (routeData) {
+      setOptimizedRoute(routeData);
+      // Set route coordinates for polyline
+      if (routeData.events) {
+        const coords = routeData.events
+          .filter((e: Event) => e.lat && e.lng)
+          .map((e: Event) => ({
+            latitude: e.lat,
+            longitude: e.lng,
+          }));
+        setRouteCoordinates(coords);
+        setSelectedEvents(routeData.events);
+      }
+    }
+  }, [route.params]);
 
   useEffect(() => {
     getLocation();
@@ -37,6 +63,40 @@ export default function MapScreen() {
 
   const handleFindNextEvent = () => {
     navigation.navigate('NearestEvent' as never);
+  };
+
+  const handleOptimizeRoute = async () => {
+    if (selectedEvents.length === 0) return;
+
+    setIsOptimizing(true);
+    try {
+      const eventIds = selectedEvents.map((e) => e.id);
+      const currentLocation = userLocation
+        ? { lat: userLocation.coords.latitude, lng: userLocation.coords.longitude }
+        : undefined;
+
+      const result = await apiService.optimizeRoute(eventIds, currentLocation);
+      setOptimizedRoute(result);
+
+      // Set route coordinates
+      const coords = result.events
+        .filter((e: Event) => e.lat && e.lng)
+        .map((e: Event) => ({
+          latitude: e.lat,
+          longitude: e.lng,
+        }));
+      setRouteCoordinates(coords);
+    } catch (error) {
+      console.error('Route optimization error:', error);
+    } finally {
+      setIsOptimizing(false);
+    }
+  };
+
+  const handleRemoveEvent = (eventId: string) => {
+    setSelectedEvents((prev) => prev.filter((e) => e.id !== eventId));
+    setOptimizedRoute(null);
+    setRouteCoordinates([]);
   };
 
   const getMarkerColor = (zone: string) => {
@@ -69,6 +129,7 @@ export default function MapScreen() {
         {/* Event Markers */}
         {events.map((event) => {
           if (!event.lat || !event.lng) return null;
+          const isSelected = selectedEvents.some((e) => e.id === event.id);
           return (
             <Marker
               key={event.id}
@@ -79,7 +140,20 @@ export default function MapScreen() {
               pinColor={getMarkerColor(event.zone)}
               title={event.title}
               description={event.location}
-            />
+              onPress={() => {
+                if (isSelected) {
+                  handleRemoveEvent(event.id);
+                } else {
+                  setSelectedEvents((prev) => [...prev, event]);
+                }
+              }}
+            >
+              {isSelected && (
+                <View style={styles.selectedMarker}>
+                  <View style={[styles.markerDot, { backgroundColor: getMarkerColor(event.zone) }]} />
+                </View>
+              )}
+            </Marker>
           );
         })}
 
@@ -103,14 +177,86 @@ export default function MapScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Bottom Sheet Placeholder */}
+      {/* Bottom Sheet */}
       <View style={styles.bottomSheet}>
         <View style={styles.bottomSheetHandle} />
-        <Text style={styles.bottomSheetTitle}>Selected Events</Text>
+        <Text style={styles.bottomSheetTitle}>
+          {optimizedRoute ? 'Optimized Route' : 'Selected Events'}
+        </Text>
+
+        {optimizedRoute && (
+          <View style={styles.routeSummary}>
+            <View style={styles.summaryRow}>
+              <Ionicons name="time-outline" size={16} color="#457B9D" />
+              <Text style={styles.summaryText}>{optimizedRoute.totalTime} min</Text>
+            </View>
+            <View style={styles.summaryRow}>
+              <Ionicons name="navigate-outline" size={16} color="#457B9D" />
+              <Text style={styles.summaryText}>{optimizedRoute.totalDistance} miles</Text>
+            </View>
+            {optimizedRoute.efficiencySavings && (
+              <View style={styles.summaryRow}>
+                <Ionicons name="checkmark-circle" size={16} color="#10b981" />
+                <Text style={styles.summaryText}>
+                  Saves {optimizedRoute.efficiencySavings} min
+                </Text>
+              </View>
+            )}
+          </View>
+        )}
+
         {selectedEvents.length === 0 ? (
-          <Text style={styles.emptyText}>No events selected</Text>
+          <Text style={styles.emptyText}>Tap events on map to add to route</Text>
         ) : (
-          <Text style={styles.selectedCount}>{selectedEvents.length} events</Text>
+          <ScrollView style={styles.eventsList} showsVerticalScrollIndicator={false}>
+            {selectedEvents.map((event, index) => (
+              <View key={event.id} style={styles.eventItem}>
+                <View style={styles.eventNumber}>
+                  <Text style={styles.eventNumberText}>{index + 1}</Text>
+                </View>
+                <View style={styles.eventCardWrapper}>
+                  <EventCard event={event} />
+                </View>
+                <TouchableOpacity
+                  style={styles.removeButton}
+                  onPress={() => handleRemoveEvent(event.id)}
+                >
+                  <Ionicons name="close-circle" size={24} color="#ef4444" />
+                </TouchableOpacity>
+              </View>
+            ))}
+          </ScrollView>
+        )}
+
+        {selectedEvents.length > 0 && !optimizedRoute && (
+          <TouchableOpacity
+            style={[styles.optimizeButton, isOptimizing && styles.optimizeButtonDisabled]}
+            onPress={handleOptimizeRoute}
+            disabled={isOptimizing}
+          >
+            {isOptimizing ? (
+              <ActivityIndicator color="#ffffff" />
+            ) : (
+              <>
+                <Ionicons name="navigate" size={20} color="#ffffff" />
+                <Text style={styles.optimizeButtonText}>Optimize Route</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        )}
+
+        {optimizedRoute && (
+          <TouchableOpacity
+            style={styles.startNavigationButton}
+            onPress={() => {
+              // Open Maps app with route
+              const url = `https://www.google.com/maps/dir/?api=1&destination=${selectedEvents[0].lat},${selectedEvents[0].lng}`;
+              Linking.openURL(url);
+            }}
+          >
+            <Ionicons name="navigate" size={20} color="#ffffff" />
+            <Text style={styles.startNavigationButtonText}>Start Navigation</Text>
+          </TouchableOpacity>
         )}
       </View>
     </View>
@@ -152,7 +298,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 16,
-    maxHeight: '50%',
+    maxHeight: '60%',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: -2 },
     shadowOpacity: 0.1,
@@ -183,5 +329,100 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#457B9D',
     fontWeight: '600',
+  },
+  routeSummary: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    paddingVertical: 12,
+    marginBottom: 12,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: '#e5e7eb',
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  summaryText: {
+    fontSize: 14,
+    color: '#374151',
+    fontWeight: '600',
+  },
+  eventsList: {
+    maxHeight: 200,
+  },
+  eventItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  eventNumber: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#457B9D',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 8,
+  },
+  eventNumberText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  eventCardWrapper: {
+    flex: 1,
+  },
+  removeButton: {
+    padding: 8,
+  },
+  optimizeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#457B9D',
+    padding: 14,
+    borderRadius: 12,
+    marginTop: 12,
+    gap: 8,
+  },
+  optimizeButtonDisabled: {
+    opacity: 0.6,
+  },
+  optimizeButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  startNavigationButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#10b981',
+    padding: 14,
+    borderRadius: 12,
+    marginTop: 12,
+    gap: 8,
+  },
+  startNavigationButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  selectedMarker: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#ffffff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#457B9D',
+  },
+  markerDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
   },
 });

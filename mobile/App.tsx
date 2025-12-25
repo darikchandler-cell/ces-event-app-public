@@ -107,6 +107,8 @@ function AppNavigator() {
             <Stack.Screen name="MainTabs" component={MainTabs} />
             <Stack.Screen name="Search" component={require('./app/tabs/SearchScreen').default} />
             <Stack.Screen name="NearestEvent" component={require('./app/tabs/NearestEventScreen').default} />
+            <Stack.Screen name="EventDetail" component={require('./app/tabs/EventDetailScreen').default} />
+            <Stack.Screen name="ConflictResolution" component={require('./app/tabs/ConflictResolutionScreen').default} />
             <Stack.Screen name="Settings" component={SettingsScreen} />
           </>
         )}
