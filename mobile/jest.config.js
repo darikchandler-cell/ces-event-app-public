@@ -2,7 +2,7 @@ module.exports = {
   preset: 'react-native',
   setupFilesAfterEnv: ['<rootDir>/__tests__/setup.ts'],
   transformIgnorePatterns: [
-    'node_modules/(?!(jest-)?react-native|@react-native|@expo|expo|@react-navigation|@react-native-community)',
+    'node_modules/(?!(jest-)?react-native|@react-native|@expo|expo|@react-navigation|@react-native-community|react-native-gesture-handler|react-native-reanimated)',
   ],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx'],
   testMatch: ['**/__tests__/**/*.test.(ts|tsx|js)'],
@@ -12,19 +12,9 @@ module.exports = {
     '!**/node_modules/**',
     '!**/__tests__/**',
   ],
-  transform: {
-    '^.+\\.(ts|tsx)$': ['ts-jest', {
-      tsconfig: {
-        jsx: 'react',
-      },
-    }],
+  moduleNameMapper: {
+    '^@/(.*)$': '<rootDir>/$1',
   },
-  globals: {
-    'ts-jest': {
-      tsconfig: {
-        jsx: 'react',
-      },
-    },
-  },
+  testEnvironment: 'node',
 };
 

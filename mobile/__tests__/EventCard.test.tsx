@@ -3,6 +3,12 @@ import { render, fireEvent } from '@testing-library/react-native';
 import EventCard from '../components/EventCard';
 import { Event } from '../types';
 
+// Mock date-fns
+jest.mock('date-fns', () => ({
+  format: jest.fn((date) => date.toString()),
+  formatDistanceToNow: jest.fn(() => 'in 2 hours'),
+}));
+
 const mockEvent: Event = {
   id: '1',
   title: 'Test Event',
