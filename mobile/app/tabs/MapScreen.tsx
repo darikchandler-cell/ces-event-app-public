@@ -100,7 +100,8 @@ export default function MapScreen() {
   };
 
   const getMarkerColor = (zone: string) => {
-    return zoneColors[zone] || zoneColors['off-strip'];
+    const validZone = zone as keyof typeof zoneColors;
+    return zoneColors[validZone] || zoneColors['off-strip'];
   };
 
   const region = userLocation

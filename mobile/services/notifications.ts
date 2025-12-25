@@ -9,6 +9,8 @@ Notifications.setNotificationHandler({
     shouldShowAlert: true,
     shouldPlaySound: true,
     shouldSetBadge: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
   }),
 });
 
@@ -63,7 +65,9 @@ class NotificationService {
         data: { eventId: event.id, type: 'pre_event' },
         sound: true,
       },
-      trigger: notificationTime,
+      trigger: {
+        date: notificationTime,
+      },
     });
 
     return notificationId;
