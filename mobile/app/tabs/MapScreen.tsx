@@ -6,7 +6,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native';
-import MapView, { Marker, Polyline } from 'react-native-maps';
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import { useNavigation } from '@react-navigation/native';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
@@ -62,6 +62,7 @@ export default function MapScreen() {
       <MapView
         style={styles.map}
         initialRegion={region}
+        provider={PROVIDER_GOOGLE}
         showsUserLocation={true}
         showsMyLocationButton={false}
       >

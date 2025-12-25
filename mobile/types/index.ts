@@ -58,11 +58,12 @@ export interface ParkingLocation {
 }
 
 export interface RouteOptimizationResult {
+  routeId: string;
   optimizedOrder: string[];
   totalTime: number;
   totalDistance: number;
   efficiencySavings?: number;
-  parkingLocations: ParkingLocation[];
+  events: Event[];
 }
 
 export interface ConflictEvent {
