@@ -1,10 +1,14 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { AuthStackParamList } from '../../types/navigation';
 import { authService } from '../../services/auth';
 
+type NavigationProp = StackNavigationProp<AuthStackParamList>;
+
 export default function AccessCodeScreen() {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NavigationProp>();
   const [code, setCode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -21,7 +25,7 @@ export default function AccessCodeScreen() {
     try {
       const isValid = await authService.verifyCode(code.toUpperCase());
       if (isValid) {
-        navigation.navigate('EmailRegistration' as never, { accessCode: code.toUpperCase() } as never);
+        navigation.navigate('EmailRegistration', { accessCode: code.toUpperCase() });
       } else {
         setError('Invalid access code');
       }
@@ -63,7 +67,7 @@ export default function AccessCodeScreen() {
 
       <TouchableOpacity
         style={styles.signInLink}
-        onPress={() => navigation.navigate('EmailSignIn' as never)}
+        onPress={() => navigation.navigate('EmailSignIn')}
       >
         <Text style={styles.signInText}>Already have an account? Sign in</Text>
       </TouchableOpacity>

@@ -10,6 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
@@ -17,9 +18,12 @@ import { apiService } from '../../services/api';
 import { zoneColors, zoneNames } from '../../constants/colors';
 import { Event } from '../../types';
 import { useAuth } from '../../hooks/useAuth';
+import { MainTabParamList } from '../../types/navigation';
+
+type NavigationProp = BottomTabNavigationProp<MainTabParamList>;
 
 export default function EventDetailScreen() {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NavigationProp>();
   const route = useRoute();
   const { user } = useAuth();
   const event = (route.params as any)?.event as Event;
@@ -51,7 +55,7 @@ export default function EventDetailScreen() {
   };
 
   const handleAddToRoute = () => {
-    navigation.navigate('Plan' as never, { selectedEventId: event.id } as never);
+    navigation.navigate('Plan', { selectedEventId: event.id });
   };
 
   const handleSkipEvent = async () => {
