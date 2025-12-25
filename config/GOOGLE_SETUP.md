@@ -39,37 +39,34 @@ You need to share your private Google Calendar with the service account email so
 6. Set permission to "See all event details"
 7. Click "Send"
 
-**Note**: You'll need to provide the Calendar ID (usually `your-email@gmail.com` or `your-calendar-id@group.calendar.google.com`) for the `GOOGLE_CALENDAR_ID` environment variable.
+**Note**: ✅ Calendar has been shared with the service account.
 
-### 2. Set Up Vercel Environment Variables
+**Calendar ID**: `g30dkrgn6pdfrfusp1vk2827ng@group.calendar.google.com` ✅ Configured in Vercel
 
-#### For Production:
-```bash
-# Service Account JSON (as a single-line JSON string)
-vercel env add GOOGLE_CALENDAR_SERVICE_ACCOUNT production
-# Paste the entire JSON content from config/secrets/ces-calendar-service-account.json
-# (You can use: cat config/secrets/ces-calendar-service-account.json | jq -c .)
+### 2. Set Up Vercel Environment Variables ✅ COMPLETE
 
-# Calendar ID (your calendar email address)
-vercel env add GOOGLE_CALENDAR_ID production
-# Enter your calendar ID (e.g., your-email@gmail.com)
+#### ✅ All Environment Variables Configured
 
-# Maps API Key
-vercel env add GOOGLE_MAPS_API_KEY production
-# Enter: REDACTED_GOOGLE_API_KEY
+All Google-related environment variables have been set up for **production, preview, and development** environments:
 
-# Places API Key (can use same as Maps)
-vercel env add GOOGLE_PLACES_API_KEY production
-# Enter: REDACTED_GOOGLE_API_KEY
-```
+- ✅ `GOOGLE_CALENDAR_SERVICE_ACCOUNT` - Service account JSON
+- ✅ `GOOGLE_CALENDAR_ID` - `g30dkrgn6pdfrfusp1vk2827ng@group.calendar.google.com`
+- ✅ `GOOGLE_MAPS_API_KEY` - `REDACTED_GOOGLE_API_KEY`
+- ✅ `GOOGLE_PLACES_API_KEY` - `REDACTED_GOOGLE_API_KEY`
 
 #### For Local Development:
 Create `api/.env` file:
 ```bash
-GOOGLE_CALENDAR_SERVICE_ACCOUNT='{"type":"service_account",...}'  # Full JSON as string
-GOOGLE_CALENDAR_ID=your-calendar-id@group.calendar.google.com
+GOOGLE_CALENDAR_SERVICE_ACCOUNT='{"type":"service_account",...}'  # Full JSON as string from config/secrets/ces-calendar-service-account.json
+GOOGLE_CALENDAR_ID=g30dkrgn6pdfrfusp1vk2827ng@group.calendar.google.com
 GOOGLE_MAPS_API_KEY=REDACTED_GOOGLE_API_KEY
 GOOGLE_PLACES_API_KEY=REDACTED_GOOGLE_API_KEY
+```
+
+Or pull from Vercel:
+```bash
+cd api
+vercel env pull .env.local
 ```
 
 ### 3. Mobile App Environment Variables

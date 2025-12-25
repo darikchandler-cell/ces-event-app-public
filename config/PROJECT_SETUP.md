@@ -21,12 +21,12 @@
 - `GOOGLE_MAPS_API_KEY` - Set for production, preview, and development
 - `GOOGLE_PLACES_API_KEY` - Set for production, preview, and development
 - `GOOGLE_CALENDAR_SERVICE_ACCOUNT` - Set for production, preview, and development
+- `GOOGLE_CALENDAR_ID` - Set to `g30dkrgn6pdfrfusp1vk2827ng@group.calendar.google.com` for all environments
+- `NEON_DATABASE_URL` - Neon PostgreSQL connection string (project: `ces-event-navigator`)
+- `JWT_SECRET` - Secret for JWT token signing (generated and configured)
+- `JWT_REFRESH_SECRET` - Secret for JWT refresh tokens (generated and configured)
 
-### ⚠️ Still Needed
-- `GOOGLE_CALENDAR_ID` - Your Google Calendar ID (e.g., `your-email@gmail.com` or `calendar-id@group.calendar.google.com`)
-- `NEON_DATABASE_URL` - Neon PostgreSQL connection string
-- `JWT_SECRET` - Secret for JWT token signing
-- `JWT_REFRESH_SECRET` - Secret for JWT refresh tokens
+### ✅ All Environment Variables Complete!
 
 ## Quick Commands
 
@@ -40,23 +40,9 @@ cat config/vercel.json
 vercel env ls
 ```
 
-### Add Missing Environment Variables
-```bash
-# Add Calendar ID
-vercel env add GOOGLE_CALENDAR_ID production
-vercel env add GOOGLE_CALENDAR_ID preview
-vercel env add GOOGLE_CALENDAR_ID development
+### ✅ All Environment Variables Configured
 
-# Add Database URL
-vercel env add NEON_DATABASE_URL production
-vercel env add NEON_DATABASE_URL preview
-vercel env add NEON_DATABASE_URL development
-
-# Add JWT Secrets
-vercel env add JWT_SECRET production
-vercel env add JWT_REFRESH_SECRET production
-# (repeat for preview and development)
-```
+All required environment variables have been set up for production, preview, and development environments.
 
 ### Deploy
 ```bash
@@ -86,8 +72,9 @@ vercel env pull .env.local
 1. ✅ Vercel project created and linked
 2. ✅ Google Maps/Places API keys configured
 3. ✅ Google Calendar service account configured
-4. ⏳ Add `GOOGLE_CALENDAR_ID` environment variable
-5. ⏳ Add `NEON_DATABASE_URL` environment variable
-6. ⏳ Add `JWT_SECRET` and `JWT_REFRESH_SECRET` environment variables
-7. ⏳ Test deployment
+4. ✅ Google Calendar ID configured (`g30dkrgn6pdfrfusp1vk2827ng@group.calendar.google.com`)
+5. ✅ Neon Database URL configured (project: `ces-event-navigator`)
+6. ✅ JWT secrets generated and configured
+7. ✅ **All environment variables complete!**
+8. ⏳ Ready for deployment and testing
 

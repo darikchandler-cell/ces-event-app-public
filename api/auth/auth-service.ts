@@ -1,16 +1,19 @@
 import { queryOne } from '../utils/db';
 import accessCodes from '../../config/access-codes.json';
 
+// Type assertion for JSON import
+const typedAccessCodes = accessCodes as { activeCodes: string[]; revokedCodes: string[]; notes?: string };
+
 export class AuthService {
   async verifyCode(code: string): Promise<boolean> {
     const upperCode = code.toUpperCase().trim();
 
     // Check config file
-    if (accessCodes.revokedCodes.includes(upperCode)) {
+    if (typedAccessCodes.revokedCodes.includes(upperCode)) {
       return false;
     }
 
-    if (accessCodes.activeCodes.includes(upperCode)) {
+    if (typedAccessCodes.activeCodes.includes(upperCode)) {
       return true;
     }
 

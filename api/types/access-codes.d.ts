@@ -1,5 +1,5 @@
 declare module '../../config/access-codes.json' {
-  interface AccessCodes {
+  export interface AccessCodes {
     activeCodes: string[];
     revokedCodes: string[];
     notes?: string;

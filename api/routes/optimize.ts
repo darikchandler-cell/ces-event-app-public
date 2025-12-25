@@ -189,16 +189,26 @@ async function optimizeRoute(events: any[], currentLocation?: { lat: number; lng
     }
   }
 
+  // Validate that we have at least one event in the order
+  if (order.length === 0) {
+    throw new Error('No valid events could be optimized');
+  }
+
   // Calculate efficiency savings (vs chronological order)
   const chronologicalTime = calculateChronologicalTime(validEvents);
   const efficiencySavings = Math.max(0, chronologicalTime - totalTime);
+
+  // Map order IDs to events (should all exist since order is built from validEvents)
+  const orderedEvents = order
+    .map((id) => validEvents.find((e) => e.id === id))
+    .filter((e): e is NonNullable<typeof e> => e !== undefined);
 
   return {
     order,
     totalTime: Math.round(totalTime / 60), // Convert to minutes
     totalDistance: Math.round(totalDistance / 1609.34), // Convert to miles
     efficiencySavings: Math.round(efficiencySavings / 60),
-    events: order.map((id) => validEvents.find((e) => e.id === id)).filter((e) => e !== undefined),
+    events: orderedEvents,
   };
 }
 

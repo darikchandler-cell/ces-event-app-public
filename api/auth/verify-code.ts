@@ -2,6 +2,9 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { queryOne } from '../utils/db';
 import accessCodes from '../../config/access-codes.json';
 
+// Type assertion for JSON import
+const typedAccessCodes = accessCodes as { activeCodes: string[]; revokedCodes: string[]; notes?: string };
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -17,8 +20,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const upperCode = code.toUpperCase().trim();
 
     // Check config file first
-    const isInConfig = accessCodes.activeCodes.includes(upperCode);
-    const isRevoked = accessCodes.revokedCodes.includes(upperCode);
+    const isInConfig = typedAccessCodes.activeCodes.includes(upperCode);
+    const isRevoked = typedAccessCodes.revokedCodes.includes(upperCode);
 
     if (isRevoked) {
       return res.status(403).json({ error: 'Access code has been revoked' });

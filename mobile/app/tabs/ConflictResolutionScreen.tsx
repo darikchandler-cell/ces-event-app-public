@@ -98,7 +98,7 @@ export default function ConflictResolutionScreen() {
 
         {/* Map Preview */}
       {event1.lat && event1.lng && event2.lat && event2.lng &&
-       !isNaN(event1.lat) && !isNaN(event1.lng) && !isNaN(event2.lat) && !isNaN(event2.lng) ? (
+       !isNaN(event1.lat) && !isNaN(event1.lng) && !isNaN(event2.lat) && !isNaN(event2.lng) && (
         <View style={styles.mapContainer}>
           <MapView
             style={styles.map}

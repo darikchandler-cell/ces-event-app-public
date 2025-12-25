@@ -59,7 +59,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     
     queryString += ` ORDER BY start_time ASC LIMIT 100`;
     
-    const events = await query(queryString, queryParams.length > 0 ? queryParams : undefined);
+    const events = await query(queryString, queryParams.length > 0 ? queryParams : []);
 
     // Calculate distances and filter by radius
     const nearbyEvents = events
