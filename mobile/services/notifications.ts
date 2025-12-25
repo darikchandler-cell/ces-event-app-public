@@ -65,7 +65,10 @@ class NotificationService {
         data: { eventId: event.id, type: 'pre_event' },
         sound: true,
       },
-      trigger: notificationTime,
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: notificationTime,
+      } as any,
     });
 
     return notificationId;

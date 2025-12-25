@@ -30,8 +30,8 @@ export function useNotifications() {
 
   const scheduleEventNotifications = async (events: Event[]) => {
     if (!hasPermission) {
-      const granted = await checkPermissions();
-      if (!granted) {
+      await checkPermissions();
+      if (!hasPermission) {
         throw new Error('Notification permission not granted');
       }
     }

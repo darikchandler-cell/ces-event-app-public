@@ -6,7 +6,7 @@ class AnalyticsService {
 
   constructor() {
     this.analyticsId = config.googleAnalyticsId || '';
-    this.isEnabled = !!this.analyticsId && !config.isDev;
+    this.isEnabled = !!this.analyticsId && !__DEV__;
   }
 
   // Initialize analytics
