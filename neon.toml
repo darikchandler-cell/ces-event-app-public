@@ -3,6 +3,7 @@
 
 [project]
 name = "ces-event-navigator"
+id = "quiet-shadow-31540457"
 
 [database]
 # Database connection will be configured via environment variables
