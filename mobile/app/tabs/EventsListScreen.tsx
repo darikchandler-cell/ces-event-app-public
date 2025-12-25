@@ -9,6 +9,8 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { StackNavigationProp } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import { useEvents } from '../../hooks/useEvents';
@@ -17,13 +19,14 @@ import { Event } from '../../types';
 import { apiService } from '../../services/api';
 import { useAnalytics } from '../../hooks/useAnalytics';
 import { analytics } from '../../services/analytics';
+import { MainTabParamList, RootStackParamList } from '../../types/navigation';
 
 type TabNavigationProp = BottomTabNavigationProp<MainTabParamList>;
-type StackNavigationProp = StackNavigationProp<RootStackParamList>;
+type StackNavProp = StackNavigationProp<RootStackParamList>;
 
 export default function EventsListScreen() {
   const tabNavigation = useNavigation<TabNavigationProp>();
-  const stackNavigation = useNavigation<StackNavigationProp>();
+  const stackNavigation = useNavigation<StackNavProp>();
   useAnalytics('EventsList');
   const { events, isLoading, isRefreshing, error, lastSync, isOffline, refresh } = useEvents({
     autoSync: true,
@@ -51,7 +54,7 @@ export default function EventsListScreen() {
   };
 
   const handleSearch = () => {
-    navigation.navigate('Search' as never);
+    stackNavigation.navigate('Search');
   };
 
   const renderHeader = () => (

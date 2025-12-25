@@ -25,11 +25,11 @@ import LoadingSpinner from '../../components/LoadingSpinner';
 import { MainTabParamList, RootStackParamList } from '../../types/navigation';
 
 type TabNavigationProp = BottomTabNavigationProp<MainTabParamList>;
-type StackNavigationProp = StackNavigationProp<RootStackParamList>;
+type StackNavProp = StackNavigationProp<RootStackParamList>;
 
 export default function RoutePlanningScreen() {
   const tabNavigation = useNavigation<TabNavigationProp>();
-  const stackNavigation = useNavigation<StackNavigationProp>();
+  const stackNavigation = useNavigation<StackNavProp>();
   const route = useRoute();
   const { events } = useEvents({ autoSync: true });
   const [selectedEventIds, setSelectedEventIds] = useState<Set<string>>(new Set());
