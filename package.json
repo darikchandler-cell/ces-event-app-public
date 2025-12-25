@@ -1,0 +1,33 @@
+{
+  "name": "ces-event-navigator",
+  "version": "1.0.0",
+  "description": "Mobile app for navigating Las Vegas events with route optimization",
+  "private": true,
+  "scripts": {
+    "setup": "bash scripts/setup.sh",
+    "start": "bash scripts/start.sh",
+    "test": "bash scripts/test.sh",
+    "build": "bash scripts/build.sh",
+    "build:ios": "bash scripts/build.sh ios",
+    "build:android": "bash scripts/build.sh android",
+    "mobile:start": "cd mobile && npm start",
+    "mobile:ios": "cd mobile && npm run ios",
+    "mobile:android": "cd mobile && npm run android",
+    "api:dev": "cd api && vercel dev",
+    "api:deploy": "cd api && vercel deploy --prod",
+    "db:migrate": "neon migrations apply database/migrations/001_initial_schema.sql",
+    "db:seed": "neon migrations apply database/migrations/002_seed_access_codes.sql",
+    "lint": "cd mobile && npx eslint . --ext .ts,.tsx && cd ../api && npx eslint . --ext .ts",
+    "type-check": "cd mobile && npx tsc --noEmit && cd ../api && npx tsc --noEmit"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "events",
+    "navigation",
+    "las-vegas"
+  ],
+  "author": "",
+  "license": "PRIVATE"
+}
+
