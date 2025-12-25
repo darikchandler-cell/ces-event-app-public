@@ -56,6 +56,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       [email.toLowerCase(), accessCodeRecord?.id || null, 30, 5]
     );
 
+    if (!user) {
+      return res.status(500).json({ error: 'Failed to create user' });
+    }
+
     // Generate tokens
     const token = jwt.sign(
       { userId: user.id, email: user.email },
