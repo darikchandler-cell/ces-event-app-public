@@ -17,6 +17,8 @@ import EventCard from '../../components/EventCard';
 import { Event } from '../../types';
 import { zoneNames } from '../../constants/colors';
 import { detectConflicts } from '../../utils/routeOptimizer';
+import { shareRoute } from '../../utils/shareRoute';
+import { analytics } from '../../services/analytics';
 
 export default function RoutePlanningScreen() {
   const navigation = useNavigation();
@@ -71,10 +73,33 @@ export default function RoutePlanningScreen() {
     try {
       const result = await apiService.optimizeRoute(Array.from(selectedEventIds));
       setOptimizedRoute(result);
+      
+      // Track analytics
+      analytics.trackRouteOptimization(
+        selectedEventIds.size,
+        result.efficiencySavings || 0,
+        result.totalDistance
+      );
     } catch (error) {
       console.error('Route optimization error:', error);
     } finally {
       setIsOptimizing(false);
+    }
+  };
+
+  const handleShareRoute = async () => {
+    if (!optimizedRoute) return;
+    
+    try {
+      await shareRoute({
+        name: 'My Route',
+        events: optimizedRoute.events,
+        totalTime: optimizedRoute.totalTime,
+        totalDistance: optimizedRoute.totalDistance,
+      });
+      analytics.trackEvent('route_shared');
+    } catch (error) {
+      console.error('Error sharing route:', error);
     }
   };
 
@@ -181,12 +206,21 @@ export default function RoutePlanningScreen() {
               </View>
             )}
           </View>
-          <TouchableOpacity
-            style={styles.viewMapButton}
-            onPress={handleViewOnMap}
-          >
-            <Text style={styles.viewMapButtonText}>View on Map</Text>
-          </TouchableOpacity>
+          <View style={styles.routeActions}>
+            <TouchableOpacity
+              style={[styles.viewMapButton, styles.actionButtonHalf]}
+              onPress={handleViewOnMap}
+            >
+              <Text style={styles.viewMapButtonText}>View on Map</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.shareButton, styles.actionButtonHalf]}
+              onPress={handleShareRoute}
+            >
+              <Ionicons name="share-outline" size={20} color="#ffffff" />
+              <Text style={styles.shareButtonText}>Share</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       )}
 
@@ -339,6 +373,13 @@ const styles = StyleSheet.create({
     color: '#6b7280',
     marginTop: 4,
   },
+  routeActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  actionButtonHalf: {
+    flex: 1,
+  },
   viewMapButton: {
     backgroundColor: '#457B9D',
     padding: 12,
@@ -346,6 +387,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   viewMapButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  shareButton: {
+    backgroundColor: '#10b981',
+    padding: 12,
+    borderRadius: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  shareButtonText: {
     color: '#ffffff',
     fontSize: 16,
     fontWeight: '600',
