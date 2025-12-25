@@ -105,12 +105,26 @@ async function optimizeRoute(events: any[], currentLocation?: { lat: number; lng
 
   while (remaining.length > 0) {
     // Find nearest event
+    // Validate first event before using it
+    if (!remaining[0] || !remaining[0].lat || !remaining[0].lng) {
+      remaining.shift(); // Remove invalid event
+      continue;
+    }
+    
     let nearest = remaining[0];
+    const firstLat = parseFloat(remaining[0].lat);
+    const firstLng = parseFloat(remaining[0].lng);
+    
+    if (isNaN(firstLat) || isNaN(firstLng)) {
+      remaining.shift(); // Remove invalid event
+      continue;
+    }
+    
     let nearestDistance = calculateDistance(
       current.lat,
       current.lng,
-      parseFloat(remaining[0].lat),
-      parseFloat(remaining[0].lng)
+      firstLat,
+      firstLng
     );
     let nearestIndex = 0;
 
@@ -176,7 +190,7 @@ async function optimizeRoute(events: any[], currentLocation?: { lat: number; lng
   }
 
   // Calculate efficiency savings (vs chronological order)
-  const chronologicalTime = calculateChronologicalTime(events);
+  const chronologicalTime = calculateChronologicalTime(validEvents);
   const efficiencySavings = Math.max(0, chronologicalTime - totalTime);
 
   return {
@@ -184,7 +198,7 @@ async function optimizeRoute(events: any[], currentLocation?: { lat: number; lng
     totalTime: Math.round(totalTime / 60), // Convert to minutes
     totalDistance: Math.round(totalDistance / 1609.34), // Convert to miles
     efficiencySavings: Math.round(efficiencySavings / 60),
-    events: order.map((id) => events.find((e) => e.id === id)),
+    events: order.map((id) => validEvents.find((e) => e.id === id)).filter((e) => e !== undefined),
   };
 }
 
@@ -206,12 +220,24 @@ function calculateChronologicalTime(events: any[]): number {
   // Simple estimate: 2 minutes per mile between events
   let time = 0;
   for (let i = 1; i < events.length; i++) {
-    const distance = calculateDistance(
-      parseFloat(events[i - 1].lat),
-      parseFloat(events[i - 1].lng),
-      parseFloat(events[i].lat),
-      parseFloat(events[i].lng)
-    );
+    const prevEvent = events[i - 1];
+    const currEvent = events[i];
+    
+    // Validate events have coordinates
+    if (!prevEvent || !currEvent || !prevEvent.lat || !prevEvent.lng || !currEvent.lat || !currEvent.lng) {
+      continue;
+    }
+    
+    const prevLat = parseFloat(prevEvent.lat);
+    const prevLng = parseFloat(prevEvent.lng);
+    const currLat = parseFloat(currEvent.lat);
+    const currLng = parseFloat(currEvent.lng);
+    
+    if (isNaN(prevLat) || isNaN(prevLng) || isNaN(currLat) || isNaN(currLng)) {
+      continue;
+    }
+    
+    const distance = calculateDistance(prevLat, prevLng, currLat, currLng);
     time += distance * 2;
   }
   return time;
