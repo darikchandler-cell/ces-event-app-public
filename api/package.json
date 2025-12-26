@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "description": "Vercel serverless API for CES Event Navigator",
   "scripts": {
-    "start": "vercel dev",
-    "dev": "vercel dev",
+    "start": "vercel dev --listen 3000",
+    "dev": "vercel dev --listen 3000",
     "deploy": "vercel deploy",
     "prod": "vercel deploy --prod"
   },

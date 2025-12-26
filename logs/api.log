@@ -1,5 +1,3 @@
 Vercel CLI 48.5.0
-Retrieving project…
-> Ready! Available at http://localhost:3000
-Error: The `functions` property cannot be used in conjunction with the `builds` property. Please remove one of them.
-Learn More: https://vercel.link/functions-and-builds
+Error: `vercel dev` must not recursively invoke itself. Check the Development Command in the Project Settings or the `dev` script in `package.json`
+Error: Learn More: https://vercel.link/recursive-invocation-of-commands

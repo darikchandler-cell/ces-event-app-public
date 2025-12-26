@@ -37,7 +37,42 @@ export class ErrorBoundary extends Component<Props, State> {
       error,
       errorInfo,
     });
+
+    // Report error to backend
+    this.reportError(error, errorInfo);
   }
+
+  reportError = async (error: Error, errorInfo: ErrorInfo) => {
+    try {
+      const { config } = require('../constants/config');
+      const apiUrl = config.apiUrl || process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000';
+      
+      await fetch(`${apiUrl}/api/report-error`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          error: {
+            message: error.message,
+            stack: error.stack,
+            name: error.name,
+          },
+          context: {
+            stack: errorInfo.componentStack,
+            additionalInfo: {
+              componentStack: errorInfo.componentStack,
+            },
+          },
+          severity: 'high',
+          source: 'mobile',
+        }),
+      });
+    } catch (reportError) {
+      // Silently fail error reporting to avoid infinite loops
+      console.error('Failed to report error:', reportError);
+    }
+  };
 
   handleReset = () => {
     this.setState({

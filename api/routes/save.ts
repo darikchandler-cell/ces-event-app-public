@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { query, queryOne } from '../utils/db';
 import jwt from 'jsonwebtoken';
 import { getJwtSecret } from '../utils/auth';
+import { handleError } from '../utils/error-handler';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
@@ -43,7 +44,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   } catch (error) {
     console.error('Save route error:', error);
-    return res.status(500).json({ error: 'Internal server error' });
+    
+    // Report error (extract userId if available)
+    let userId: string | undefined;
+    try {
+      const authHeader = req.headers.authorization;
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        const token = authHeader.substring(7);
+        const decoded = jwt.verify(token, getJwtSecret()) as { userId: string };
+        userId = decoded.userId;
+      }
+    } catch {
+      // Ignore errors in extracting userId
+    }
+    
+    await handleError(error, res, {
+      endpoint: '/api/routes/save',
+      method: 'POST',
+      userId,
+      userAgent: req.headers['user-agent'],
+    });
   }
 }
 

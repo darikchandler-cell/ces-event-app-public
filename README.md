@@ -59,6 +59,7 @@ See [SETUP.md](./SETUP.md) for detailed setup instructions.
 - ✅ Offline support with caching
 - ✅ Notifications for upcoming events
 - ✅ Dark mode support
+- ✅ Automatic error reporting with email & GitHub issue creation
 
 ## Tech Stack
 
@@ -118,6 +119,8 @@ eas build --platform android
 - [API README](./api/README.md)
 - [Mobile README](./mobile/README.md)
 - [Design Prompt](./FIGMA_DESIGN_PROMPT.md)
+- [Error Reporting Setup](./ERROR_REPORTING_SETUP.md) - Automatic bug detection & reporting
+- [Error Reporting Quick Start](./ERROR_REPORTING_QUICK_START.md) - 5-minute setup guide
 
 ## License
 

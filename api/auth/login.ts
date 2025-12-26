@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { queryOne } from '../utils/db';
 import jwt from 'jsonwebtoken';
 import { getJwtSecret, getJwtRefreshSecret } from '../utils/auth';
+import { handleError } from '../utils/error-handler';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
@@ -70,7 +71,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   } catch (error) {
     console.error('Login error:', error);
-    return res.status(500).json({ error: 'Internal server error' });
+    
+    // Report error
+    await handleError(error, res, {
+      endpoint: '/api/auth/login',
+      method: 'POST',
+      userAgent: req.headers['user-agent'],
+    });
   }
 }
 

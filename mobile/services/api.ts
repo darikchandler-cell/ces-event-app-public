@@ -14,31 +14,77 @@ class ApiService {
     const token = await this.getAuthToken();
     const url = `${config.apiUrl}${endpoint}`;
 
-    const response = await fetch(url, {
-      ...options,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token && { Authorization: `Bearer ${token}` }),
-        ...options.headers,
-      },
-    });
-
-    if (!response.ok) {
-      let errorMessage = `HTTP ${response.status}`;
-      try {
-        const error = await response.json();
-        errorMessage = error.error || error.message || errorMessage;
-      } catch {
-        // If JSON parsing fails, use status text or default message
-        errorMessage = response.statusText || errorMessage;
-      }
-      throw new Error(errorMessage);
-    }
-
     try {
-      return await response.json();
+      const response = await fetch(url, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { Authorization: `Bearer ${token}` }),
+          ...options.headers,
+        },
+      });
+
+      if (!response.ok) {
+        let errorMessage = `HTTP ${response.status}`;
+        try {
+          const error = await response.json();
+          errorMessage = error.error || error.message || errorMessage;
+        } catch {
+          // If JSON parsing fails, use status text or default message
+          errorMessage = response.statusText || errorMessage;
+        }
+        
+        const error = new Error(errorMessage);
+        // Report API errors (but not 4xx client errors)
+        if (response.status >= 500) {
+          this.reportError(error, { endpoint, method: options.method || 'GET', status: response.status });
+        }
+        throw error;
+      }
+
+      try {
+        return await response.json();
+      } catch (error) {
+        const jsonError = new Error('Invalid JSON response from server');
+        this.reportError(jsonError, { endpoint, method: options.method || 'GET' });
+        throw jsonError;
+      }
     } catch (error) {
-      throw new Error('Invalid JSON response from server');
+      // Report network errors and other exceptions
+      if (error instanceof Error && !error.message.includes('HTTP 4')) {
+        this.reportError(error, { endpoint, method: options.method || 'GET' });
+      }
+      throw error;
+    }
+  }
+
+  private async reportError(error: Error, context: { endpoint: string; method?: string; status?: number }) {
+    try {
+      await fetch(`${config.apiUrl}/api/report-error`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          error: {
+            message: error.message,
+            stack: error.stack,
+            name: error.name,
+          },
+          context: {
+            endpoint: context.endpoint,
+            method: context.method,
+            additionalInfo: {
+              status: context.status,
+            },
+          },
+          severity: context.status && context.status >= 500 ? 'high' : 'medium',
+          source: 'mobile',
+        }),
+      });
+    } catch (reportError) {
+      // Silently fail error reporting to avoid infinite loops
+      console.error('Failed to report error:', reportError);
     }
   }
 
