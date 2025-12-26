@@ -1,3 +1,4 @@
 Vercel CLI 48.5.0
-Error: `vercel dev` must not recursively invoke itself. Check the Development Command in the Project Settings or the `dev` script in `package.json`
-Error: Learn More: https://vercel.link/recursive-invocation-of-commands
+Retrieving project…
+Error: Env var "GOOGLE_ANALYTICS_ID" is not defined in `.env` file
+Read more: https://err.sh/vercel/missing-env-file
