@@ -1,0 +1,94 @@
+# Cursor AI Rules for CES Event App
+
+## Critical Checks - ALWAYS Perform
+
+### Before Any Git Operation
+1. **Check git status**: `git status` - verify clean working directory
+2. **Check for uncommitted changes**: Ensure all changes are committed or stashed
+3. **Check branch**: Verify you're on the correct branch (usually `main`)
+4. **Check remote status**: `git fetch` and check if local is behind/ahead
+5. **Verify .gitignore**: Ensure sensitive files aren't being committed
+
+### After Any Git Operation
+1. **Check exit code**: Verify `git push`, `git commit` succeeded (exit code 0)
+2. **Check for errors**: Look for error messages in output
+3. **Verify remote sync**: Confirm changes are on GitHub
+4. **Check branch protection**: If main branch, verify push succeeded
+
+### Before Any Vercel Deployment
+1. **Check Vercel login**: `vercel whoami` - verify authenticated
+2. **Check project link**: Verify `.vercel/project.json` exists and is correct
+3. **Check environment variables**: `vercel env ls` - verify all required vars are set
+4. **Check rate limits**: Be aware of deployment limits (100/day on free, higher on Pro)
+5. **Check function count**: Verify function count is under plan limits (12 on Hobby, unlimited on Pro)
+
+### During Vercel Deployment
+1. **Monitor build logs**: Watch for compilation errors
+2. **Check function count**: Verify all functions are being deployed
+3. **Check for rate limits**: Watch for "Resource is limited" errors
+4. **Check for plan limits**: Watch for "No more than X Serverless Functions" errors
+5. **Verify environment variables**: Ensure all env vars are available in deployment
+
+### After Any Vercel Deployment
+1. **Check deployment status**: `vercel ls --prod` - verify deployment succeeded
+2. **Check build logs**: Review any errors or warnings
+3. **Test endpoints**: Verify API endpoints respond correctly
+4. **Check production URL**: Verify URL is accessible
+5. **Update documentation**: Update production URL in docs if changed
+
+### Error Detection Patterns
+- **Git errors**: Look for "error:", "fatal:", "rejected", "conflict"
+- **Vercel errors**: Look for "Error:", "Failed", "Resource is limited", "No more than X"
+- **Build errors**: Look for "Build failed", "Compilation error", "Type error"
+- **Deployment errors**: Look for "● Error" status, non-zero exit codes
+
+### Always Verify
+1. **Exit codes**: Check `$?` or exit code in command output
+2. **Error messages**: Read full error output, not just first line
+3. **Status indicators**: Look for "● Error", "● Ready", "Success", "Failed"
+4. **Rate limits**: Check for time remaining in error messages
+5. **Plan limits**: Verify plan supports the operation
+
+## Workflow Checklist
+
+### Before Making Changes
+- [ ] Check git status
+- [ ] Verify branch
+- [ ] Check for uncommitted changes
+
+### After Making Changes
+- [ ] Check for TypeScript errors: `npm run type-check`
+- [ ] Check for linting errors: `npm run lint`
+- [ ] Test locally if possible
+- [ ] Commit with clear message
+- [ ] Check git push succeeded
+
+### Before Deploying
+- [ ] Check Vercel authentication
+- [ ] Verify environment variables
+- [ ] Check rate limits
+- [ ] Verify plan limits
+
+### After Deploying
+- [ ] Check deployment status
+- [ ] Review build logs
+- [ ] Test production endpoints
+- [ ] Update documentation
+
+## Error Response Protocol
+
+1. **Immediately check**: Exit codes, error messages, status indicators
+2. **Read full error**: Don't just read first line, read entire error output
+3. **Check logs**: Review build logs, deployment logs, git logs
+4. **Verify prerequisites**: Check authentication, permissions, limits
+5. **Document findings**: Note what worked, what failed, and why
+6. **Suggest solutions**: Provide actionable next steps
+
+## Never Assume Success
+
+- Always verify operations completed successfully
+- Always check for errors even if command "seems" to work
+- Always test after deployment
+- Always verify git operations completed
+- Always check Vercel deployment status
+
