@@ -1,4 +1,3 @@
 Vercel CLI 48.5.0
 Retrieving project…
-Error: Env var "GOOGLE_ANALYTICS_ID" is not defined in `.env` file
-Read more: https://err.sh/vercel/missing-env-file
+> Ready! Available at http://localhost:3000
