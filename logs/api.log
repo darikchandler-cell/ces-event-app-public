@@ -1,3 +1,5 @@
 Vercel CLI 48.5.0
 Retrieving project…
 > Ready! Available at http://localhost:3000
+Error: The `functions` property cannot be used in conjunction with the `builds` property. Please remove one of them.
+Learn More: https://vercel.link/functions-and-builds
