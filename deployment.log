@@ -1,0 +1,9 @@
+Vercel CLI 48.5.0
+Retrieving project…
+Deploying makersdarik/ces-event-app
+Uploading [--------------------] (0.0B/985KB)
+Uploading [=====---------------] (261.6KB/985KB)
+Uploading [==========----------] (508.5KB/985KB)
+Uploading [===============-----] (748.5KB/985KB)
+Uploading [====================] (985.0KB/985KB)
+Error: Environment Variable "NEON_DATABASE_URL" references Secret "neon-database-url", which does not exist.
