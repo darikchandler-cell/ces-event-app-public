@@ -1,0 +1,6 @@
+Vercel CLI 48.5.0
+Retrieving project…
+Deploying makersdarik/ces-event-app
+Uploading [--------------------] (0.0B/276B)
+Uploading [====================] (276.0B/276B)
+Error: Resource is limited - try again in 35 minutes (more than 100, code: "api-deployments-free-per-day").
