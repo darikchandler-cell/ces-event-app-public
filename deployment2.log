@@ -1,0 +1,10 @@
+Vercel CLI 48.5.0
+Retrieving project…
+Deploying makersdarik/ces-event-app
+Uploading [--------------------] (0.0B/3.3KB)
+Uploading [====================] (3.3KB/3.3KB)
+Inspect: https://vercel.com/makersdarik/ces-event-app/5AGgzD86GEtfwVMyJfFCXrSN4UTS [1s]
+Production: https://ces-event-ejwotg0j1-makersdarik.vercel.app [1s]
+https://ces-event-ejwotg0j1-makersdarik.vercel.appQueued
+Building
+Error: No more than 12 Serverless Functions can be added to a Deployment on the Hobby plan. Create a team (Pro plan) to deploy more.
