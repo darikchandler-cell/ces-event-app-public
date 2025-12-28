@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, TextInput, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { AuthStackParamList } from '../../types/navigation';
@@ -29,7 +29,7 @@ export default function AccessCodeScreen() {
       } else {
         setError('Invalid access code');
       }
-    } catch (error) {
+    } catch {
       setError('Unable to verify code. Please try again.');
     } finally {
       setIsLoading(false);
@@ -107,9 +107,9 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   button: {
-    backgroundColor: '#457B9D',
+    backgroundColor: '#3b82f6', // Updated to match Figma blue-600
     padding: 16,
-    borderRadius: 12,
+    borderRadius: 8, // rounded-lg in Figma
     alignItems: 'center',
     marginTop: 8,
   },
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   signInText: {
-    color: '#457B9D',
+    color: '#3b82f6', // Updated to match Figma blue-600
     fontSize: 16,
   },
 });

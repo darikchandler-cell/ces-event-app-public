@@ -103,9 +103,9 @@ ${JSON.stringify(report.context?.additionalInfo || {}, null, 2)}
       return null;
     }
 
-    const issue = await response.json();
+    const issue = await response.json() as { number?: number };
     console.log(`GitHub issue created: #${issue.number}`);
-    return issue.number;
+    return issue.number ?? null;
   } catch (error) {
     console.error('Error creating GitHub issue:', error);
     return null;
@@ -262,10 +262,10 @@ export async function reportError(report: ErrorReport): Promise<{
     const githubIssueNumber = await createGitHubIssue(report);
 
     // Send email notification
-    const emailSent = await sendEmailReport(report, githubIssueNumber);
+    const emailSent = await sendEmailReport(report, githubIssueNumber ?? undefined);
 
     return {
-      githubIssueNumber,
+      githubIssueNumber: githubIssueNumber ?? undefined,
       emailSent,
     };
   } catch (error) {
@@ -303,4 +303,5 @@ export function extractErrorDetails(error: unknown): {
     message: 'Unknown error occurred',
   };
 }
+
 

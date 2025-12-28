@@ -8,12 +8,24 @@ import {
   Linking,
   ActivityIndicator,
   Alert,
+  Platform,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+
+// Conditionally import react-native-maps only on native platforms
+let MapView: any;
+let Marker: any;
+let PROVIDER_GOOGLE: any;
+
+if (Platform.OS !== 'web') {
+  const Maps = require('react-native-maps');
+  MapView = Maps.default;
+  Marker = Maps.Marker;
+  PROVIDER_GOOGLE = Maps.PROVIDER_GOOGLE;
+}
 import { apiService } from '../../services/api';
 import { zoneColors, zoneNames } from '../../constants/colors';
 import { Event } from '../../types';

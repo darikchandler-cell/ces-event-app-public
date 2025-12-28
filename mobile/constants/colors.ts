@@ -1,9 +1,9 @@
-// Las Vegas Strip Zone Colors
+// Las Vegas Strip Zone Colors (matching Figma design)
 export const zoneColors = {
-  north: '#E63946',      // Red for North Strip
-  central: '#457B9D',    // Blue for Central Strip
-  south: '#2A9D8F',      // Green for South Strip
-  'off-strip': '#6C757D' // Gray for Off-Strip
+  north: '#ef4444',      // Red for North Strip (Figma: #ef4444)
+  central: '#3b82f6',    // Blue for Central Strip (Figma: #3b82f6)
+  south: '#10b981',      // Green for South Strip (Figma: #10b981)
+  'off-strip': '#6b7280' // Gray for Off-Strip (Figma: #6b7280)
 };
 
 export const zoneNames: Record<string, string> = {
@@ -13,11 +13,11 @@ export const zoneNames: Record<string, string> = {
   'off-strip': 'Off-Strip'
 };
 
-// App Colors
+// App Colors (matching Figma design)
 export const colors = {
-  primary: '#457B9D',
-  secondary: '#2A9D8F',
-  danger: '#E63946',
+  primary: '#3b82f6',    // Updated to match Figma
+  secondary: '#10b981',  // Updated to match Figma
+  danger: '#ef4444',      // Updated to match Figma
   success: '#10b981',
   warning: '#f59e0b',
   gray: {
@@ -41,4 +41,5 @@ export const colors = {
     dark: '#f9fafb'
   }
 };
+
 

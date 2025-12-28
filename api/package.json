@@ -3,10 +3,12 @@
   "version": "1.0.0",
   "description": "Vercel serverless API for CES Event Navigator",
   "scripts": {
+    "build": "echo 'No build step required for serverless functions'",
     "start": "vercel dev --listen 3000",
-    "dev": "vercel dev --listen 3000",
     "deploy": "vercel deploy",
-    "prod": "vercel deploy --prod"
+    "prod": "vercel deploy --prod",
+    "lint": "eslint . --ext .ts",
+    "type-check": "tsc --noEmit"
   },
   "dependencies": {
     "@googlemaps/google-maps-services-js": "^3.3.45",

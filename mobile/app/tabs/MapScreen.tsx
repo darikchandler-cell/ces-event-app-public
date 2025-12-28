@@ -7,8 +7,22 @@ import {
   ActivityIndicator,
   ScrollView,
   Linking,
+  Platform,
 } from 'react-native';
-import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
+
+// Conditionally import react-native-maps only on native platforms
+let MapView: any;
+let Marker: any;
+let Polyline: any;
+let PROVIDER_GOOGLE: any;
+
+if (Platform.OS !== 'web') {
+  const Maps = require('react-native-maps');
+  MapView = Maps.default;
+  Marker = Maps.Marker;
+  Polyline = Maps.Polyline;
+  PROVIDER_GOOGLE = Maps.PROVIDER_GOOGLE;
+}
 import { useNavigation, useRoute } from '@react-navigation/native';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
@@ -120,6 +134,139 @@ export default function MapScreen() {
         longitudeDelta: 0.1,
       };
 
+  // Web-compatible map view
+  if (Platform.OS === 'web') {
+    return (
+      <View style={styles.container}>
+        <View style={[styles.map, { justifyContent: 'center', alignItems: 'center', backgroundColor: '#f3f4f6' }]}>
+          <Text style={{ fontSize: 18, color: '#6b7280', marginBottom: 8 }}>🗺️ Map View</Text>
+          <Text style={{ fontSize: 14, color: '#9ca3af', textAlign: 'center', paddingHorizontal: 20 }}>
+            Map functionality is available on iOS and Android.{'\n'}
+            Use the Events tab to view and manage your events.
+          </Text>
+          {events.length > 0 && (
+            <View style={{ marginTop: 20, width: '100%', paddingHorizontal: 20 }}>
+              <Text style={{ fontSize: 16, fontWeight: '600', marginBottom: 12, color: '#111827' }}>
+                Nearby Events ({events.length})
+              </Text>
+              <ScrollView style={{ maxHeight: 300 }}>
+                {events.slice(0, 5).map((event) => (
+                  <TouchableOpacity
+                    key={event.id}
+                    style={styles.webEventItem}
+                    onPress={() => {
+                      if (selectedEvents.some((e) => e.id === event.id)) {
+                        handleRemoveEvent(event.id);
+                      } else {
+                        setSelectedEvents((prev) => [...prev, event]);
+                      }
+                    }}
+                  >
+                    <View style={[styles.webEventDot, { backgroundColor: getMarkerColor(event.zone) }]} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.webEventTitle}>{event.title}</Text>
+                      <Text style={styles.webEventLocation}>{event.location}</Text>
+                    </View>
+                    {selectedEvents.some((e) => e.id === event.id) && (
+                      <Ionicons name="checkmark-circle" size={24} color="#10b981" />
+                    )}
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+        </View>
+        {/* Bottom Sheet - same as native */}
+        <View style={styles.bottomSheet}>
+          <View style={styles.bottomSheetHandle} />
+          <Text style={styles.bottomSheetTitle}>
+            {optimizedRoute ? 'Optimized Route' : 'Selected Events'}
+          </Text>
+
+          {optimizedRoute && (
+            <View style={styles.routeSummary}>
+              <View style={styles.summaryRow}>
+                <Ionicons name="time-outline" size={16} color="#457B9D" />
+                <Text style={styles.summaryText}>{optimizedRoute.totalTime} min</Text>
+              </View>
+              <View style={styles.summaryRow}>
+                <Ionicons name="navigate-outline" size={16} color="#457B9D" />
+                <Text style={styles.summaryText}>{optimizedRoute.totalDistance} miles</Text>
+              </View>
+              {optimizedRoute.efficiencySavings && (
+                <View style={styles.summaryRow}>
+                  <Ionicons name="checkmark-circle" size={16} color="#10b981" />
+                  <Text style={styles.summaryText}>
+                    Saves {optimizedRoute.efficiencySavings} min
+                  </Text>
+                </View>
+              )}
+            </View>
+          )}
+
+          {selectedEvents.length === 0 ? (
+            <Text style={styles.emptyText}>Tap events to add to route</Text>
+          ) : (
+            <ScrollView style={styles.eventsList} showsVerticalScrollIndicator={false}>
+              {selectedEvents.map((event, index) => (
+                <View key={event.id} style={styles.eventItem}>
+                  <View style={styles.eventNumber}>
+                    <Text style={styles.eventNumberText}>{index + 1}</Text>
+                  </View>
+                  <View style={styles.eventCardWrapper}>
+                    <EventCard event={event} />
+                  </View>
+                  <TouchableOpacity
+                    style={styles.removeButton}
+                    onPress={() => handleRemoveEvent(event.id)}
+                  >
+                    <Ionicons name="close-circle" size={24} color="#ef4444" />
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </ScrollView>
+          )}
+
+          {selectedEvents.length > 0 && !optimizedRoute && (
+            <TouchableOpacity
+              style={[styles.optimizeButton, isOptimizing && styles.optimizeButtonDisabled]}
+              onPress={handleOptimizeRoute}
+              disabled={isOptimizing}
+            >
+              {isOptimizing ? (
+                <ActivityIndicator color="#ffffff" />
+              ) : (
+                <>
+                  <Ionicons name="navigate" size={20} color="#ffffff" />
+                  <Text style={styles.optimizeButtonText}>Optimize Route</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          )}
+
+          {optimizedRoute && selectedEvents.length > 0 && selectedEvents[0]?.lat && selectedEvents[0]?.lng && (
+            <TouchableOpacity
+              style={styles.startNavigationButton}
+              onPress={() => {
+                const firstEvent = selectedEvents[0];
+                if (firstEvent && firstEvent.lat && firstEvent.lng) {
+                  const url = `https://www.google.com/maps/dir/?api=1&destination=${firstEvent.lat},${firstEvent.lng}`;
+                  Linking.openURL(url).catch((error) => {
+                    console.error('Error opening Maps:', error);
+                  });
+                }
+              }}
+            >
+              <Ionicons name="navigate" size={20} color="#ffffff" />
+              <Text style={styles.startNavigationButtonText}>Start Navigation</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+    );
+  }
+
+  // Native map view
   return (
     <View style={styles.container}>
       <MapView
@@ -433,5 +580,34 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 6,
+  },
+  webEventItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    marginBottom: 8,
+    backgroundColor: '#ffffff',
+    borderRadius: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  webEventDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    marginRight: 12,
+  },
+  webEventTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#111827',
+    marginBottom: 4,
+  },
+  webEventLocation: {
+    fontSize: 12,
+    color: '#6b7280',
   },
 });

@@ -162,13 +162,13 @@ const styles = StyleSheet.create({
   },
   offlineBanner: {
     flexDirection: 'row',
-    backgroundColor: '#fff7ed',
-    borderBottomWidth: 1,
-    borderBottomColor: '#fed7aa',
+    backgroundColor: '#fff7ed', // orange-50 in Figma
+    borderWidth: 1,
+    borderColor: '#fed7aa', // orange-200 in Figma
     padding: 12,
     marginHorizontal: 16,
     marginTop: 8,
-    borderRadius: 8,
+    borderRadius: 8, // rounded-lg in Figma
     alignItems: 'center',
   },
   offlineContent: {

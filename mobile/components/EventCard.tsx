@@ -240,9 +240,14 @@ const styles = StyleSheet.create({
     borderColor: '#457B9D',
   },
   colorBorder: {
-    width: 4,
+    width: 1, // Updated to match Figma (1px instead of 4px)
     borderTopLeftRadius: 12,
     borderBottomLeftRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 2, height: 0 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 3,
   },
   content: {
     flex: 1,
@@ -269,10 +274,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   zoneDot: {
-    width: 8,
+    width: 8, // 2px in Figma = 8px in React Native (matches w-2 h-2)
     height: 8,
     borderRadius: 4,
-    marginRight: 4,
+    marginRight: 6, // gap-1.5 in Figma
   },
   zoneText: {
     fontSize: 12,
@@ -291,7 +296,7 @@ const styles = StyleSheet.create({
   time: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#457B9D',
+    color: '#3b82f6', // Updated to match Figma primary blue
   },
   distance: {
     fontSize: 12,
@@ -320,7 +325,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#dbeafe',
   },
   addButtonText: {
-    color: '#457B9D',
+    color: '#3b82f6', // Updated to match Figma primary blue
     fontWeight: '600',
   },
 });

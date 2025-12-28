@@ -208,9 +208,35 @@ async function geocodeLocation(location: string): Promise<{ lat: number; lng: nu
   if (!location) return defaultCoords;
 
   try {
-    // Use Google Geocoding API (you'll need to add this)
-    // For now, return default coordinates
-    // TODO: Implement Google Geocoding API call
+    const apiKey = process.env.GOOGLE_MAPS_API_KEY || process.env.GOOGLE_GEOCODING_API_KEY || '';
+    
+    if (!apiKey) {
+      console.warn('Google Maps API key not configured, using default coordinates');
+      return defaultCoords;
+    }
+
+    // Use Google Geocoding API
+    const { Client } = require('@googlemaps/google-maps-services-js');
+    const client = new Client({});
+
+    const response = await client.geocode({
+      params: {
+        address: location,
+        key: apiKey,
+      },
+    });
+
+    if (response.data.results && response.data.results.length > 0) {
+      const result = response.data.results[0];
+      if (result.geometry && result.geometry.location) {
+        return {
+          lat: result.geometry.location.lat,
+          lng: result.geometry.location.lng,
+        };
+      }
+    }
+
+    console.warn(`Geocoding failed for location: ${location}, using default coordinates`);
     return defaultCoords;
   } catch (error) {
     console.error('Geocoding error:', error);

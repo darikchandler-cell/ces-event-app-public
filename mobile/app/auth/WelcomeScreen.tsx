@@ -1,15 +1,14 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
-import { colors } from '../../constants/colors';
 
 export default function WelcomeScreen() {
   const navigation = useNavigation();
 
   return (
     <LinearGradient
-      colors={['#4f46e5', '#7c3aed', '#ec4899']}
+      colors={['#4f46e5', '#9333ea', '#ec4899']} // Updated to match Figma: indigo-600, purple-600, pink-600
       style={styles.container}
     >
       <View style={styles.content}>
@@ -68,11 +67,12 @@ const styles = StyleSheet.create({
     width: 96,
     height: 96,
     backgroundColor: 'white',
-    borderRadius: 24,
+    borderRadius: 24, // rounded-3xl in Figma (24px)
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
-    shadowRadius: 8,
+    shadowRadius: 16, // shadow-2xl in Figma
+    elevation: 8,
   },
   title: {
     fontSize: 36,
@@ -104,18 +104,20 @@ const styles = StyleSheet.create({
   },
   button: {
     backgroundColor: 'white',
-    paddingHorizontal: 48,
+    paddingHorizontal: 32,
     paddingVertical: 16,
-    borderRadius: 12,
+    borderRadius: 999, // rounded-full in Figma
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
-    shadowRadius: 8,
+    shadowRadius: 12, // shadow-lg in Figma
+    elevation: 5,
   },
   buttonText: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#4f46e5',
+    color: '#2563eb', // blue-600 in Figma
   },
 });
+
 

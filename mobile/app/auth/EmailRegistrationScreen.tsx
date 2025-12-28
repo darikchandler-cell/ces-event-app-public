@@ -4,7 +4,6 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../hooks/useAuth';
 
 export default function EmailRegistrationScreen() {
-  const navigation = useNavigation();
   const route = useRoute();
   const { register } = useAuth();
   const accessCode = (route.params as any)?.accessCode || '';
@@ -125,4 +124,5 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
+
 
