@@ -57,3 +57,4 @@ fi
 # Cleanup on exit
 trap "kill $API_PID 2>/dev/null" EXIT
 
+

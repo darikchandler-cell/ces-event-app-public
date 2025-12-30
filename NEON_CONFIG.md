@@ -75,3 +75,4 @@ When a **user** is deleted, these are automatically deleted:
 - **Setup Guide**: `database/NEON_SETUP.md`
 - **Migration Files**: `database/migrations/`
 
+

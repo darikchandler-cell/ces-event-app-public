@@ -53,3 +53,4 @@ cd mobile && npm run test:coverage
 
 The app is ready for testing and deployment!
 
+

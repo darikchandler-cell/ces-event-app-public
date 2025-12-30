@@ -117,3 +117,4 @@ vercel ls --prod
 Check Vercel dashboard:
 https://vercel.com/makersdarik/ces-event-app
 
+

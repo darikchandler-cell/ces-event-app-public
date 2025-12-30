@@ -44,3 +44,4 @@ export function generateRouteURL(route: ShareableRoute): string {
   return `https://ces-event-app.vercel.app/route?events=${eventIds}`;
 }
 
+

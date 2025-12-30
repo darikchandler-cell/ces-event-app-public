@@ -8,3 +8,4 @@ INSERT INTO access_codes (code, created_at) VALUES
   ('DEMO123', NOW())
 ON CONFLICT (code) DO NOTHING;
 
+

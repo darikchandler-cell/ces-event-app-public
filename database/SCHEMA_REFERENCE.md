@@ -142,3 +142,4 @@ When a user is deleted, the following are automatically deleted:
 - Date range queries use indexes on timestamp columns
 - Geospatial queries use composite indexes on (lat, lng)
 
+

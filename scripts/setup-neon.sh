@@ -61,3 +61,4 @@ else
     echo "   5. Repeat for: database/migrations/002_seed_access_codes.sql"
 fi
 
+

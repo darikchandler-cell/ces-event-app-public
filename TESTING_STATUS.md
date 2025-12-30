@@ -75,3 +75,4 @@ npm start
 The app is fully functional and ready for manual testing on devices.
 Automated tests can be enhanced later as needed.
 
+

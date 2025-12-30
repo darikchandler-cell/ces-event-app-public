@@ -91,3 +91,4 @@ All infrastructure is set up and ready to go. The app is fully configured with:
 - ✅ Type-safe code
 - ✅ Linting configured
 
+

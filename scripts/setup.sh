@@ -112,3 +112,4 @@ echo "  2. Set up Neon database: neon auth && neon projects create"
 echo "  3. Run database migrations: neon migrations apply database/migrations/001_initial_schema.sql"
 echo "  4. Start development: ./scripts/start.sh"
 
+

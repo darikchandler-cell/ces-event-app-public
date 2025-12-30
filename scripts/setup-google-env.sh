@@ -83,3 +83,4 @@ echo "📝 Don't forget to share your calendar with:"
 echo "   ces-calendar-sync@ces-navigator.iam.gserviceaccount.com"
 echo ""
 
+

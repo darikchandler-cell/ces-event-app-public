@@ -1,29 +1,22 @@
 # Running the App Locally
 
-## Prerequisites
-
-1. **Node.js** (v18 or higher)
-2. **Vercel CLI** - Install with: `npm i -g vercel`
-3. **Expo CLI** - Installed automatically with mobile dependencies
-4. **Environment Variables** - See setup steps below
-
 ## Quick Start
 
-### Option 1: Use the Start Script
+### Option 1: Use the Start Script (Recommended)
 
 ```bash
-npm run start
+./start-local.sh
 ```
 
 This will start both the API server and mobile app.
 
-### Option 2: Manual Start
+### Option 2: Manual Start (Two Terminals)
 
 #### Terminal 1: Start API Server
 
 ```bash
 cd api
-vercel dev
+vercel dev --listen 3000
 ```
 
 The API will be available at `http://localhost:3000`
@@ -40,96 +33,34 @@ Then:
 - Press `a` for Android emulator (requires Android Studio)
 - Scan QR code with Expo Go app on your phone
 
-## Setup Steps
+## Prerequisites
 
-### 1. Install Dependencies
+1. **Node.js** (v18 or higher)
+2. **Vercel CLI** - Install with: `npm i -g vercel`
+3. **Expo CLI** - Installed automatically with mobile dependencies
+4. **Environment Variables** - Already configured in `api/.env.local` and `mobile/.env`
 
-```bash
-# Install API dependencies
-cd api
-npm install
+## Setup Status
 
-# Install mobile dependencies
-cd ../mobile
-npm install
-```
-
-### 2. Configure Environment Variables
-
-#### API Environment (api/.env.local)
-
-Copy the example file and fill in your values:
-
-```bash
-cp api/.env.example api/.env.local
-```
-
-Required variables:
-- `NEON_DATABASE_URL` - Your Neon PostgreSQL connection string
-- `GOOGLE_MAPS_API_KEY` - Google Maps API key
-- `GOOGLE_PLACES_API_KEY` - Google Places API key
-- `JWT_SECRET` - Secret for JWT tokens (generate a random string)
-- `JWT_REFRESH_SECRET` - Secret for refresh tokens (generate a random string)
-
-Optional:
-- `GOOGLE_CALENDAR_SERVICE_ACCOUNT` - Google service account JSON
-- `GOOGLE_CALENDAR_ID` - Google Calendar ID
-
-#### Mobile Environment (mobile/.env)
-
-The file should contain:
-
-```env
-API_URL=http://localhost:3000
-GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
-GOOGLE_ANALYTICS_ID=your_analytics_id_here
-```
-
-### 3. Link Vercel Project (First Time Only)
-
-```bash
-cd api
-vercel link
-```
-
-Follow the prompts to link to your Vercel project or create a new one.
-
-## Running the App
-
-### API Server
-
-```bash
-cd api
-vercel dev
-```
-
-The server will:
-- Start on `http://localhost:3000`
-- Hot reload on file changes
-- Use environment variables from `.env.local`
-
-### Mobile App
-
-```bash
-cd mobile
-npm start
-```
-
-Options:
-- **iOS Simulator**: Press `i` (requires Xcode)
-- **Android Emulator**: Press `a` (requires Android Studio)
-- **Physical Device**: Scan QR code with Expo Go app
+✅ Dependencies installed  
+✅ Environment variables configured  
+✅ Vercel CLI installed  
+✅ Expo available  
 
 ## Testing the Setup
 
 ### Test API
 
 ```bash
-# Health check
 curl http://localhost:3000/api/auth/verify-code \
   -X POST \
   -H "Content-Type: application/json" \
   -d '{"code":"CES2025"}'
+```
+
+Expected response:
+```json
+{"valid": true}
 ```
 
 ### Test Mobile App
@@ -149,12 +80,16 @@ curl http://localhost:3000/api/auth/verify-code \
 lsof -ti:3000 | xargs kill -9
 ```
 
+**Recursive invocation error:**
+- Fixed in latest version - use `vercel dev --listen 3000` directly
+- Or use `npm run dev` from `api/` directory
+
 **Environment variables not loading:**
 - Ensure `.env.local` is in the `api/` directory
 - Restart `vercel dev`
 
 **Database connection errors:**
-- Verify `NEON_DATABASE_URL` is correct
+- Verify `NEON_DATABASE_URL` in `api/.env.local` is correct
 - Check Neon dashboard for connection status
 
 ### Mobile App Issues
@@ -170,20 +105,36 @@ npm start -- --reset-cache
 - Try using tunnel: `npm start -- --tunnel`
 
 **API connection errors:**
-- Verify `API_URL` in `mobile/.env` matches API server URL
-- Check API server is running
-- For physical device, use your computer's IP: `http://192.168.x.x:3000`
+- Verify `EXPO_PUBLIC_API_URL` in `mobile/.env` is `http://localhost:3000/api`
+- Check API server is running: `curl http://localhost:3000/api/auth/verify-code`
+- For physical device, use your computer's IP: `http://192.168.x.x:3000/api`
 
 ## Development Workflow
 
-1. **Start API server** in one terminal
-2. **Start mobile app** in another terminal
+1. **Start API server** in Terminal 1: `cd api && vercel dev --listen 3000`
+2. **Start mobile app** in Terminal 2: `cd mobile && npm start`
 3. **Make changes** - both will hot reload
 4. **Test on device** using Expo Go app
+
+## Environment Variables
+
+### API (`api/.env.local`)
+- `NEON_DATABASE_URL` - Database connection
+- `JWT_SECRET` - Authentication secret
+- `JWT_REFRESH_SECRET` - Refresh token secret
+- `GOOGLE_MAPS_API_KEY` - Maps API key
+- `GOOGLE_PLACES_API_KEY` - Places API key
+- `GOOGLE_CALENDAR_SERVICE_ACCOUNT` (optional)
+- `GOOGLE_CALENDAR_ID` (optional)
+
+### Mobile (`mobile/.env`)
+- `EXPO_PUBLIC_API_URL` - API endpoint (`http://localhost:3000/api` for local)
+- `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` - Maps API key
+- `EXPO_PUBLIC_GOOGLE_PLACES_API_KEY` - Places API key
+- `EXPO_PUBLIC_GOOGLE_ANALYTICS_ID` - Analytics ID (optional)
 
 ## Next Steps
 
 - Set up database migrations: `npm run db:migrate`
 - Run tests: `npm run test`
 - Check for errors: `npm run type-check`
-

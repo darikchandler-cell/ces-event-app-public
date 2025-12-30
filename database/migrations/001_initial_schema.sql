@@ -118,3 +118,4 @@ CREATE TABLE user_skipped_events (
 CREATE INDEX idx_user_skipped_events_user_id ON user_skipped_events(user_id);
 CREATE INDEX idx_user_skipped_events_event_id ON user_skipped_events(event_id);
 
+

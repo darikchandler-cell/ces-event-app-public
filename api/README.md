@@ -103,3 +103,4 @@ Required environment variables (set in Vercel dashboard):
 - `JWT_SECRET` - JWT signing secret
 - `JWT_REFRESH_SECRET` - JWT refresh token secret
 
+

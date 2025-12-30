@@ -252,3 +252,5 @@ Potential improvements:
 - Custom error severity rules
 - Integration with error tracking services (Sentry, Rollbar, etc.)
 
+
+
