@@ -9,11 +9,12 @@ import {
   ActivityIndicator,
   Alert,
   Platform,
+  Image,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
-import { format } from 'date-fns';
+import { format, formatDistanceToNow } from 'date-fns';
 
 // Conditionally import react-native-maps only on native platforms
 let MapView: any;
@@ -31,27 +32,38 @@ import { zoneColors, zoneNames } from '../../constants/colors';
 import { Event } from '../../types';
 import { useAuth } from '../../hooks/useAuth';
 import { MainTabParamList } from '../../types/navigation';
+import { useTheme } from '../../contexts/ThemeContext';
+import { useColorScheme } from 'react-native';
 
 type NavigationProp = BottomTabNavigationProp<MainTabParamList>;
 
 export default function EventDetailScreen() {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute();
+  const { theme } = useTheme();
+  const systemColorScheme = useColorScheme();
   const { user } = useAuth();
   const event = (route.params as any)?.event as Event;
   
   const [isSkipped, setIsSkipped] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [notificationTiming, setNotificationTiming] = useState(user?.notificationPreferenceMinutes || 30);
+  const [isInRoute, setIsInRoute] = useState(false);
+
+  const isDark = theme.colors.background === '#111827' || (theme.mode === 'auto' && systemColorScheme === 'dark');
+  const dynamicStyles = getDynamicStyles(isDark);
 
   useEffect(() => {
     checkSkippedStatus();
+    checkRouteStatus();
   }, [event]);
 
   const checkSkippedStatus = async () => {
-    // Check if event is skipped (would need API endpoint)
-    // For now, just set to false
     setIsSkipped(false);
+  };
+
+  const checkRouteStatus = async () => {
+    // Check if event is in route
+    setIsInRoute(false);
   };
 
   const handleGetDirections = () => {
@@ -83,15 +95,9 @@ export default function EventDetailScreen() {
     }
   };
 
-  const handleSetNotification = async (minutes: number) => {
-    setNotificationTiming(minutes);
-    // Schedule notification (would need to implement)
-    console.log(`Notification set for ${minutes} minutes before event`);
-  };
-
   if (!event) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, dynamicStyles.container]}>
         <Text style={styles.errorText}>Event not found</Text>
       </View>
     );
@@ -110,329 +116,407 @@ export default function EventDetailScreen() {
     : null;
 
   return (
-    <ScrollView style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={24} color="#111827" />
+    <View style={[styles.container, dynamicStyles.container]}>
+      {/* Header - Matching Figma */}
+      <View style={[styles.header, dynamicStyles.header]}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={20} color={isDark ? '#d1d5db' : '#374151'} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Event Details</Text>
-        <View style={styles.placeholder} />
-      </View>
-
-      {/* Event Title */}
-      <View style={styles.titleSection}>
-        <Text style={styles.title}>{event.title}</Text>
-        <View style={[styles.zoneBadge, { backgroundColor: zoneColor + '20' }]}>
-          <View style={[styles.zoneDot, { backgroundColor: zoneColor }]} />
-          <Text style={[styles.zoneText, { color: zoneColor }]}>{zoneName}</Text>
-        </View>
-      </View>
-
-      {/* Date & Time */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Ionicons name="time-outline" size={20} color="#457B9D" />
-          <Text style={styles.sectionTitle}>Date & Time</Text>
-        </View>
-        <Text style={styles.dateText}>
-          {format(event.startTime, 'EEEE, MMMM d, yyyy')}
-        </Text>
-        <Text style={styles.timeText}>
-          {format(event.startTime, 'h:mm a')} - {format(event.endTime, 'h:mm a')}
-        </Text>
-        <Text style={styles.timezoneText}>Local time</Text>
-      </View>
-
-      {/* Location */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Ionicons name="location-outline" size={20} color="#457B9D" />
-          <Text style={styles.sectionTitle}>Location</Text>
-        </View>
-        <Text style={styles.locationName}>{event.location}</Text>
-        {event.address && event.address !== event.location && (
-          <Text style={styles.address}>{event.address}</Text>
-        )}
-
-        {/* Map Preview */}
-        {mapRegion && (
-          <View style={styles.mapContainer}>
-            <MapView
-              style={styles.map}
-              provider={PROVIDER_GOOGLE}
-              initialRegion={mapRegion}
-              scrollEnabled={false}
-              zoomEnabled={false}
-            >
-              <Marker
-                coordinate={{ latitude: event.lat, longitude: event.lng }}
-                pinColor={zoneColor}
-              />
-            </MapView>
-          </View>
-        )}
-
-        <TouchableOpacity style={styles.directionsButton} onPress={handleGetDirections}>
-          <Ionicons name="navigate" size={20} color="#ffffff" />
-          <Text style={styles.directionsButtonText}>Get Directions</Text>
+        <Text style={[styles.headerTitle, dynamicStyles.headerTitle]}>Event Details</Text>
+        <TouchableOpacity style={styles.shareButton}>
+          <Ionicons name="share-outline" size={20} color={isDark ? '#d1d5db' : '#374151'} />
         </TouchableOpacity>
       </View>
 
-      {/* Description */}
-      {event.description && (
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Ionicons name="document-text-outline" size={20} color="#457B9D" />
-            <Text style={styles.sectionTitle}>Description</Text>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Hero Section - Matching Figma */}
+        <View style={[styles.heroSection, { backgroundColor: zoneColor }]}>
+          <View style={styles.heroContent}>
+            <View style={[styles.heroIcon, { backgroundColor: zoneColor }]}>
+              <Ionicons name="calendar" size={32} color="#ffffff" />
+            </View>
           </View>
-          <Text style={styles.description}>{event.description}</Text>
         </View>
-      )}
 
-      {/* Notification Settings */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Ionicons name="notifications-outline" size={20} color="#457B9D" />
-          <Text style={styles.sectionTitle}>Notification</Text>
-        </View>
-        <Text style={styles.notificationLabel}>Notify me before event starts</Text>
-        <View style={styles.timingButtons}>
-          {[15, 30, 45, 60].map((minutes) => (
-            <TouchableOpacity
-              key={minutes}
-              style={[
-                styles.timingButton,
-                notificationTiming === minutes && styles.timingButtonActive,
-              ]}
-              onPress={() => handleSetNotification(minutes)}
-            >
-              <Text
-                style={[
-                  styles.timingButtonText,
-                  notificationTiming === minutes && styles.timingButtonTextActive,
-                ]}
+        {/* Content - Matching Figma */}
+        <View style={styles.content}>
+          {/* Title & Zone - Matching Figma */}
+          <View style={styles.titleSection}>
+            <View style={styles.zoneRow}>
+              <View style={[styles.zoneDot, { backgroundColor: zoneColor }]} />
+              <Text style={[styles.zoneText, dynamicStyles.zoneText]}>{zoneName}</Text>
+            </View>
+            <Text style={[styles.title, dynamicStyles.title]}>{event.title}</Text>
+          </View>
+
+          {/* Time Info - Matching Figma */}
+          <View style={styles.infoSection}>
+            <View style={styles.infoRow}>
+              <Ionicons name="time-outline" size={20} color="#9ca3af" style={styles.infoIcon} />
+              <View style={styles.infoContent}>
+                <Text style={[styles.infoTitle, dynamicStyles.infoTitle]}>
+                  {format(event.startTime, 'EEEE, MMMM d')}
+                </Text>
+                <Text style={[styles.infoSubtitle, dynamicStyles.infoSubtitle]}>
+                  {format(event.startTime, 'h:mm a')} - {format(event.endTime, 'h:mm a')}
+                </Text>
+                <Text style={styles.infoHighlight}>
+                  Starts {formatDistanceToNow(event.startTime, { addSuffix: true })}
+                </Text>
+              </View>
+            </View>
+
+            {/* Location - Matching Figma */}
+            <View style={styles.infoRow}>
+              <Ionicons name="location-outline" size={20} color="#9ca3af" style={styles.infoIcon} />
+              <View style={styles.infoContent}>
+                <Text style={[styles.infoTitle, dynamicStyles.infoTitle]}>{event.location}</Text>
+                {event.address && event.address !== event.location && (
+                  <Text style={[styles.infoSubtitle, dynamicStyles.infoSubtitle]}>{event.address}</Text>
+                )}
+              </View>
+            </View>
+          </View>
+
+          {/* Get Directions Button - Matching Figma */}
+          <TouchableOpacity
+            style={styles.directionsButton}
+            onPress={handleGetDirections}
+          >
+            <Ionicons name="navigate" size={20} color="#ffffff" />
+            <Text style={styles.directionsButtonText}>Get Directions</Text>
+          </TouchableOpacity>
+
+          {/* Mini Map Preview - Matching Figma */}
+          {mapRegion && Platform.OS !== 'web' ? (
+            <View style={[styles.mapContainer, dynamicStyles.mapContainer]}>
+              <MapView
+                style={styles.map}
+                provider={PROVIDER_GOOGLE}
+                initialRegion={mapRegion}
+                scrollEnabled={false}
+                zoomEnabled={false}
               >
-                {minutes} min
-              </Text>
-            </TouchableOpacity>
-          ))}
+                <Marker
+                  coordinate={{ latitude: event.lat, longitude: event.lng }}
+                  pinColor={zoneColor}
+                />
+              </MapView>
+            </View>
+          ) : (
+            <View style={[styles.mapContainer, dynamicStyles.mapContainer]}>
+              <View style={[styles.mapPlaceholder, dynamicStyles.mapPlaceholder]}>
+                <View
+                  style={[
+                    styles.mapMarker,
+                    { backgroundColor: zoneColor },
+                  ]}
+                >
+                  <Ionicons name="location" size={20} color="#ffffff" />
+                </View>
+              </View>
+            </View>
+          )}
+
+          {/* Description - Matching Figma */}
+          <View style={styles.descriptionSection}>
+            <Text style={[styles.descriptionTitle, dynamicStyles.descriptionTitle]}>About This Event</Text>
+            <Text style={[styles.descriptionText, dynamicStyles.descriptionText]}>
+              {event.description || 'No description available.'}
+            </Text>
+          </View>
         </View>
-      </View>
+      </ScrollView>
 
-      {/* Actions */}
-      <View style={styles.actions}>
+      {/* Fixed Bottom Actions - Matching Figma */}
+      <View style={[styles.bottomActions, dynamicStyles.bottomActions]}>
+        {!isInRoute ? (
+          <TouchableOpacity
+            style={styles.addToRouteButton}
+            onPress={handleAddToRoute}
+          >
+            <Text style={styles.addToRouteButtonText}>Add to Route</Text>
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.inRouteBanner}>
+            <Text style={styles.inRouteText}>✓ Already in your route</Text>
+          </View>
+        )}
         <TouchableOpacity
-          style={[styles.actionButton, styles.addButton]}
-          onPress={handleAddToRoute}
-        >
-          <Ionicons name="add-circle-outline" size={20} color="#ffffff" />
-          <Text style={styles.actionButtonText}>Add to Route</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.actionButton, styles.skipButton]}
+          style={[styles.skipButton, dynamicStyles.skipButton]}
           onPress={handleSkipEvent}
-          disabled={isLoading || isSkipped}
+          disabled={isLoading}
         >
           {isLoading ? (
             <ActivityIndicator color="#ef4444" />
           ) : (
-            <>
-              <Ionicons name="close-circle-outline" size={20} color="#ef4444" />
-              <Text style={[styles.actionButtonText, styles.skipButtonText]}>
-                Skip Event
-              </Text>
-            </>
+            <Text style={styles.skipButtonText}>Skip Event</Text>
           )}
         </TouchableOpacity>
       </View>
-    </ScrollView>
+    </View>
   );
+}
+
+function getDynamicStyles(isDark: boolean) {
+  return {
+    container: {
+      backgroundColor: isDark ? '#0a0a0f' : '#f9fafb',
+    },
+    header: {
+      backgroundColor: isDark ? '#1a1a24' : '#ffffff',
+      borderBottomColor: isDark ? '#1f2937' : '#e5e7eb',
+    },
+    headerTitle: {
+      color: isDark ? '#ffffff' : '#111827',
+    },
+    zoneText: {
+      color: isDark ? '#9ca3af' : '#4b5563',
+    },
+    title: {
+      color: isDark ? '#ffffff' : '#111827',
+    },
+    infoTitle: {
+      color: isDark ? '#ffffff' : '#111827',
+    },
+    infoSubtitle: {
+      color: isDark ? '#9ca3af' : '#4b5563',
+    },
+    mapContainer: {
+      backgroundColor: isDark ? '#374151' : '#e5e7eb',
+    },
+    mapPlaceholder: {
+      backgroundColor: isDark ? '#4b5563' : '#d1d5db',
+    },
+    descriptionTitle: {
+      color: isDark ? '#ffffff' : '#111827',
+    },
+    descriptionText: {
+      color: isDark ? '#9ca3af' : '#4b5563',
+    },
+    bottomActions: {
+      backgroundColor: isDark ? '#1a1a24' : '#ffffff',
+      borderTopColor: isDark ? '#1f2937' : '#e5e7eb',
+    },
+    skipButton: {
+      borderColor: isDark ? '#7f1d1d' : '#ef4444',
+    },
+  };
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f9fafb',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 16,
-    backgroundColor: '#ffffff',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  backButton: {
+    padding: 8,
+    marginLeft: -8,
+    borderRadius: 999,
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: 'bold',
-    color: '#111827',
+    fontWeight: '600',
   },
-  placeholder: {
-    width: 24,
+  shareButton: {
+    padding: 8,
+    borderRadius: 999,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 120,
+  },
+  heroSection: {
+    height: 192,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  heroContent: {
+    alignItems: 'center',
+  },
+  heroIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  content: {
+    padding: 24,
   },
   titleSection: {
-    backgroundColor: '#ffffff',
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
+    marginBottom: 24,
+  },
+  zoneRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+  },
+  zoneDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+  },
+  zoneText: {
+    fontSize: 14,
+    fontWeight: '500',
   },
   title: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#111827',
-    marginBottom: 12,
   },
-  zoneBadge: {
+  infoSection: {
+    gap: 24,
+    marginBottom: 24,
+  },
+  infoRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
+    alignItems: 'flex-start',
+    gap: 12,
   },
-  zoneDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginRight: 6,
+  infoIcon: {
+    marginTop: 2,
+    flexShrink: 0,
   },
-  zoneText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  section: {
-    backgroundColor: '#ffffff',
-    padding: 16,
-    marginTop: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#111827',
-    marginLeft: 8,
-  },
-  dateText: {
-    fontSize: 16,
-    color: '#374151',
-    marginBottom: 4,
-  },
-  timeText: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#111827',
-    marginBottom: 4,
-  },
-  timezoneText: {
-    fontSize: 12,
-    color: '#6b7280',
-  },
-  locationName: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#111827',
-    marginBottom: 4,
-  },
-  address: {
-    fontSize: 14,
-    color: '#6b7280',
-    marginBottom: 12,
-  },
-  mapContainer: {
-    height: 200,
-    borderRadius: 12,
-    overflow: 'hidden',
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-  },
-  map: {
+  infoContent: {
     flex: 1,
+  },
+  infoTitle: {
+    fontSize: 16,
+    fontWeight: '500',
+    marginBottom: 4,
+  },
+  infoSubtitle: {
+    fontSize: 14,
+    marginBottom: 4,
+  },
+  infoHighlight: {
+    fontSize: 14,
+    color: '#2563eb',
+    marginTop: 4,
   },
   directionsButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#457B9D',
-    padding: 14,
-    borderRadius: 12,
+    backgroundColor: '#2563eb',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
     gap: 8,
+    marginBottom: 24,
   },
   directionsButtonText: {
     color: '#ffffff',
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '500',
   },
-  description: {
+  mapContainer: {
+    height: 200,
+    borderRadius: 8,
+    overflow: 'hidden',
+    marginBottom: 24,
+  },
+  map: {
+    flex: 1,
+  },
+  mapPlaceholder: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  mapMarker: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  descriptionSection: {
+    marginBottom: 24,
+  },
+  descriptionTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  descriptionText: {
     fontSize: 14,
-    color: '#374151',
     lineHeight: 20,
   },
-  notificationLabel: {
-    fontSize: 14,
-    color: '#374151',
-    marginBottom: 12,
-  },
-  timingButtons: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  timingButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 20,
-    backgroundColor: '#f3f4f6',
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-  },
-  timingButtonActive: {
-    backgroundColor: '#457B9D',
-    borderColor: '#457B9D',
-  },
-  timingButtonText: {
-    fontSize: 14,
-    color: '#374151',
-  },
-  timingButtonTextActive: {
-    color: '#ffffff',
-    fontWeight: '600',
-  },
-  actions: {
+  bottomActions: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
     padding: 16,
+    borderTopWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 8,
     gap: 12,
   },
-  actionButton: {
-    flexDirection: 'row',
+  addToRouteButton: {
+    backgroundColor: '#2563eb',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 16,
-    borderRadius: 12,
-    gap: 8,
+    minHeight: 48,
   },
-  addButton: {
-    backgroundColor: '#457B9D',
-  },
-  skipButton: {
-    backgroundColor: '#fee2e2',
-    borderWidth: 1,
-    borderColor: '#fecaca',
-  },
-  actionButtonText: {
+  addToRouteButtonText: {
     color: '#ffffff',
     fontSize: 16,
     fontWeight: '600',
   },
+  inRouteBanner: {
+    backgroundColor: '#d1fae5',
+    borderWidth: 1,
+    borderColor: '#86efac',
+    borderRadius: 8,
+    padding: 12,
+    alignItems: 'center',
+  },
+  inRouteText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#065f46',
+  },
+  skipButton: {
+    borderWidth: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 48,
+  },
   skipButtonText: {
     color: '#ef4444',
+    fontSize: 16,
+    fontWeight: '600',
   },
   errorText: {
     fontSize: 16,
@@ -441,4 +525,3 @@ const styles = StyleSheet.create({
     marginTop: 32,
   },
 });
-

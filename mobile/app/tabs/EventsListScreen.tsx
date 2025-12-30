@@ -61,7 +61,7 @@ export default function EventsListScreen() {
     <View style={styles.header}>
       <Text style={styles.headerTitle}>Upcoming Events</Text>
       <TouchableOpacity onPress={handleSearch} style={styles.searchButton}>
-        <Ionicons name="search-outline" size={24} color="#111827" />
+        <Ionicons name="search-outline" size={20} color="#374151" />
       </TouchableOpacity>
     </View>
   );
@@ -71,7 +71,7 @@ export default function EventsListScreen() {
 
     return (
       <View style={styles.offlineBanner}>
-        <Ionicons name="cloud-offline-outline" size={20} color="#ea580c" />
+        <Ionicons name="cloud-offline-outline" size={20} color="#ea580c" style={styles.offlineIcon} />
         <View style={styles.offlineContent}>
           <Text style={styles.offlineTitle}>Offline - Showing cached events</Text>
           {lastSync && (
@@ -113,15 +113,33 @@ export default function EventsListScreen() {
             onPress={() => handleEventPress(item)}
             onSkip={() => handleSkipEvent(item.id)}
             onAddToRoute={() => handleAddToRoute(item.id)}
+            showActions={true}
           />
         )}
-        ListHeaderComponent={renderOfflineBanner}
+        ListHeaderComponent={
+          <View>
+            {renderOfflineBanner()}
+            {events.length > 0 && (
+              <View style={styles.listHeader}>
+                <Text style={styles.eventCount}>{events.length} events</Text>
+                <TouchableOpacity onPress={refresh} disabled={isRefreshing}>
+                  <Ionicons 
+                    name="refresh" 
+                    size={16} 
+                    color="#3b82f6" 
+                    style={isRefreshing ? { transform: [{ rotate: '180deg' }] } : undefined}
+                  />
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+        }
         ListEmptyComponent={renderEmpty}
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={refresh}
-            tintColor="#457B9D"
+            tintColor="#3b82f6"
           />
         }
         contentContainerStyle={styles.listContent}
@@ -147,46 +165,68 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 16,
+    paddingVertical: 12,
     backgroundColor: '#ffffff',
     borderBottomWidth: 1,
     borderBottomColor: '#e5e7eb',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
   },
   headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#111827',
+    fontSize: 20, // text-xl in Figma
+    fontWeight: '600', // font-semibold in Figma
+    color: '#111827', // text-gray-900 in Figma
   },
   searchButton: {
     padding: 8,
+    borderRadius: 999,
   },
   offlineBanner: {
     flexDirection: 'row',
-    backgroundColor: '#fff7ed', // orange-50 in Figma
+    backgroundColor: '#fff7ed', // bg-orange-50 in Figma
     borderWidth: 1,
-    borderColor: '#fed7aa', // orange-200 in Figma
-    padding: 12,
-    marginHorizontal: 16,
-    marginTop: 8,
+    borderColor: '#fed7aa', // border-orange-200 in Figma
+    padding: 12, // p-3 in Figma
+    marginHorizontal: 16, // mx-4 in Figma
+    marginTop: 16, // mt-4 in Figma
     borderRadius: 8, // rounded-lg in Figma
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    gap: 12, // gap-3 in Figma
+  },
+  offlineIcon: {
+    marginTop: 2,
+    flexShrink: 0,
   },
   offlineContent: {
     flex: 1,
-    marginLeft: 12,
   },
   offlineTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#9a3412',
+    fontSize: 14, // text-sm in Figma
+    fontWeight: '600', // font-medium in Figma
+    color: '#9a3412', // text-orange-800 in Figma
   },
   offlineSubtitle: {
-    fontSize: 12,
-    color: '#c2410c',
-    marginTop: 2,
+    fontSize: 12, // text-xs in Figma
+    color: '#c2410c', // text-orange-600 in Figma
+    marginTop: 4, // mt-1 in Figma
+  },
+  listHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  eventCount: {
+    fontSize: 14, // text-sm in Figma
+    color: '#6b7280', // text-gray-600 in Figma
   },
   listContent: {
     paddingVertical: 8,
+    paddingBottom: 16,
   },
   emptyContainer: {
     paddingVertical: 64,
@@ -222,3 +262,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
 });
+

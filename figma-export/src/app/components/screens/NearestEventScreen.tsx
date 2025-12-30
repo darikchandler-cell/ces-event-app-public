@@ -1,0 +1,237 @@
+import { useState } from 'react';
+import { Navigation, MapPin, Clock, Locate } from 'lucide-react';
+import { MobileLayout } from '../MobileLayout';
+import { Event, zoneColors, zoneNames } from '../../data/mockData';
+import { formatDistanceToNow, format } from 'date-fns';
+
+interface NearestEventScreenProps {
+  events: Event[];
+  onEventClick: (event: Event) => void;
+  onBack: () => void;
+  onNavigate: (eventId: string) => void;
+}
+
+export function NearestEventScreen({
+  events,
+  onEventClick,
+  onBack,
+  onNavigate
+}: NearestEventScreenProps) {
+  const [proximityRadius, setProximityRadius] = useState(5);
+
+  // Mock current location (Las Vegas Strip center)
+  const currentLat = 36.1147;
+  const currentLng = -115.1728;
+
+  // Calculate distances and sort
+  const eventsWithDistance = events.map(event => {
+    const distance = Math.sqrt(
+      Math.pow(event.lat - currentLat, 2) + Math.pow(event.lng - currentLng, 2)
+    ) * 69; // Convert to miles
+    const walkTime = Math.round(distance * 20); // ~20 min per mile walking
+    const driveTime = Math.round(distance * 3); // ~3 min per mile driving
+
+    return { ...event, distance, walkTime, driveTime };
+  }).sort((a, b) => a.distance - b.distance);
+
+  // Filter by proximity radius
+  const nearbyEvents = eventsWithDistance.filter(e => e.distance <= proximityRadius);
+
+  return (
+    <MobileLayout
+      showHeader={true}
+      headerTitle="Next Event Near Me"
+      showBackButton={true}
+      onBack={onBack}
+      showTabBar={false}
+    >
+      <div className="flex flex-col h-full">
+        {/* Map View */}
+        <div className="relative h-64 bg-gradient-to-br from-gray-200 to-gray-300 dark:from-gray-700 dark:to-gray-800">
+          {/* Current Location */}
+          <div className="absolute w-4 h-4 bg-blue-600 rounded-full border-4 border-white shadow-lg"
+            style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }}
+          >
+            <div className="absolute inset-0 bg-blue-600 rounded-full animate-ping opacity-75" />
+          </div>
+
+          {/* Nearby Event Markers */}
+          {nearbyEvents.slice(0, 5).map((event, idx) => (
+            <button
+              key={event.id}
+              onClick={() => onEventClick(event)}
+              className="absolute transform -translate-x-1/2 -translate-y-full hover:scale-110 transition-transform"
+              style={{
+                top: `${40 + (idx * 10) % 40}%`,
+                left: `${35 + (idx * 15) % 50}%`
+              }}
+            >
+              <div
+                className="w-8 h-8 rounded-full flex items-center justify-center shadow-lg border-2 border-white"
+                style={{ backgroundColor: zoneColors[event.zone] }}
+              >
+                <MapPin className="w-4 h-4 text-white" />
+              </div>
+            </button>
+          ))}
+
+          {/* Proximity Circle Indicator */}
+          <div
+            className="absolute border-2 border-blue-400 border-dashed rounded-full opacity-30"
+            style={{
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -50%)',
+              width: `${proximityRadius * 30}px`,
+              height: `${proximityRadius * 30}px`
+            }}
+          />
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          {/* Current Location Info */}
+          <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+            <div className="flex items-start gap-3">
+              <Locate className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                  Current Location
+                </p>
+                <p className="text-xs text-blue-600 dark:text-blue-300 mt-1">
+                  Las Vegas Strip • Using GPS
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Proximity Radius Selector */}
+          <div className="bg-white dark:bg-[#1a1a24] rounded-lg border border-gray-200 dark:border-gray-800 p-4">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+              Search Radius: {proximityRadius} miles
+            </label>
+            <input
+              type="range"
+              min="1"
+              max="10"
+              step="1"
+              value={proximityRadius}
+              onChange={(e) => setProximityRadius(Number(e.target.value))}
+              className="w-full"
+            />
+            <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mt-2">
+              <span>1 mile</span>
+              <span>10 miles</span>
+            </div>
+          </div>
+
+          {/* Results */}
+          <div>
+            <h2 className="font-semibold text-gray-900 dark:text-white mb-3">
+              {nearbyEvents.length === 0 ? 'No events nearby' : `${nearbyEvents.length} event${nearbyEvents.length === 1 ? '' : 's'} nearby`}
+            </h2>
+
+            {nearbyEvents.length === 0 ? (
+              <div className="text-center py-12 bg-white dark:bg-[#1a1a24] rounded-lg border border-gray-200 dark:border-gray-800">
+                <MapPin className="w-12 h-12 text-gray-400 mx-auto mb-3" />
+                <p className="text-gray-500 dark:text-gray-400 mb-2">No events found</p>
+                <p className="text-sm text-gray-400 dark:text-gray-500">
+                  Try increasing the search radius
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {nearbyEvents.map((event, idx) => (
+                  <div
+                    key={event.id}
+                    className="bg-white dark:bg-[#1a1a24] rounded-lg border border-gray-200 dark:border-gray-800 p-4 relative overflow-hidden"
+                  >
+                    {/* Rank Badge */}
+                    <div className="absolute top-3 right-3 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-bold">
+                      {idx + 1}
+                    </div>
+
+                    {/* Zone Color Bar */}
+                    <div
+                      className="absolute left-0 top-0 bottom-0 w-1"
+                      style={{ backgroundColor: zoneColors[event.zone] }}
+                    />
+
+                    <div className="pl-3 pr-10">
+                      {/* Title & Zone */}
+                      <div className="mb-3">
+                        <div className="flex items-center gap-2 mb-1">
+                          <div
+                            className="w-2 h-2 rounded-full"
+                            style={{ backgroundColor: zoneColors[event.zone] }}
+                          />
+                          <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                            {zoneNames[event.zone]}
+                          </span>
+                        </div>
+                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                          {event.title}
+                        </h3>
+                      </div>
+
+                      {/* Location & Time */}
+                      <div className="space-y-2 text-sm mb-4">
+                        <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
+                          <MapPin className="w-4 h-4" />
+                          <span>{event.location}</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
+                          <Clock className="w-4 h-4" />
+                          <span>Starts {formatDistanceToNow(event.startTime, { addSuffix: true })}</span>
+                        </div>
+                      </div>
+
+                      {/* Distance Info */}
+                      <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3 mb-4">
+                        <div className="grid grid-cols-2 gap-3 text-sm">
+                          <div>
+                            <p className="text-gray-500 dark:text-gray-400 text-xs mb-1">
+                              Distance
+                            </p>
+                            <p className="font-semibold text-gray-900 dark:text-white">
+                              {event.distance.toFixed(1)} miles
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-gray-500 dark:text-gray-400 text-xs mb-1">
+                              Drive Time
+                            </p>
+                            <p className="font-semibold text-gray-900 dark:text-white">
+                              {event.driveTime} min
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Actions */}
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          onClick={() => onNavigate(event.id)}
+                          className="flex items-center justify-center gap-2 bg-blue-600 text-white py-2 px-3 rounded-lg font-medium hover:bg-blue-700 transition-colors"
+                        >
+                          <Navigation className="w-4 h-4" />
+                          Navigate
+                        </button>
+                        <button
+                          onClick={() => onEventClick(event)}
+                          className="border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 py-2 px-3 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                        >
+                          Details
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </MobileLayout>
+  );
+}

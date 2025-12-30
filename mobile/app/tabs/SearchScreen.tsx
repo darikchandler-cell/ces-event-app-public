@@ -11,15 +11,23 @@ import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useEvents } from '../../hooks/useEvents';
 import EventCard from '../../components/EventCard';
-import { zoneNames } from '../../constants/colors';
+import { zoneNames, zoneColors } from '../../constants/colors';
+import { useTheme } from '../../contexts/ThemeContext';
+import { useColorScheme } from 'react-native';
 
 const ZONES = ['north', 'central', 'south', 'off-strip'] as const;
+const TIME_FILTERS = ['today', 'tomorrow', 'this week'] as const;
 
 export default function SearchScreen() {
   const navigation = useNavigation();
+  const { theme } = useTheme();
+  const systemColorScheme = useColorScheme();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedZone, setSelectedZone] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+
+  const isDark = theme.colors.background === '#111827' || (theme.mode === 'auto' && systemColorScheme === 'dark');
+  const dynamicStyles = getDynamicStyles(isDark);
 
   const { events, isLoading } = useEvents({
     autoSync: false,
@@ -32,105 +40,136 @@ export default function SearchScreen() {
   const filteredEvents = events.filter((event) => {
     if (selectedDate === 'today') {
       const today = new Date().toDateString();
-      return event.startTime.toDateString() === today;
+      return new Date(event.startTime).toDateString() === today;
     }
     if (selectedDate === 'tomorrow') {
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
-      return event.startTime.toDateString() === tomorrow.toDateString();
+      return new Date(event.startTime).toDateString() === tomorrow.toDateString();
+    }
+    if (selectedDate === 'this week') {
+      const today = new Date();
+      const weekFromNow = new Date(today);
+      weekFromNow.setDate(today.getDate() + 7);
+      const eventDate = new Date(event.startTime);
+      return eventDate >= today && eventDate <= weekFromNow;
     }
     return true;
   });
 
   return (
-    <View style={styles.container}>
-      {/* Search Bar */}
-      <View style={styles.searchBar}>
-        <Ionicons name="search-outline" size={20} color="#6b7280" style={styles.searchIcon} />
+    <View style={[styles.container, dynamicStyles.container]}>
+      {/* Header - Matching Figma */}
+      <View style={[styles.header, dynamicStyles.header]}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={20} color={isDark ? '#d1d5db' : '#374151'} />
+        </TouchableOpacity>
+        <Text style={[styles.headerTitle, dynamicStyles.headerTitle]}>Search</Text>
+        <View style={styles.placeholder} />
+      </View>
+
+      {/* Search Bar - Matching Figma */}
+      <View style={[styles.searchBar, dynamicStyles.searchBar]}>
+        <Ionicons name="search-outline" size={20} color={isDark ? '#9ca3af' : '#6b7280'} style={styles.searchIcon} />
         <TextInput
-          style={styles.searchInput}
+          style={[styles.searchInput, dynamicStyles.searchInput]}
           placeholder="Search events..."
+          placeholderTextColor={isDark ? '#6b7280' : '#9ca3af'}
           value={searchQuery}
           onChangeText={setSearchQuery}
           autoFocus
         />
         {searchQuery.length > 0 && (
           <TouchableOpacity onPress={() => setSearchQuery('')}>
-            <Ionicons name="close-circle" size={20} color="#6b7280" />
+            <Ionicons name="close-circle" size={20} color={isDark ? '#9ca3af' : '#6b7280'} />
           </TouchableOpacity>
         )}
       </View>
 
-      {/* Filters */}
-      <View style={styles.filters}>
+      {/* Filters - Matching Figma */}
+      <View style={[styles.filters, dynamicStyles.filters]}>
         {/* Zone Filters */}
         <View style={styles.filterSection}>
-          <Text style={styles.filterLabel}>Zone</Text>
+          <Text style={[styles.filterLabel, dynamicStyles.filterLabel]}>Zone</Text>
           <View style={styles.filterChips}>
-            {ZONES.map((zone) => (
-              <TouchableOpacity
-                key={zone}
-                style={[
-                  styles.filterChip,
-                  selectedZone === zone && styles.filterChipActive,
-                ]}
-                onPress={() => setSelectedZone(selectedZone === zone ? null : zone)}
-              >
-                <Text
+            {ZONES.map((zone) => {
+              const isSelected = selectedZone === zone;
+              const zoneColor = zoneColors[zone];
+              return (
+                <TouchableOpacity
+                  key={zone}
                   style={[
-                    styles.filterChipText,
-                    selectedZone === zone && styles.filterChipTextActive,
+                    styles.filterChip,
+                    isSelected && { backgroundColor: zoneColor + '20', borderColor: zoneColor },
+                    dynamicStyles.filterChip,
                   ]}
+                  onPress={() => setSelectedZone(isSelected ? null : zone)}
                 >
-                  {zoneNames[zone]}
-                </Text>
-              </TouchableOpacity>
-            ))}
+                  <Text
+                    style={[
+                      styles.filterChipText,
+                      isSelected && { color: zoneColor, fontWeight: '600' },
+                      dynamicStyles.filterChipText,
+                    ]}
+                  >
+                    {zoneNames[zone]}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
 
         {/* Date Filters */}
         <View style={styles.filterSection}>
-          <Text style={styles.filterLabel}>Date</Text>
+          <Text style={[styles.filterLabel, dynamicStyles.filterLabel]}>Date</Text>
           <View style={styles.filterChips}>
-            {['today', 'tomorrow', 'this week'].map((date) => (
-              <TouchableOpacity
-                key={date}
-                style={[
-                  styles.filterChip,
-                  selectedDate === date && styles.filterChipActive,
-                ]}
-                onPress={() => setSelectedDate(selectedDate === date ? null : date)}
-              >
-                <Text
+            {TIME_FILTERS.map((date) => {
+              const isSelected = selectedDate === date;
+              return (
+                <TouchableOpacity
+                  key={date}
                   style={[
-                    styles.filterChipText,
-                    selectedDate === date && styles.filterChipTextActive,
+                    styles.filterChip,
+                    isSelected && styles.filterChipActive,
+                    dynamicStyles.filterChip,
                   ]}
+                  onPress={() => setSelectedDate(isSelected ? null : date)}
                 >
-                  {date.charAt(0).toUpperCase() + date.slice(1)}
-                </Text>
-              </TouchableOpacity>
-            ))}
+                  <Text
+                    style={[
+                      styles.filterChipText,
+                      isSelected && styles.filterChipTextActive,
+                      dynamicStyles.filterChipText,
+                    ]}
+                  >
+                    {date.charAt(0).toUpperCase() + date.slice(1).replace(/([A-Z])/g, ' $1')}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
       </View>
 
-      {/* Results */}
+      {/* Results - Matching Figma */}
       <FlatList
         data={filteredEvents}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <EventCard
             event={item}
-            onPress={() => navigation.goBack()}
+            onPress={() => {
+              (navigation as any).navigate('EventDetail', { event: item });
+            }}
           />
         )}
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>No events found</Text>
-            <Text style={styles.emptySubtext}>Try adjusting your filters</Text>
+            <Ionicons name="search-outline" size={48} color={isDark ? '#6b7280' : '#9ca3af'} />
+            <Text style={[styles.emptyText, dynamicStyles.emptyText]}>No events found</Text>
+            <Text style={[styles.emptySubtext, dynamicStyles.emptySubtext]}>Try adjusting your filters</Text>
           </View>
         }
       />
@@ -138,20 +177,85 @@ export default function SearchScreen() {
   );
 }
 
+function getDynamicStyles(isDark: boolean) {
+  return {
+    container: {
+      backgroundColor: isDark ? '#0a0a0f' : '#f9fafb',
+    },
+    header: {
+      backgroundColor: isDark ? '#1a1a24' : '#ffffff',
+      borderBottomColor: isDark ? '#1f2937' : '#e5e7eb',
+    },
+    headerTitle: {
+      color: isDark ? '#ffffff' : '#111827',
+    },
+    searchBar: {
+      backgroundColor: isDark ? '#1a1a24' : '#ffffff',
+      borderColor: isDark ? '#1f2937' : '#e5e7eb',
+    },
+    searchInput: {
+      color: isDark ? '#ffffff' : '#111827',
+    },
+    filters: {
+      backgroundColor: isDark ? '#1a1a24' : '#ffffff',
+      borderBottomColor: isDark ? '#1f2937' : '#e5e7eb',
+    },
+    filterLabel: {
+      color: isDark ? '#9ca3af' : '#374151',
+    },
+    filterChip: {
+      backgroundColor: isDark ? '#1f2937' : '#f3f4f6',
+      borderColor: isDark ? '#374151' : '#e5e7eb',
+    },
+    filterChipText: {
+      color: isDark ? '#d1d5db' : '#374151',
+    },
+    emptyText: {
+      color: isDark ? '#9ca3af' : '#6b7280',
+    },
+    emptySubtext: {
+      color: isDark ? '#6b7280' : '#9ca3af',
+    },
+  };
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f9fafb',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  backButton: {
+    padding: 8,
+    marginLeft: -8,
+    borderRadius: 999,
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+  },
+  placeholder: {
+    width: 40,
   },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ffffff',
     margin: 16,
     paddingHorizontal: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#e5e7eb',
+    minHeight: 48,
   },
   searchIcon: {
     marginRight: 8,
@@ -162,10 +266,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   filters: {
-    backgroundColor: '#ffffff',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
   },
   filterSection: {
     marginBottom: 16,
@@ -173,7 +275,6 @@ const styles = StyleSheet.create({
   filterLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#374151',
     marginBottom: 8,
   },
   filterChips: {
@@ -185,17 +286,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: '#f3f4f6',
     borderWidth: 1,
-    borderColor: '#e5e7eb',
   },
   filterChipActive: {
-    backgroundColor: '#457B9D',
-    borderColor: '#457B9D',
+    backgroundColor: '#2563eb',
+    borderColor: '#2563eb',
   },
   filterChipText: {
     fontSize: 14,
-    color: '#374151',
   },
   filterChipTextActive: {
     color: '#ffffff',
@@ -210,13 +308,10 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 18,
-    color: '#6b7280',
+    marginTop: 16,
     marginBottom: 8,
   },
   emptySubtext: {
     fontSize: 14,
-    color: '#9ca3af',
   },
 });
-
-

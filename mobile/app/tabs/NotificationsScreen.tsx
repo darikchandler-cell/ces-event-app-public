@@ -5,13 +5,16 @@ import {
   StyleSheet,
   FlatList,
   TouchableOpacity,
-  Switch,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { format, formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow, format, isFuture } from 'date-fns';
 import EventCard from '../../components/EventCard';
 import { useAuth } from '../../hooks/useAuth';
+import { useEvents } from '../../hooks/useEvents';
+import { Event } from '../../types';
+import { useTheme } from '../../contexts/ThemeContext';
+import { useColorScheme } from 'react-native';
 
 interface Notification {
   id: string;
@@ -25,81 +28,57 @@ interface Notification {
 
 export default function NotificationsScreen() {
   const navigation = useNavigation();
+  const { theme } = useTheme();
+  const systemColorScheme = useColorScheme();
   const { user } = useAuth();
+  const { events } = useEvents({ autoSync: true });
   const [activeTab, setActiveTab] = useState<'upcoming' | 'history'>('upcoming');
   const [notificationTiming, setNotificationTiming] = useState(30);
 
-  // Mock data - replace with actual API call
-  const upcomingNotifications: Notification[] = [];
-  const notificationHistory: Notification[] = [];
+  const isDark = theme.colors.background === '#111827' || (theme.mode === 'auto' && systemColorScheme === 'dark');
+  const dynamicStyles = getDynamicStyles(isDark);
+
+  // Get events in route (would need to track this)
+  const routeEventIds: string[] = []; // This would come from route state
+  const routeEvents = events.filter((e) => routeEventIds.includes(e.id));
+
+  const upcomingEvents = routeEvents
+    .filter((e) => isFuture(new Date(e.startTime)))
+    .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+
+  const pastEvents = routeEvents
+    .filter((e) => !isFuture(new Date(e.startTime)))
+    .sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime());
 
   const timingOptions = [15, 30, 45, 60];
 
-  const renderNotificationItem = (notification: Notification) => {
-    const isRead = !!notification.readAt;
-    const timeUntil = formatDistanceToNow(notification.sentAt, { addSuffix: true });
+  return (
+    <View style={[styles.container, dynamicStyles.container]}>
+      {/* Header - Matching Figma */}
+      <View style={[styles.header, dynamicStyles.header]}>
+        <Text style={[styles.headerTitle, dynamicStyles.headerTitle]}>Notifications</Text>
+        <TouchableOpacity onPress={() => navigation.navigate('Settings' as never)}>
+          <Ionicons name="settings-outline" size={24} color={isDark ? '#d1d5db' : '#374151'} />
+        </TouchableOpacity>
+      </View>
 
-    return (
-      <TouchableOpacity
-        style={[styles.notificationCard, isRead && styles.notificationCardRead]}
-        onPress={() => {
-          // Navigate to event detail
-          console.log('Navigate to event:', notification.eventId);
-        }}
-      >
-        <View style={styles.notificationContent}>
-          <View style={styles.notificationHeader}>
-            <Text style={styles.notificationTitle}>{notification.eventTitle}</Text>
-            {!isRead && <View style={styles.unreadDot} />}
-          </View>
-          <Text style={styles.notificationLocation}>📍 {notification.eventLocation}</Text>
-          <Text style={styles.notificationTime}>
-            {activeTab === 'upcoming' ? `In ${timeUntil}` : `Sent ${timeUntil}`}
+      {/* Info Banner - Matching Figma */}
+      <View style={[styles.infoBanner, dynamicStyles.infoBanner]}>
+        <Ionicons name="notifications-outline" size={20} color="#2563eb" style={styles.bannerIcon} />
+        <View style={styles.bannerContent}>
+          <Text style={[styles.bannerTitle, dynamicStyles.bannerTitle]}>
+            Get notified before events start
+          </Text>
+          <Text style={[styles.bannerSubtitle, dynamicStyles.bannerSubtitle]}>
+            You'll receive notifications {notificationTiming} minutes before each event in your route
           </Text>
         </View>
-        <Ionicons name="chevron-forward" size={20} color="#9ca3af" />
-      </TouchableOpacity>
-    );
-  };
-
-  return (
-    <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Notifications</Text>
-        <TouchableOpacity onPress={() => navigation.navigate('Settings' as never)}>
-          <Ionicons name="settings-outline" size={24} color="#111827" />
-        </TouchableOpacity>
       </View>
 
-      {/* Tabs */}
-      <View style={styles.tabs}>
-        <TouchableOpacity
-          style={[styles.tab, activeTab === 'upcoming' && styles.tabActive]}
-          onPress={() => setActiveTab('upcoming')}
-        >
-          <Text
-            style={[styles.tabText, activeTab === 'upcoming' && styles.tabTextActive]}
-          >
-            Upcoming
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tab, activeTab === 'history' && styles.tabActive]}
-          onPress={() => setActiveTab('history')}
-        >
-          <Text
-            style={[styles.tabText, activeTab === 'history' && styles.tabTextActive]}
-          >
-            History
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Notification Timing Settings */}
+      {/* Notification Timing Settings - Matching Figma */}
       {activeTab === 'upcoming' && (
-        <View style={styles.settingsSection}>
-          <Text style={styles.settingsLabel}>Notify me</Text>
+        <View style={[styles.timingSection, dynamicStyles.timingSection]}>
+          <Text style={[styles.timingLabel, dynamicStyles.timingLabel]}>Notify me</Text>
           <View style={styles.timingButtons}>
             {timingOptions.map((minutes) => (
               <TouchableOpacity
@@ -107,6 +86,7 @@ export default function NotificationsScreen() {
                 style={[
                   styles.timingButton,
                   notificationTiming === minutes && styles.timingButtonActive,
+                  dynamicStyles.timingButton,
                 ]}
                 onPress={() => setNotificationTiming(minutes)}
               >
@@ -114,6 +94,7 @@ export default function NotificationsScreen() {
                   style={[
                     styles.timingButtonText,
                     notificationTiming === minutes && styles.timingButtonTextActive,
+                    dynamicStyles.timingButtonText,
                   ]}
                 >
                   {minutes} min
@@ -121,88 +102,252 @@ export default function NotificationsScreen() {
               </TouchableOpacity>
             ))}
           </View>
-          <Text style={styles.settingsSubtext}>before each event starts</Text>
+          <Text style={[styles.timingSubtext, dynamicStyles.timingSubtext]}>before each event starts</Text>
         </View>
       )}
 
-      {/* Notifications List */}
-      <FlatList
-        data={activeTab === 'upcoming' ? upcomingNotifications : notificationHistory}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => renderNotificationItem(item)}
-        contentContainerStyle={styles.listContent}
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Ionicons
-              name={activeTab === 'upcoming' ? 'notifications-outline' : 'time-outline'}
-              size={48}
-              color="#9ca3af"
-            />
-            <Text style={styles.emptyText}>
-              {activeTab === 'upcoming'
-                ? 'No upcoming notifications'
-                : 'No notification history'}
+      {/* Upcoming Notifications - Matching Figma */}
+      <View style={styles.section}>
+        <Text style={[styles.sectionTitle, dynamicStyles.sectionTitle]}>
+          Upcoming ({upcomingEvents.length})
+        </Text>
+
+        {upcomingEvents.length === 0 ? (
+          <View style={[styles.emptyContainer, dynamicStyles.emptyContainer]}>
+            <Ionicons name="notifications-outline" size={48} color={isDark ? '#6b7280' : '#9ca3af'} />
+            <Text style={[styles.emptyText, dynamicStyles.emptyText]}>No upcoming notifications</Text>
+            <Text style={[styles.emptySubtext, dynamicStyles.emptySubtext]}>
+              Add events to your route to get notified
             </Text>
           </View>
-        }
-      />
+        ) : (
+          <View style={styles.notificationsList}>
+            {upcomingEvents.map((event) => {
+              const notificationTime = new Date(new Date(event.startTime).getTime() - notificationTiming * 60 * 1000);
+              const isNotificationSoon = notificationTime.getTime() - Date.now() < 60 * 60 * 1000;
+
+              return (
+                <View
+                  key={event.id}
+                  style={[
+                    styles.notificationCard,
+                    isNotificationSoon && styles.notificationCardSoon,
+                    dynamicStyles.notificationCard,
+                  ]}
+                >
+                  <View style={styles.notificationContent}>
+                    <View
+                      style={[
+                        styles.notificationIcon,
+                        isNotificationSoon && styles.notificationIconSoon,
+                        dynamicStyles.notificationIcon,
+                      ]}
+                    >
+                      <Ionicons
+                        name="notifications"
+                        size={20}
+                        color={isNotificationSoon ? '#f97316' : '#2563eb'}
+                      />
+                    </View>
+                    <View style={styles.notificationText}>
+                      <Text style={[styles.notificationTitle, dynamicStyles.notificationTitle]} numberOfLines={2}>
+                        {event.title}
+                      </Text>
+                      <View style={styles.notificationMeta}>
+                        <Ionicons name="time-outline" size={14} color={isNotificationSoon ? '#f97316' : '#6b7280'} />
+                        <Text
+                          style={[
+                            styles.notificationTime,
+                            isNotificationSoon && styles.notificationTimeSoon,
+                            dynamicStyles.notificationTime,
+                          ]}
+                        >
+                          Notification {formatDistanceToNow(notificationTime, { addSuffix: true })}
+                        </Text>
+                      </View>
+                      <Text style={[styles.notificationEventTime, dynamicStyles.notificationEventTime]}>
+                        Event starts at {format(new Date(event.startTime), 'h:mm a')}
+                      </Text>
+                    </View>
+                  </View>
+                  <TouchableOpacity
+                    style={styles.viewEventButton}
+                    onPress={() => {
+                      (navigation as any).navigate('EventDetail', { event });
+                    }}
+                  >
+                    <Text style={styles.viewEventButtonText}>View Event</Text>
+                  </TouchableOpacity>
+                </View>
+              );
+            })}
+          </View>
+        )}
+      </View>
+
+      {/* Notification History - Matching Figma */}
+      {pastEvents.length > 0 && (
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, dynamicStyles.sectionTitle]}>History</Text>
+          <View style={styles.notificationsList}>
+            {pastEvents.map((event) => (
+              <View
+                key={event.id}
+                style={[styles.notificationCard, styles.notificationCardHistory, dynamicStyles.notificationCard]}
+              >
+                <View style={styles.notificationContent}>
+                  <View style={[styles.notificationIcon, styles.notificationIconHistory, dynamicStyles.notificationIcon]}>
+                    <Ionicons name="checkmark-circle" size={20} color="#10b981" />
+                  </View>
+                  <View style={styles.notificationText}>
+                    <Text style={[styles.notificationTitle, dynamicStyles.notificationTitle]} numberOfLines={2}>
+                      {event.title}
+                    </Text>
+                    <Text style={[styles.notificationHistoryTime, dynamicStyles.notificationHistoryTime]}>
+                      Sent {formatDistanceToNow(new Date(event.startTime), { addSuffix: true })}
+                    </Text>
+                    <Text style={[styles.notificationHistoryDate, dynamicStyles.notificationHistoryDate]}>
+                      {format(new Date(event.startTime), 'MMM d • h:mm a')}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
     </View>
   );
+}
+
+function getDynamicStyles(isDark: boolean) {
+  return {
+    container: {
+      backgroundColor: isDark ? '#0a0a0f' : '#f9fafb',
+    },
+    header: {
+      backgroundColor: isDark ? '#1a1a24' : '#ffffff',
+      borderBottomColor: isDark ? '#1f2937' : '#e5e7eb',
+    },
+    headerTitle: {
+      color: isDark ? '#ffffff' : '#111827',
+    },
+    infoBanner: {
+      backgroundColor: isDark ? 'rgba(37, 99, 235, 0.2)' : '#dbeafe',
+      borderColor: isDark ? 'rgba(37, 99, 235, 0.5)' : '#bfdbfe',
+    },
+    bannerTitle: {
+      color: isDark ? '#bfdbfe' : '#1e40af',
+    },
+    bannerSubtitle: {
+      color: isDark ? '#93c5fd' : '#2563eb',
+    },
+    timingSection: {
+      backgroundColor: isDark ? '#1a1a24' : '#ffffff',
+      borderBottomColor: isDark ? '#1f2937' : '#e5e7eb',
+    },
+    timingLabel: {
+      color: isDark ? '#ffffff' : '#374151',
+    },
+    timingButton: {
+      backgroundColor: isDark ? '#1f2937' : '#f3f4f6',
+      borderColor: isDark ? '#374151' : '#e5e7eb',
+    },
+    timingButtonText: {
+      color: isDark ? '#d1d5db' : '#374151',
+    },
+    timingSubtext: {
+      color: isDark ? '#9ca3af' : '#6b7280',
+    },
+    sectionTitle: {
+      color: isDark ? '#ffffff' : '#111827',
+    },
+    emptyContainer: {
+      backgroundColor: isDark ? '#1a1a24' : '#ffffff',
+      borderColor: isDark ? '#1f2937' : '#e5e7eb',
+    },
+    emptyText: {
+      color: isDark ? '#9ca3af' : '#6b7280',
+    },
+    emptySubtext: {
+      color: isDark ? '#6b7280' : '#9ca3af',
+    },
+    notificationCard: {
+      backgroundColor: isDark ? '#1a1a24' : '#ffffff',
+      borderColor: isDark ? '#1f2937' : '#e5e7eb',
+    },
+    notificationIcon: {
+      backgroundColor: isDark ? 'rgba(37, 99, 235, 0.3)' : '#dbeafe',
+    },
+    notificationTitle: {
+      color: isDark ? '#ffffff' : '#111827',
+    },
+    notificationTime: {
+      color: isDark ? '#9ca3af' : '#6b7280',
+    },
+    notificationEventTime: {
+      color: isDark ? '#6b7280' : '#9ca3af',
+    },
+    notificationHistoryTime: {
+      color: isDark ? '#9ca3af' : '#6b7280',
+    },
+    notificationHistoryDate: {
+      color: isDark ? '#6b7280' : '#9ca3af',
+    },
+  };
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f9fafb',
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 16,
-    backgroundColor: '#ffffff',
     borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
   },
   headerTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#111827',
   },
-  tabs: {
+  infoBanner: {
     flexDirection: 'row',
-    backgroundColor: '#ffffff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
+    alignItems: 'flex-start',
+    borderRadius: 8,
+    padding: 16,
+    margin: 16,
+    borderWidth: 1,
+    gap: 12,
   },
-  tab: {
+  bannerIcon: {
+    marginTop: 2,
+    flexShrink: 0,
+  },
+  bannerContent: {
     flex: 1,
-    paddingVertical: 16,
-    alignItems: 'center',
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
   },
-  tabActive: {
-    borderBottomColor: '#457B9D',
+  bannerTitle: {
+    fontSize: 14,
+    fontWeight: '500',
+    marginBottom: 4,
   },
-  tabText: {
-    fontSize: 16,
-    color: '#6b7280',
+  bannerSubtitle: {
+    fontSize: 12,
   },
-  tabTextActive: {
-    color: '#457B9D',
-    fontWeight: '600',
-  },
-  settingsSection: {
-    backgroundColor: '#ffffff',
+  timingSection: {
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
   },
-  settingsLabel: {
+  timingLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#374151',
     marginBottom: 12,
   },
   timingButtons: {
@@ -214,82 +359,118 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: '#f3f4f6',
     borderWidth: 1,
-    borderColor: '#e5e7eb',
   },
   timingButtonActive: {
-    backgroundColor: '#457B9D',
-    borderColor: '#457B9D',
+    backgroundColor: '#2563eb',
+    borderColor: '#2563eb',
   },
   timingButtonText: {
     fontSize: 14,
-    color: '#374151',
   },
   timingButtonTextActive: {
     color: '#ffffff',
     fontWeight: '600',
   },
-  settingsSubtext: {
+  timingSubtext: {
     fontSize: 12,
-    color: '#6b7280',
     marginTop: 4,
   },
-  listContent: {
-    paddingVertical: 8,
+  section: {
+    padding: 16,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    marginBottom: 12,
+  },
+  notificationsList: {
+    gap: 12,
   },
   notificationCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#ffffff',
+    borderRadius: 8,
     padding: 16,
-    marginHorizontal: 16,
-    marginVertical: 4,
-    borderRadius: 12,
-    borderLeftWidth: 4,
-    borderLeftColor: '#457B9D',
+    borderWidth: 1,
   },
-  notificationCardRead: {
-    opacity: 0.7,
-    borderLeftColor: '#9ca3af',
+  notificationCardSoon: {
+    backgroundColor: '#fff7ed',
+    borderColor: '#fed7aa',
+  },
+  notificationCardHistory: {
+    opacity: 0.6,
   },
   notificationContent: {
-    flex: 1,
-  },
-  notificationHeader: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    marginBottom: 12,
+  },
+  notificationIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 4,
+    flexShrink: 0,
+  },
+  notificationIconSoon: {
+    backgroundColor: '#fed7aa',
+  },
+  notificationIconHistory: {
+    backgroundColor: '#d1fae5',
+  },
+  notificationText: {
+    flex: 1,
   },
   notificationTitle: {
     fontSize: 16,
-    fontWeight: '600',
-    color: '#111827',
-    flex: 1,
+    fontWeight: '500',
+    marginBottom: 8,
   },
-  unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#457B9D',
-    marginLeft: 8,
-  },
-  notificationLocation: {
-    fontSize: 14,
-    color: '#6b7280',
+  notificationMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     marginBottom: 4,
   },
   notificationTime: {
+    fontSize: 14,
+  },
+  notificationTimeSoon: {
+    color: '#f97316',
+    fontWeight: '500',
+  },
+  notificationEventTime: {
     fontSize: 12,
-    color: '#9ca3af',
+    marginTop: 4,
+  },
+  viewEventButton: {
+    alignSelf: 'flex-start',
+  },
+  viewEventButtonText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#2563eb',
+  },
+  notificationHistoryTime: {
+    fontSize: 14,
+    marginBottom: 4,
+  },
+  notificationHistoryDate: {
+    fontSize: 12,
   },
   emptyContainer: {
-    paddingVertical: 64,
+    borderRadius: 8,
+    borderWidth: 1,
+    padding: 48,
     alignItems: 'center',
   },
   emptyText: {
     fontSize: 18,
-    color: '#6b7280',
     marginTop: 16,
+    marginBottom: 8,
+  },
+  emptySubtext: {
+    fontSize: 14,
   },
 });

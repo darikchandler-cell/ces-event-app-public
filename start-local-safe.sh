@@ -80,3 +80,4 @@ trap "kill $API_PID $MOBILE_PID 2>/dev/null" EXIT
 # Keep script running
 wait
 
+

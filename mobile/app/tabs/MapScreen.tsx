@@ -31,16 +31,24 @@ import { apiService } from '../../services/api';
 import { zoneColors } from '../../constants/colors';
 import { Event } from '../../types';
 import EventCard from '../../components/EventCard';
+import { useTheme } from '../../contexts/ThemeContext';
+import { useColorScheme } from 'react-native';
 
 export default function MapScreen() {
   const navigation = useNavigation();
   const route = useRoute();
+  const { theme } = useTheme();
+  const systemColorScheme = useColorScheme();
   const { events } = useEvents({ autoSync: true });
   const [userLocation, setUserLocation] = useState<Location.LocationObject | null>(null);
   const [selectedEvents, setSelectedEvents] = useState<Event[]>([]);
   const [routeCoordinates, setRouteCoordinates] = useState<Array<{ latitude: number; longitude: number }>>([]);
   const [optimizedRoute, setOptimizedRoute] = useState<any>(null);
   const [isOptimizing, setIsOptimizing] = useState(false);
+  const [showBottomSheet, setShowBottomSheet] = useState(true);
+
+  const isDark = theme.colors.background === '#111827' || (theme.mode === 'auto' && systemColorScheme === 'dark');
+  const dynamicStyles = getDynamicStyles(isDark);
 
   // Load route from navigation params
   useEffect(() => {
@@ -115,10 +123,19 @@ export default function MapScreen() {
     setRouteCoordinates([]);
   };
 
+  const handleClearRoute = () => {
+    setSelectedEvents([]);
+    setOptimizedRoute(null);
+    setRouteCoordinates([]);
+  };
+
   const getMarkerColor = (zone: string) => {
     const validZone = zone as keyof typeof zoneColors;
     return zoneColors[validZone] || zoneColors['off-strip'];
   };
+
+  const totalDistance = optimizedRoute?.totalDistance || (selectedEvents.length > 1 ? selectedEvents.length * 2.5 : 0);
+  const totalTime = optimizedRoute?.totalTime || (selectedEvents.length > 1 ? selectedEvents.length * 35 : 0);
 
   const region = userLocation
     ? {
@@ -137,138 +154,170 @@ export default function MapScreen() {
   // Web-compatible map view
   if (Platform.OS === 'web') {
     return (
-      <View style={styles.container}>
-        <View style={[styles.map, { justifyContent: 'center', alignItems: 'center', backgroundColor: '#f3f4f6' }]}>
-          <Text style={{ fontSize: 18, color: '#6b7280', marginBottom: 8 }}>🗺️ Map View</Text>
-          <Text style={{ fontSize: 14, color: '#9ca3af', textAlign: 'center', paddingHorizontal: 20 }}>
-            Map functionality is available on iOS and Android.{'\n'}
-            Use the Events tab to view and manage your events.
-          </Text>
-          {events.length > 0 && (
-            <View style={{ marginTop: 20, width: '100%', paddingHorizontal: 20 }}>
-              <Text style={{ fontSize: 16, fontWeight: '600', marginBottom: 12, color: '#111827' }}>
-                Nearby Events ({events.length})
-              </Text>
-              <ScrollView style={{ maxHeight: 300 }}>
-                {events.slice(0, 5).map((event) => (
-                  <TouchableOpacity
-                    key={event.id}
-                    style={styles.webEventItem}
-                    onPress={() => {
-                      if (selectedEvents.some((e) => e.id === event.id)) {
-                        handleRemoveEvent(event.id);
-                      } else {
-                        setSelectedEvents((prev) => [...prev, event]);
-                      }
-                    }}
-                  >
-                    <View style={[styles.webEventDot, { backgroundColor: getMarkerColor(event.zone) }]} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.webEventTitle}>{event.title}</Text>
-                      <Text style={styles.webEventLocation}>{event.location}</Text>
-                    </View>
-                    {selectedEvents.some((e) => e.id === event.id) && (
-                      <Ionicons name="checkmark-circle" size={24} color="#10b981" />
-                    )}
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-          )}
+      <View style={[styles.container, dynamicStyles.container]}>
+        {/* Header - Matching Figma */}
+        <View style={[styles.header, dynamicStyles.header]}>
+          <Text style={[styles.headerTitle, dynamicStyles.headerTitle]}>Map & Routes</Text>
         </View>
-        {/* Bottom Sheet - same as native */}
-        <View style={styles.bottomSheet}>
-          <View style={styles.bottomSheetHandle} />
-          <Text style={styles.bottomSheetTitle}>
-            {optimizedRoute ? 'Optimized Route' : 'Selected Events'}
-          </Text>
 
-          {optimizedRoute && (
-            <View style={styles.routeSummary}>
-              <View style={styles.summaryRow}>
-                <Ionicons name="time-outline" size={16} color="#457B9D" />
-                <Text style={styles.summaryText}>{optimizedRoute.totalTime} min</Text>
-              </View>
-              <View style={styles.summaryRow}>
-                <Ionicons name="navigate-outline" size={16} color="#457B9D" />
-                <Text style={styles.summaryText}>{optimizedRoute.totalDistance} miles</Text>
-              </View>
-              {optimizedRoute.efficiencySavings && (
-                <View style={styles.summaryRow}>
-                  <Ionicons name="checkmark-circle" size={16} color="#10b981" />
-                  <Text style={styles.summaryText}>
-                    Saves {optimizedRoute.efficiencySavings} min
+        {/* Map Area - Matching Figma */}
+        <View style={[styles.map, dynamicStyles.map]}>
+          {/* Current Location Marker */}
+          <View style={styles.currentLocationMarker}>
+            <View style={styles.currentLocationDot} />
+            <View style={styles.currentLocationPulse} />
+          </View>
+
+          {/* Event Markers */}
+          {events.slice(0, 8).map((event, idx) => {
+            const isSelected = selectedEvents.some((e) => e.id === event.id);
+            return (
+              <TouchableOpacity
+                key={event.id}
+                style={[
+                  styles.eventMarker,
+                  {
+                    top: `${30 + (idx * 8) % 60}%`,
+                    left: `${35 + (idx * 11) % 50}%`,
+                  },
+                ]}
+                onPress={() => {
+                  if (isSelected) {
+                    handleRemoveEvent(event.id);
+                  } else {
+                    setSelectedEvents((prev) => [...prev, event]);
+                  }
+                }}
+              >
+                <View
+                  style={[
+                    styles.markerCircle,
+                    { backgroundColor: getMarkerColor(event.zone) },
+                    isSelected && styles.selectedMarker,
+                  ]}
+                >
+                  <Ionicons name="location" size={20} color="#ffffff" />
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {/* Floating Action Buttons - Matching Figma */}
+        <View style={styles.fabContainer}>
+          <TouchableOpacity
+            style={styles.fab}
+            onPress={handleFindNextEvent}
+          >
+            <Ionicons name="navigate" size={24} color="#ffffff" />
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.fab, styles.fabSecondary, dynamicStyles.fabSecondary]}>
+            <Ionicons name="locate" size={24} color={isDark ? '#d1d5db' : '#374151'} />
+          </TouchableOpacity>
+        </View>
+
+        {/* Bottom Sheet - Matching Figma */}
+        {showBottomSheet && (
+          <View style={[styles.bottomSheet, dynamicStyles.bottomSheet]}>
+            {/* Drag Handle - Matching Figma */}
+            <View style={styles.dragHandleContainer}>
+              <View style={[styles.dragHandle, dynamicStyles.dragHandle]} />
+            </View>
+
+            <ScrollView
+              style={styles.bottomSheetContent}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.bottomSheetScrollContent}
+            >
+              {selectedEvents.length === 0 ? (
+                <View style={styles.emptyState}>
+                  <Ionicons name="git-merge" size={48} color="#9ca3af" />
+                  <Text style={[styles.emptyStateTitle, dynamicStyles.emptyStateTitle]}>No events selected</Text>
+                  <Text style={[styles.emptyStateSubtitle, dynamicStyles.emptyStateSubtitle]}>
+                    Tap events on map or add from list
                   </Text>
                 </View>
-              )}
-            </View>
-          )}
-
-          {selectedEvents.length === 0 ? (
-            <Text style={styles.emptyText}>Tap events to add to route</Text>
-          ) : (
-            <ScrollView style={styles.eventsList} showsVerticalScrollIndicator={false}>
-              {selectedEvents.map((event, index) => (
-                <View key={event.id} style={styles.eventItem}>
-                  <View style={styles.eventNumber}>
-                    <Text style={styles.eventNumberText}>{index + 1}</Text>
-                  </View>
-                  <View style={styles.eventCardWrapper}>
-                    <EventCard event={event} />
-                  </View>
-                  <TouchableOpacity
-                    style={styles.removeButton}
-                    onPress={() => handleRemoveEvent(event.id)}
-                  >
-                    <Ionicons name="close-circle" size={24} color="#ef4444" />
-                  </TouchableOpacity>
-                </View>
-              ))}
-            </ScrollView>
-          )}
-
-          {selectedEvents.length > 0 && !optimizedRoute && (
-            <TouchableOpacity
-              style={[styles.optimizeButton, isOptimizing && styles.optimizeButtonDisabled]}
-              onPress={handleOptimizeRoute}
-              disabled={isOptimizing}
-            >
-              {isOptimizing ? (
-                <ActivityIndicator color="#ffffff" />
               ) : (
                 <>
-                  <Ionicons name="navigate" size={20} color="#ffffff" />
-                  <Text style={styles.optimizeButtonText}>Optimize Route</Text>
+                  {/* Route Summary - Matching Figma */}
+                  <View style={[styles.routeSummary, dynamicStyles.routeSummary]}>
+                    <Text style={[styles.routeSummaryTitle, dynamicStyles.routeSummaryTitle]}>Route Summary</Text>
+                    <View style={styles.routeSummaryGrid}>
+                      <View style={styles.routeSummaryItem}>
+                        <Text style={styles.routeSummaryValue}>{selectedEvents.length}</Text>
+                        <Text style={[styles.routeSummaryLabel, dynamicStyles.routeSummaryLabel]}>Events</Text>
+                      </View>
+                      <View style={styles.routeSummaryItem}>
+                        <Text style={styles.routeSummaryValue}>{totalDistance.toFixed(1)}mi</Text>
+                        <Text style={[styles.routeSummaryLabel, dynamicStyles.routeSummaryLabel]}>Distance</Text>
+                      </View>
+                      <View style={styles.routeSummaryItem}>
+                        <Text style={styles.routeSummaryValue}>
+                          {Math.floor(totalTime / 60)}h {totalTime % 60}m
+                        </Text>
+                        <Text style={[styles.routeSummaryLabel, dynamicStyles.routeSummaryLabel]}>Total Time</Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  {/* Selected Events - Matching Figma */}
+                  <Text style={[styles.selectedEventsTitle, dynamicStyles.selectedEventsTitle]}>Selected Events</Text>
+                  <View style={styles.selectedEventsList}>
+                    {selectedEvents.map((event, idx) => (
+                      <View key={event.id} style={styles.selectedEventItem}>
+                        <View style={styles.eventNumberBadge}>
+                          <Text style={styles.eventNumberText}>{idx + 1}</Text>
+                        </View>
+                        <View style={styles.selectedEventCard}>
+                          <EventCard event={event} compact={true} />
+                        </View>
+                        <TouchableOpacity
+                          style={styles.removeEventButton}
+                          onPress={() => handleRemoveEvent(event.id)}
+                        >
+                          <Ionicons name="close" size={12} color="#ffffff" />
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                  </View>
+
+                  {/* Actions - Matching Figma */}
+                  <View style={styles.actionsContainer}>
+                    <TouchableOpacity
+                      style={[styles.optimizeButton, isOptimizing && styles.optimizeButtonDisabled]}
+                      onPress={handleOptimizeRoute}
+                      disabled={isOptimizing}
+                    >
+                      {isOptimizing ? (
+                        <ActivityIndicator color="#ffffff" />
+                      ) : (
+                        <Text style={styles.optimizeButtonText}>Optimize Route</Text>
+                      )}
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.clearButton, dynamicStyles.clearButton]}
+                      onPress={handleClearRoute}
+                    >
+                      <Text style={[styles.clearButtonText, dynamicStyles.clearButtonText]}>Clear Route</Text>
+                    </TouchableOpacity>
+                  </View>
                 </>
               )}
-            </TouchableOpacity>
-          )}
-
-          {optimizedRoute && selectedEvents.length > 0 && selectedEvents[0]?.lat && selectedEvents[0]?.lng && (
-            <TouchableOpacity
-              style={styles.startNavigationButton}
-              onPress={() => {
-                const firstEvent = selectedEvents[0];
-                if (firstEvent && firstEvent.lat && firstEvent.lng) {
-                  const url = `https://www.google.com/maps/dir/?api=1&destination=${firstEvent.lat},${firstEvent.lng}`;
-                  Linking.openURL(url).catch((error) => {
-                    console.error('Error opening Maps:', error);
-                  });
-                }
-              }}
-            >
-              <Ionicons name="navigate" size={20} color="#ffffff" />
-              <Text style={styles.startNavigationButtonText}>Start Navigation</Text>
-            </TouchableOpacity>
-          )}
-        </View>
+            </ScrollView>
+          </View>
+        )}
       </View>
     );
   }
 
   // Native map view
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, dynamicStyles.container]}>
+      {/* Header - Matching Figma */}
+      <View style={[styles.header, dynamicStyles.header]}>
+        <Text style={[styles.headerTitle, dynamicStyles.headerTitle]}>Map & Routes</Text>
+      </View>
+
       <MapView
         style={styles.map}
         initialRegion={region}
@@ -312,131 +361,264 @@ export default function MapScreen() {
         {routeCoordinates.length > 1 && (
           <Polyline
             coordinates={routeCoordinates}
-            strokeColor="#457B9D"
+            strokeColor="#3b82f6"
             strokeWidth={3}
+            lineDashPattern={[5, 5]}
           />
         )}
       </MapView>
 
-      {/* Floating Action Buttons */}
+      {/* Floating Action Buttons - Matching Figma */}
       <View style={styles.fabContainer}>
         <TouchableOpacity
           style={styles.fab}
           onPress={handleFindNextEvent}
         >
-          <Ionicons name="location" size={24} color="#ffffff" />
+          <Ionicons name="navigate" size={24} color="#ffffff" />
+        </TouchableOpacity>
+        <TouchableOpacity style={[styles.fab, styles.fabSecondary, dynamicStyles.fabSecondary]}>
+          <Ionicons name="locate" size={24} color={isDark ? '#d1d5db' : '#374151'} />
         </TouchableOpacity>
       </View>
 
-      {/* Bottom Sheet */}
-      <View style={styles.bottomSheet}>
-        <View style={styles.bottomSheetHandle} />
-        <Text style={styles.bottomSheetTitle}>
-          {optimizedRoute ? 'Optimized Route' : 'Selected Events'}
-        </Text>
+      {/* Bottom Sheet - Matching Figma */}
+      {showBottomSheet && (
+        <View style={[styles.bottomSheet, dynamicStyles.bottomSheet]}>
+          {/* Drag Handle - Matching Figma */}
+          <View style={styles.dragHandleContainer}>
+            <View style={[styles.dragHandle, dynamicStyles.dragHandle]} />
+          </View>
 
-        {optimizedRoute && (
-          <View style={styles.routeSummary}>
-            <View style={styles.summaryRow}>
-              <Ionicons name="time-outline" size={16} color="#457B9D" />
-              <Text style={styles.summaryText}>{optimizedRoute.totalTime} min</Text>
-            </View>
-            <View style={styles.summaryRow}>
-              <Ionicons name="navigate-outline" size={16} color="#457B9D" />
-              <Text style={styles.summaryText}>{optimizedRoute.totalDistance} miles</Text>
-            </View>
-            {optimizedRoute.efficiencySavings && (
-              <View style={styles.summaryRow}>
-                <Ionicons name="checkmark-circle" size={16} color="#10b981" />
-                <Text style={styles.summaryText}>
-                  Saves {optimizedRoute.efficiencySavings} min
+          <ScrollView
+            style={styles.bottomSheetContent}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.bottomSheetScrollContent}
+          >
+            {selectedEvents.length === 0 ? (
+              <View style={styles.emptyState}>
+                <Ionicons name="git-merge" size={48} color="#9ca3af" />
+                <Text style={[styles.emptyStateTitle, dynamicStyles.emptyStateTitle]}>No events selected</Text>
+                <Text style={[styles.emptyStateSubtitle, dynamicStyles.emptyStateSubtitle]}>
+                  Tap events on map or add from list
                 </Text>
               </View>
-            )}
-          </View>
-        )}
-
-        {selectedEvents.length === 0 ? (
-          <Text style={styles.emptyText}>Tap events on map to add to route</Text>
-        ) : (
-          <ScrollView style={styles.eventsList} showsVerticalScrollIndicator={false}>
-            {selectedEvents.map((event, index) => (
-              <View key={event.id} style={styles.eventItem}>
-                <View style={styles.eventNumber}>
-                  <Text style={styles.eventNumberText}>{index + 1}</Text>
-                </View>
-                <View style={styles.eventCardWrapper}>
-                  <EventCard event={event} />
-                </View>
-                <TouchableOpacity
-                  style={styles.removeButton}
-                  onPress={() => handleRemoveEvent(event.id)}
-                >
-                  <Ionicons name="close-circle" size={24} color="#ef4444" />
-                </TouchableOpacity>
-              </View>
-            ))}
-          </ScrollView>
-        )}
-
-        {selectedEvents.length > 0 && !optimizedRoute && (
-          <TouchableOpacity
-            style={[styles.optimizeButton, isOptimizing && styles.optimizeButtonDisabled]}
-            onPress={handleOptimizeRoute}
-            disabled={isOptimizing}
-          >
-            {isOptimizing ? (
-              <ActivityIndicator color="#ffffff" />
             ) : (
               <>
-                <Ionicons name="navigate" size={20} color="#ffffff" />
-                <Text style={styles.optimizeButtonText}>Optimize Route</Text>
+                {/* Route Summary - Matching Figma */}
+                <View style={[styles.routeSummary, dynamicStyles.routeSummary]}>
+                  <Text style={[styles.routeSummaryTitle, dynamicStyles.routeSummaryTitle]}>Route Summary</Text>
+                  <View style={styles.routeSummaryGrid}>
+                    <View style={styles.routeSummaryItem}>
+                      <Text style={styles.routeSummaryValue}>{selectedEvents.length}</Text>
+                      <Text style={[styles.routeSummaryLabel, dynamicStyles.routeSummaryLabel]}>Events</Text>
+                    </View>
+                    <View style={styles.routeSummaryItem}>
+                      <Text style={styles.routeSummaryValue}>{totalDistance.toFixed(1)}mi</Text>
+                      <Text style={[styles.routeSummaryLabel, dynamicStyles.routeSummaryLabel]}>Distance</Text>
+                    </View>
+                    <View style={styles.routeSummaryItem}>
+                      <Text style={styles.routeSummaryValue}>
+                        {Math.floor(totalTime / 60)}h {totalTime % 60}m
+                      </Text>
+                      <Text style={[styles.routeSummaryLabel, dynamicStyles.routeSummaryLabel]}>Total Time</Text>
+                    </View>
+                  </View>
+                </View>
+
+                {/* Selected Events - Matching Figma */}
+                <Text style={[styles.selectedEventsTitle, dynamicStyles.selectedEventsTitle]}>Selected Events</Text>
+                <View style={styles.selectedEventsList}>
+                  {selectedEvents.map((event, idx) => (
+                    <View key={event.id} style={styles.selectedEventItem}>
+                      <View style={styles.eventNumberBadge}>
+                        <Text style={styles.eventNumberText}>{idx + 1}</Text>
+                      </View>
+                      <View style={styles.selectedEventCard}>
+                        <EventCard event={event} compact={true} />
+                      </View>
+                      <TouchableOpacity
+                        style={styles.removeEventButton}
+                        onPress={() => handleRemoveEvent(event.id)}
+                      >
+                        <Ionicons name="close" size={12} color="#ffffff" />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </View>
+
+                {/* Actions - Matching Figma */}
+                <View style={styles.actionsContainer}>
+                  <TouchableOpacity
+                    style={[styles.optimizeButton, isOptimizing && styles.optimizeButtonDisabled]}
+                    onPress={handleOptimizeRoute}
+                    disabled={isOptimizing}
+                  >
+                    {isOptimizing ? (
+                      <ActivityIndicator color="#ffffff" />
+                    ) : (
+                      <Text style={styles.optimizeButtonText}>Optimize Route</Text>
+                    )}
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.clearButton, dynamicStyles.clearButton]}
+                    onPress={handleClearRoute}
+                  >
+                    <Text style={[styles.clearButtonText, dynamicStyles.clearButtonText]}>Clear Route</Text>
+                  </TouchableOpacity>
+                </View>
               </>
             )}
-          </TouchableOpacity>
-        )}
-
-        {optimizedRoute && selectedEvents.length > 0 && selectedEvents[0]?.lat && selectedEvents[0]?.lng && (
-          <TouchableOpacity
-            style={styles.startNavigationButton}
-            onPress={() => {
-              // Open Maps app with route
-              const firstEvent = selectedEvents[0];
-              if (firstEvent && firstEvent.lat && firstEvent.lng) {
-                const url = `https://www.google.com/maps/dir/?api=1&destination=${firstEvent.lat},${firstEvent.lng}`;
-                Linking.openURL(url).catch((error) => {
-                  console.error('Error opening Maps:', error);
-                });
-              }
-            }}
-          >
-            <Ionicons name="navigate" size={20} color="#ffffff" />
-            <Text style={styles.startNavigationButtonText}>Start Navigation</Text>
-          </TouchableOpacity>
-        )}
-      </View>
+          </ScrollView>
+        </View>
+      )}
     </View>
   );
+}
+
+function getDynamicStyles(isDark: boolean) {
+  return {
+    container: {
+      backgroundColor: isDark ? '#0a0a0f' : '#f9fafb',
+    },
+    header: {
+      backgroundColor: isDark ? '#1a1a24' : '#ffffff',
+      borderBottomColor: isDark ? '#1f2937' : '#e5e7eb',
+    },
+    headerTitle: {
+      color: isDark ? '#ffffff' : '#111827',
+    },
+    map: {
+      backgroundColor: isDark ? '#374151' : '#e5e7eb',
+    },
+    fabSecondary: {
+      backgroundColor: isDark ? '#1a1a24' : '#ffffff',
+      borderColor: isDark ? '#1f2937' : '#e5e7eb',
+    },
+    bottomSheet: {
+      backgroundColor: isDark ? '#1a1a24' : '#ffffff',
+      borderTopColor: isDark ? '#1f2937' : '#e5e7eb',
+    },
+    dragHandle: {
+      backgroundColor: isDark ? '#4b5563' : '#d1d5db',
+    },
+    emptyStateTitle: {
+      color: isDark ? '#9ca3af' : '#6b7280',
+    },
+    emptyStateSubtitle: {
+      color: isDark ? '#6b7280' : '#9ca3af',
+    },
+    routeSummary: {
+      backgroundColor: isDark ? 'rgba(59, 130, 246, 0.2)' : '#dbeafe',
+      borderColor: isDark ? 'rgba(59, 130, 246, 0.5)' : '#bfdbfe',
+    },
+    routeSummaryTitle: {
+      color: isDark ? '#ffffff' : '#111827',
+    },
+    routeSummaryLabel: {
+      color: isDark ? '#9ca3af' : '#4b5563',
+    },
+    selectedEventsTitle: {
+      color: isDark ? '#ffffff' : '#111827',
+    },
+    clearButton: {
+      borderColor: isDark ? '#4b5563' : '#d1d5db',
+    },
+    clearButtonText: {
+      color: isDark ? '#d1d5db' : '#374151',
+    },
+  };
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  header: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+  },
   map: {
     flex: 1,
+  },
+  currentLocationMarker: {
+    position: 'absolute',
+    top: '45%',
+    left: '48%',
+    width: 16,
+    height: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  currentLocationDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#2563eb',
+    borderWidth: 4,
+    borderColor: '#ffffff',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  currentLocationPulse: {
+    position: 'absolute',
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#2563eb',
+    opacity: 0.75,
+  },
+  eventMarker: {
+    position: 'absolute',
+    transform: [{ translateX: -20 }, { translateY: -40 }],
+  },
+  markerCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#ef4444',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#ffffff',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  selectedMarker: {
+    borderWidth: 4,
+    borderColor: '#60a5fa',
+  },
+  markerDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
   },
   fabContainer: {
     position: 'absolute',
     right: 16,
-    bottom: 100,
+    bottom: 128,
     gap: 12,
   },
   fab: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#457B9D',
+    backgroundColor: '#2563eb',
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',
@@ -445,15 +627,17 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 8,
   },
+  fabSecondary: {
+    borderWidth: 1,
+  },
   bottomSheet: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: '#ffffff',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 16,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderTopWidth: 1,
     maxHeight: '60%',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: -2 },
@@ -461,87 +645,119 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 8,
   },
-  bottomSheetHandle: {
-    width: 40,
-    height: 4,
-    backgroundColor: '#d1d5db',
-    borderRadius: 2,
-    alignSelf: 'center',
-    marginBottom: 12,
+  dragHandleContainer: {
+    alignItems: 'center',
+    paddingTop: 12,
+    paddingBottom: 8,
   },
-  bottomSheetTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#111827',
-    marginBottom: 8,
+  dragHandle: {
+    width: 48,
+    height: 6,
+    borderRadius: 3,
   },
-  emptyText: {
-    fontSize: 14,
-    color: '#6b7280',
-    textAlign: 'center',
-    marginTop: 16,
+  bottomSheetContent: {
+    flex: 1,
   },
-  selectedCount: {
+  bottomSheetScrollContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+  },
+  emptyState: {
+    paddingVertical: 48,
+    alignItems: 'center',
+  },
+  emptyStateTitle: {
     fontSize: 16,
-    color: '#457B9D',
-    fontWeight: '600',
+    fontWeight: '500',
+    marginTop: 12,
+    marginBottom: 4,
+  },
+  emptyStateSubtitle: {
+    fontSize: 14,
   },
   routeSummary: {
+    borderRadius: 8,
+    padding: 16,
+    marginBottom: 16,
+    borderWidth: 1,
+  },
+  routeSummaryTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 12,
+  },
+  routeSummaryGrid: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    paddingVertical: 12,
-    marginBottom: 12,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: '#e5e7eb',
   },
-  summaryRow: {
-    flexDirection: 'row',
+  routeSummaryItem: {
     alignItems: 'center',
-    gap: 4,
   },
-  summaryText: {
-    fontSize: 14,
-    color: '#374151',
+  routeSummaryValue: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#2563eb',
+    marginBottom: 4,
+  },
+  routeSummaryLabel: {
+    fontSize: 12,
+  },
+  selectedEventsTitle: {
+    fontSize: 16,
     fontWeight: '600',
+    marginBottom: 12,
   },
-  eventsList: {
-    maxHeight: 200,
+  selectedEventsList: {
+    gap: 8,
+    marginBottom: 16,
   },
-  eventItem: {
+  selectedEventItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 8,
+    position: 'relative',
   },
-  eventNumber: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#457B9D',
+  eventNumberBadge: {
+    position: 'absolute',
+    left: -12,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#2563eb',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 8,
+    zIndex: 10,
   },
   eventNumberText: {
     color: '#ffffff',
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: 'bold',
   },
-  eventCardWrapper: {
+  selectedEventCard: {
     flex: 1,
+    marginLeft: 12,
   },
-  removeButton: {
-    padding: 8,
+  removeEventButton: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#ef4444',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  actionsContainer: {
+    gap: 8,
   },
   optimizeButton: {
-    flexDirection: 'row',
+    backgroundColor: '#2563eb',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#457B9D',
-    padding: 14,
-    borderRadius: 12,
-    marginTop: 12,
-    gap: 8,
+    minHeight: 48,
   },
   optimizeButtonDisabled: {
     opacity: 0.6,
@@ -551,63 +767,17 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-  startNavigationButton: {
-    flexDirection: 'row',
+  clearButton: {
+    borderWidth: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#10b981',
-    padding: 14,
-    borderRadius: 12,
-    marginTop: 12,
-    gap: 8,
+    minHeight: 48,
   },
-  startNavigationButtonText: {
-    color: '#ffffff',
+  clearButtonText: {
     fontSize: 16,
     fontWeight: '600',
-  },
-  selectedMarker: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: '#ffffff',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: '#457B9D',
-  },
-  markerDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-  },
-  webEventItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    marginBottom: 8,
-    backgroundColor: '#ffffff',
-    borderRadius: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  webEventDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    marginRight: 12,
-  },
-  webEventTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#111827',
-    marginBottom: 4,
-  },
-  webEventLocation: {
-    fontSize: 12,
-    color: '#6b7280',
   },
 });

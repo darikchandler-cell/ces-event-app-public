@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Animated, PanResponder } from 'react-native';
-import { format, formatDistanceToNow } from 'date-fns';
+import { Ionicons } from '@expo/vector-icons';
+import { format, formatDistanceToNow, isToday, isTomorrow } from 'date-fns';
 import { zoneColors, zoneNames } from '../constants/colors';
 import { Event } from '../types';
 
@@ -12,6 +13,8 @@ interface EventCardProps {
   showDistance?: boolean;
   distance?: number;
   isSelected?: boolean;
+  compact?: boolean;
+  showActions?: boolean;
 }
 
 export default function EventCard({
@@ -22,6 +25,8 @@ export default function EventCard({
   showDistance = false,
   distance,
   isSelected = false,
+  compact = false,
+  showActions = false,
 }: EventCardProps) {
   const zoneColor = zoneColors[event.zone] || zoneColors['off-strip'];
   const zoneName = zoneNames[event.zone] || 'Off-Strip';
@@ -78,17 +83,26 @@ export default function EventCard({
   const getTimeDisplay = () => {
     const now = new Date();
     const startTime = new Date(event.startTime);
-    const diffHours = (startTime.getTime() - now.getTime()) / (1000 * 60 * 60);
+    const diff = startTime.getTime() - now.getTime();
 
-    if (diffHours < 0) {
-      return `Started ${formatDistanceToNow(startTime, { addSuffix: true })}`;
-    } else if (diffHours < 24) {
-      if (format(startTime, 'yyyy-MM-dd') === format(now, 'yyyy-MM-dd')) {
-        return `Starts at ${format(startTime, 'h:mm a')}`;
-      }
-      return `In ${formatDistanceToNow(startTime, { addSuffix: false })}`;
+    if (diff < 0) {
+      return 'Started';
+    } else if (diff < 60 * 60 * 1000) {
+      return `In ${Math.round(diff / (60 * 1000))} min`;
+    } else if (diff < 24 * 60 * 60 * 1000) {
+      return `In ${Math.round(diff / (60 * 60 * 1000))}h`;
     } else {
-      return format(startTime, 'MMM d, h:mm a');
+      return formatDistanceToNow(startTime, { addSuffix: false });
+    }
+  };
+
+  const formatEventTime = (date: Date) => {
+    if (isToday(date)) {
+      return `Starts at ${format(date, 'h:mm a')}`;
+    } else if (isTomorrow(date)) {
+      return `Tomorrow at ${format(date, 'h:mm a')}`;
+    } else {
+      return format(date, 'MMM d • h:mm a');
     }
   };
 
@@ -145,24 +159,37 @@ export default function EventCard({
               </View>
             </View>
 
-            {/* Location */}
-            <Text style={styles.location} numberOfLines={1}>
-              📍 {event.location}
-            </Text>
-
-            {/* Time and Distance */}
-            <View style={styles.footer}>
-              <Text style={styles.time}>{getTimeDisplay()}</Text>
-              {showDistance && distance !== undefined && (
-                <Text style={styles.distance}>
-                  {distance.toFixed(1)} miles • {Math.round(distance * 2)} min
-                </Text>
-              )}
+            {/* Location - Matching Figma */}
+            <View style={styles.locationRow}>
+              <Ionicons name="location-outline" size={16} color="#6b7280" />
+              <Text style={styles.location} numberOfLines={1}>
+                {event.location}
+              </Text>
             </View>
+
+            {/* Time and Distance - Matching Figma */}
+            <View style={styles.footer}>
+              <View style={styles.timeRow}>
+                <Ionicons name="time-outline" size={16} color="#3b82f6" />
+                <Text style={styles.time}>{getTimeDisplay()}</Text>
+              </View>
+              <Text style={styles.timeDetail}>
+                {formatEventTime(event.startTime)}
+              </Text>
+            </View>
+
+            {showDistance && distance !== undefined && (
+              <View style={styles.distanceRow}>
+                <Ionicons name="navigate-outline" size={16} color="#6b7280" />
+                <Text style={styles.distance}>
+                  {distance.toFixed(1)} miles • {Math.round(distance * 3)} min drive
+                </Text>
+              </View>
+            )}
           </TouchableOpacity>
 
           {/* Actions */}
-          {(onSkip || onAddToRoute) && (
+          {showActions && (onSkip || onAddToRoute) && (
             <View style={styles.actions}>
               {onSkip && (
                 <TouchableOpacity
@@ -225,24 +252,26 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     backgroundColor: '#ffffff',
-    borderRadius: 12,
+    borderRadius: 8, // rounded-lg in Figma
+    borderWidth: 1,
+    borderColor: 'transparent',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
   },
   cardContent: {
     flex: 1,
   },
   selectedCard: {
     borderWidth: 2,
-    borderColor: '#457B9D',
+    borderColor: '#3b82f6', // blue-500 in Figma
   },
   colorBorder: {
-    width: 1, // Updated to match Figma (1px instead of 4px)
-    borderTopLeftRadius: 12,
-    borderBottomLeftRadius: 12,
+    width: 4, // w-1 in Figma = 4px in React Native
+    borderTopLeftRadius: 8,
+    borderBottomLeftRadius: 8,
     shadowColor: '#000',
     shadowOffset: { width: 2, height: 0 },
     shadowOpacity: 0.3,
@@ -251,7 +280,8 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    padding: 16,
+    padding: 16, // p-4 in Figma
+    paddingLeft: 12, // Account for color border
   },
   header: {
     flexDirection: 'row',
@@ -261,9 +291,9 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#111827',
+    fontSize: 18, // text-lg in Figma
+    fontWeight: '600', // font-semibold in Figma
+    color: '#111827', // text-gray-900 in Figma
     marginRight: 8,
   },
   zoneBadge: {
@@ -274,7 +304,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   zoneDot: {
-    width: 8, // 2px in Figma = 8px in React Native (matches w-2 h-2)
+    width: 8, // w-2 in Figma = 8px
     height: 8,
     borderRadius: 4,
     marginRight: 6, // gap-1.5 in Figma
@@ -283,50 +313,76 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
-  location: {
-    fontSize: 14,
-    color: '#6b7280',
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     marginBottom: 8,
+  },
+  location: {
+    fontSize: 14, // text-sm in Figma
+    color: '#6b7280', // text-gray-600 in Figma
+    flex: 1,
   },
   footer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: 4,
+  },
+  timeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   time: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#3b82f6', // Updated to match Figma primary blue
+    fontSize: 14, // text-sm in Figma
+    fontWeight: '600', // font-semibold in Figma
+    color: '#3b82f6', // text-blue-600 in Figma
+  },
+  timeDetail: {
+    fontSize: 14, // text-sm in Figma
+    color: '#6b7280', // text-gray-500 in Figma
+  },
+  distanceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 8,
   },
   distance: {
-    fontSize: 12,
-    color: '#6b7280',
+    fontSize: 14, // text-sm in Figma
+    color: '#6b7280', // text-gray-600 in Figma
   },
   actions: {
     flexDirection: 'row',
-    marginTop: 12,
-    gap: 8,
+    marginTop: 12, // mt-3 in Figma
+    gap: 8, // gap-2 in Figma
   },
   actionButton: {
     flex: 1,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 8,
+    paddingVertical: 6, // py-1.5 in Figma
+    paddingHorizontal: 12, // px-3 in Figma
+    borderRadius: 6, // rounded-md in Figma
     alignItems: 'center',
   },
   skipButton: {
-    backgroundColor: '#fee2e2',
+    borderWidth: 1,
+    borderColor: '#ef4444', // border-red-500 in Figma
+    backgroundColor: 'transparent',
   },
   skipButtonText: {
-    color: '#ef4444',
-    fontWeight: '600',
+    color: '#ef4444', // text-red-500 in Figma
+    fontSize: 14, // text-sm in Figma
+    fontWeight: '600', // font-medium in Figma
   },
   addButton: {
-    backgroundColor: '#dbeafe',
+    backgroundColor: '#3b82f6', // bg-blue-500 in Figma
   },
   addButtonText: {
-    color: '#3b82f6', // Updated to match Figma primary blue
-    fontWeight: '600',
+    color: '#ffffff', // text-white in Figma
+    fontSize: 14, // text-sm in Figma
+    fontWeight: '600', // font-medium in Figma
   },
 });
 

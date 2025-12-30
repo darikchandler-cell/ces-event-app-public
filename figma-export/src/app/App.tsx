@@ -1,0 +1,342 @@
+import { useState, useEffect } from 'react';
+import { ThemeProvider } from 'next-themes';
+import { Toaster, toast } from 'sonner';
+import { MobileLayout } from './components/MobileLayout';
+import { WelcomeScreen } from './components/screens/WelcomeScreen';
+import { AccessCodeScreen } from './components/screens/AccessCodeScreen';
+import { EmailRegistrationScreen } from './components/screens/EmailRegistrationScreen';
+import { EventsListScreen } from './components/screens/EventsListScreen';
+import { EventDetailScreen } from './components/screens/EventDetailScreen';
+import { MapScreen } from './components/screens/MapScreen';
+import { RoutePlanningScreen } from './components/screens/RoutePlanningScreen';
+import { NotificationsScreen } from './components/screens/NotificationsScreen';
+import { SettingsScreen } from './components/screens/SettingsScreen';
+import { SearchScreen } from './components/screens/SearchScreen';
+import { ConflictResolutionScreen } from './components/screens/ConflictResolutionScreen';
+import { NearestEventScreen } from './components/screens/NearestEventScreen';
+import { mockEvents, Event } from './data/mockData';
+
+type Screen =
+  | 'welcome'
+  | 'access-code'
+  | 'email-registration'
+  | 'events'
+  | 'event-detail'
+  | 'map'
+  | 'plan'
+  | 'notifications'
+  | 'settings'
+  | 'search'
+  | 'conflict-resolution'
+  | 'nearest-event';
+
+type Tab = 'events' | 'map' | 'plan' | 'notifications' | 'settings';
+
+function App() {
+  const [currentScreen, setCurrentScreen] = useState<Screen>('welcome');
+  const [currentTab, setCurrentTab] = useState<Tab>('events');
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [userEmail, setUserEmail] = useState('');
+  const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
+  const [selectedEvents, setSelectedEvents] = useState<string[]>([]);
+  const [skippedEvents, setSkippedEvents] = useState<string[]>([]);
+  const [isOffline, setIsOffline] = useState(false);
+  const [lastSync, setLastSync] = useState(new Date());
+  const [routeEvents, setRouteEvents] = useState<string[]>([]);
+  const [conflictingEvents, setConflictingEvents] = useState<[Event, Event] | null>(null);
+
+  // Simulate network status
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOffline(false);
+      toast.success('Back online - Syncing events...');
+      setTimeout(() => {
+        setLastSync(new Date());
+        toast.success('Sync complete');
+      }, 1500);
+    };
+
+    const handleOffline = () => {
+      setIsOffline(true);
+      toast.error('No internet connection');
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  const handleAccessCodeSubmit = (code: string) => {
+    // Simulate validation
+    if (code === 'CES2025' || code.length >= 6) {
+      setCurrentScreen('email-registration');
+    } else {
+      toast.error('Invalid access code');
+    }
+  };
+
+  const handleEmailSubmit = (email: string) => {
+    setUserEmail(email);
+    setIsAuthenticated(true);
+    setCurrentScreen('events');
+    toast.success('Welcome to CES Navigator!');
+  };
+
+  const handleTabChange = (tab: Tab) => {
+    setCurrentTab(tab);
+    switch (tab) {
+      case 'events':
+        setCurrentScreen('events');
+        break;
+      case 'map':
+        setCurrentScreen('map');
+        break;
+      case 'plan':
+        setCurrentScreen('plan');
+        break;
+      case 'notifications':
+        setCurrentScreen('notifications');
+        break;
+      case 'settings':
+        setCurrentScreen('settings');
+        break;
+    }
+  };
+
+  const handleEventClick = (event: Event) => {
+    setSelectedEvent(event);
+    setCurrentScreen('event-detail');
+  };
+
+  const handleSkipEvent = (eventId: string) => {
+    setSkippedEvents([...skippedEvents, eventId]);
+    toast.success('Event skipped');
+  };
+
+  const handleAddToRoute = (eventId: string) => {
+    if (!routeEvents.includes(eventId)) {
+      setRouteEvents([...routeEvents, eventId]);
+      toast.success('Added to route');
+    }
+  };
+
+  const handleRemoveFromRoute = (eventId: string) => {
+    setRouteEvents(routeEvents.filter(id => id !== eventId));
+    toast.success('Removed from route');
+  };
+
+  const handleOptimizeRoute = () => {
+    // Simulate route optimization
+    toast.info('Optimizing route...');
+    setTimeout(() => {
+      // Sort by time for simple optimization
+      const sortedEvents = [...routeEvents].sort((a, b) => {
+        const eventA = mockEvents.find(e => e.id === a);
+        const eventB = mockEvents.find(e => e.id === b);
+        return (eventA?.startTime.getTime() || 0) - (eventB?.startTime.getTime() || 0);
+      });
+      setRouteEvents(sortedEvents);
+      toast.success('Route optimized - Saves 45 minutes!');
+    }, 2000);
+  };
+
+  const handleSignOut = () => {
+    setIsAuthenticated(false);
+    setUserEmail('');
+    setCurrentScreen('welcome');
+    setSelectedEvents([]);
+    setSkippedEvents([]);
+    setRouteEvents([]);
+    toast.success('Signed out successfully');
+  };
+
+  const availableEvents = mockEvents.filter(e => !skippedEvents.includes(e.id));
+
+  // Render screens based on authentication
+  if (!isAuthenticated) {
+    switch (currentScreen) {
+      case 'welcome':
+        return (
+          <ThemeProvider attribute="class" defaultTheme="dark">
+            <WelcomeScreen onGetStarted={() => setCurrentScreen('access-code')} />
+            <Toaster richColors position="top-center" />
+          </ThemeProvider>
+        );
+      case 'access-code':
+        return (
+          <ThemeProvider attribute="class" defaultTheme="dark">
+            <AccessCodeScreen
+              onSubmit={handleAccessCodeSubmit}
+              onBack={() => setCurrentScreen('welcome')}
+            />
+            <Toaster richColors position="top-center" />
+          </ThemeProvider>
+        );
+      case 'email-registration':
+        return (
+          <ThemeProvider attribute="class" defaultTheme="dark">
+            <EmailRegistrationScreen
+              onSubmit={handleEmailSubmit}
+              onBack={() => setCurrentScreen('access-code')}
+            />
+            <Toaster richColors position="top-center" />
+          </ThemeProvider>
+        );
+      default:
+        return null;
+    }
+  }
+
+  // Main app screens
+  return (
+    <ThemeProvider attribute="class" defaultTheme="dark">
+      {currentScreen === 'events' && (
+        <EventsListScreen
+          events={availableEvents}
+          onEventClick={handleEventClick}
+          onSkipEvent={handleSkipEvent}
+          onAddToRoute={handleAddToRoute}
+          onSearch={() => setCurrentScreen('search')}
+          currentTab={currentTab}
+          onTabChange={handleTabChange}
+          isOffline={isOffline}
+          lastSync={lastSync}
+        />
+      )}
+
+      {currentScreen === 'event-detail' && selectedEvent && (
+        <EventDetailScreen
+          event={selectedEvent}
+          onBack={() => setCurrentScreen('events')}
+          onSkip={() => {
+            handleSkipEvent(selectedEvent.id);
+            setCurrentScreen('events');
+          }}
+          onAddToRoute={() => {
+            handleAddToRoute(selectedEvent.id);
+            setCurrentScreen('events');
+          }}
+          isInRoute={routeEvents.includes(selectedEvent.id)}
+        />
+      )}
+
+      {currentScreen === 'map' && (
+        <MapScreen
+          events={availableEvents}
+          routeEvents={routeEvents}
+          onEventClick={handleEventClick}
+          onRemoveFromRoute={handleRemoveFromRoute}
+          onOptimizeRoute={handleOptimizeRoute}
+          onFindNearestEvent={() => setCurrentScreen('nearest-event')}
+          currentTab={currentTab}
+          onTabChange={handleTabChange}
+        />
+      )}
+
+      {currentScreen === 'plan' && (
+        <RoutePlanningScreen
+          events={availableEvents}
+          selectedEvents={routeEvents}
+          onToggleEvent={(eventId) => {
+            if (routeEvents.includes(eventId)) {
+              handleRemoveFromRoute(eventId);
+            } else {
+              handleAddToRoute(eventId);
+            }
+          }}
+          onOptimizeRoute={handleOptimizeRoute}
+          onViewOnMap={() => setCurrentScreen('map')}
+          onResolveConflicts={(event1, event2) => {
+            setConflictingEvents([event1, event2]);
+            setCurrentScreen('conflict-resolution');
+          }}
+          currentTab={currentTab}
+          onTabChange={handleTabChange}
+        />
+      )}
+
+      {currentScreen === 'notifications' && (
+        <NotificationsScreen
+          events={availableEvents}
+          routeEvents={routeEvents}
+          onEventClick={handleEventClick}
+          currentTab={currentTab}
+          onTabChange={handleTabChange}
+        />
+      )}
+
+      {currentScreen === 'settings' && (
+        <SettingsScreen
+          userEmail={userEmail}
+          onSignOut={handleSignOut}
+          onBack={() => setCurrentScreen('events')}
+          skippedEvents={skippedEvents.map(id => mockEvents.find(e => e.id === id)!).filter(Boolean)}
+          onRestoreEvent={(eventId) => {
+            setSkippedEvents(skippedEvents.filter(id => id !== eventId));
+            toast.success('Event restored');
+          }}
+          lastSync={lastSync}
+          onSyncNow={() => {
+            toast.info('Syncing events...');
+            setTimeout(() => {
+              setLastSync(new Date());
+              toast.success('Sync complete');
+            }, 1500);
+          }}
+        />
+      )}
+
+      {currentScreen === 'search' && (
+        <SearchScreen
+          events={availableEvents}
+          onEventClick={handleEventClick}
+          onBack={() => setCurrentScreen('events')}
+          onSkipEvent={handleSkipEvent}
+          onAddToRoute={handleAddToRoute}
+        />
+      )}
+
+      {currentScreen === 'conflict-resolution' && conflictingEvents && (
+        <ConflictResolutionScreen
+          event1={conflictingEvents[0]}
+          event2={conflictingEvents[1]}
+          onKeepEvent={(eventId) => {
+            const otherEventId = conflictingEvents[0].id === eventId
+              ? conflictingEvents[1].id
+              : conflictingEvents[0].id;
+            handleRemoveFromRoute(otherEventId);
+            setCurrentScreen('plan');
+            toast.success('Conflict resolved');
+          }}
+          onSkipBoth={() => {
+            handleRemoveFromRoute(conflictingEvents[0].id);
+            handleRemoveFromRoute(conflictingEvents[1].id);
+            setCurrentScreen('plan');
+            toast.success('Both events removed from route');
+          }}
+          onBack={() => setCurrentScreen('plan')}
+        />
+      )}
+
+      {currentScreen === 'nearest-event' && (
+        <NearestEventScreen
+          events={availableEvents}
+          onEventClick={handleEventClick}
+          onBack={() => setCurrentScreen('map')}
+          onNavigate={(eventId) => {
+            handleAddToRoute(eventId);
+            toast.success('Navigation started');
+          }}
+        />
+      )}
+
+      <Toaster richColors position="top-center" />
+    </ThemeProvider>
+  );
+}
+
+export default App;

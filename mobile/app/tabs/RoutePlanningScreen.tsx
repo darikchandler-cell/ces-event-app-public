@@ -17,12 +17,15 @@ import { useEvents } from '../../hooks/useEvents';
 import { apiService } from '../../services/api';
 import EventCard from '../../components/EventCard';
 import { Event } from '../../types';
-import { zoneNames } from '../../constants/colors';
+import { zoneNames, zoneColors } from '../../constants/colors';
 import { detectConflicts } from '../../utils/routeOptimizer';
 import { shareRoute } from '../../utils/shareRoute';
 import { analytics } from '../../services/analytics';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { MainTabParamList, RootStackParamList } from '../../types/navigation';
+import { useTheme } from '../../contexts/ThemeContext';
+import { useColorScheme } from 'react-native';
+import { isSameDay } from 'date-fns';
 
 type TabNavigationProp = BottomTabNavigationProp<MainTabParamList>;
 type StackNavProp = StackNavigationProp<RootStackParamList>;
@@ -31,12 +34,18 @@ export default function RoutePlanningScreen() {
   const tabNavigation = useNavigation<TabNavigationProp>();
   const stackNavigation = useNavigation<StackNavProp>();
   const route = useRoute();
+  const { theme } = useTheme();
+  const systemColorScheme = useColorScheme();
   const { events } = useEvents({ autoSync: true });
   const [selectedEventIds, setSelectedEventIds] = useState<Set<string>>(new Set());
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [optimizedRoute, setOptimizedRoute] = useState<any>(null);
   const [conflicts, setConflicts] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [showQuickSelect, setShowQuickSelect] = useState(false);
+
+  const isDark = theme.colors.background === '#111827' || (theme.mode === 'auto' && systemColorScheme === 'dark');
+  const dynamicStyles = getDynamicStyles(isDark);
 
   // Pre-select event if passed from navigation
   useEffect(() => {
@@ -68,10 +77,26 @@ export default function RoutePlanningScreen() {
     setOptimizedRoute(null);
   };
 
-  const selectAllInZone = (zone: string) => {
+  const handleQuickSelect = (zone: 'north' | 'central' | 'south' | 'off-strip') => {
     const zoneEvents = events.filter((e) => e.zone === zone);
     const newSelection = new Set(selectedEventIds);
-    zoneEvents.forEach((e) => newSelection.add(e.id));
+    zoneEvents.forEach((e) => {
+      if (!newSelection.has(e.id)) {
+        newSelection.add(e.id);
+      }
+    });
+    setSelectedEventIds(newSelection);
+  };
+
+  const handleSelectToday = () => {
+    const today = new Date();
+    const todayEvents = events.filter((e) => isSameDay(new Date(e.startTime), today));
+    const newSelection = new Set(selectedEventIds);
+    todayEvents.forEach((e) => {
+      if (!newSelection.has(e.id)) {
+        newSelection.add(e.id);
+      }
+    });
     setSelectedEventIds(newSelection);
   };
 
@@ -97,7 +122,6 @@ export default function RoutePlanningScreen() {
       );
     } catch (error: any) {
       console.error('Route optimization error:', error);
-      // Show error to user
       Alert.alert('Error', error.message || 'Failed to optimize route');
     } finally {
       setIsOptimizing(false);
@@ -124,375 +148,531 @@ export default function RoutePlanningScreen() {
     tabNavigation.navigate('Map', { route: optimizedRoute });
   };
 
+  const handleResolveConflicts = () => {
+    if (conflicts.length > 0) {
+      stackNavigation.navigate('ConflictResolution', {
+        conflicts,
+        onResolve: (eventId: string) => {
+          setSelectedEventIds((prev) => {
+            const newSet = new Set(prev);
+            conflicts.forEach((conflict) => {
+              if (conflict.event1.id !== eventId) newSet.delete(conflict.event1.id);
+              if (conflict.event2.id !== eventId) newSet.delete(conflict.event2.id);
+            });
+            return newSet;
+          });
+        },
+      } as never);
+    }
+  };
+
   const selectedEvents = events.filter((e) => selectedEventIds.has(e.id));
 
+  // Detect clusters (multiple events in same zone on same day)
+  const clusters = new Map<string, Event[]>();
+  selectedEvents.forEach((event) => {
+    const key = `${event.zone}-${new Date(event.startTime).toDateString()}`;
+    if (!clusters.has(key)) {
+      clusters.set(key, []);
+    }
+    clusters.get(key)!.push(event);
+  });
+
+  const significantClusters = Array.from(clusters.entries())
+    .filter(([_, events]) => events.length >= 3)
+    .map(([key, events]) => ({ zone: events[0].zone, events }));
+
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Plan Your Route</Text>
-        <Text style={styles.headerSubtitle}>Select events to optimize</Text>
+    <View style={[styles.container, dynamicStyles.container]}>
+      {/* Header - Matching Figma */}
+      <View style={[styles.header, dynamicStyles.header]}>
+        <Text style={[styles.headerTitle, dynamicStyles.headerTitle]}>Plan Your Route</Text>
       </View>
 
-      {/* Quick Actions */}
       <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.quickActions}
-        contentContainerStyle={styles.quickActionsContent}
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
       >
-        <TouchableOpacity
-          style={styles.quickActionButton}
-          onPress={() => selectAllInZone('north')}
-        >
-          <Text style={styles.quickActionText}>Select All North Strip</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.quickActionButton}
-          onPress={() => selectAllInZone('central')}
-        >
-          <Text style={styles.quickActionText}>Select All Central Strip</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.quickActionButton}
-          onPress={() => selectAllInZone('south')}
-        >
-          <Text style={styles.quickActionText}>Select All South Strip</Text>
-        </TouchableOpacity>
-      </ScrollView>
+        {/* Quick Select Actions - Matching Figma */}
+        <View style={styles.quickSelectSection}>
+          <TouchableOpacity
+            onPress={() => setShowQuickSelect(!showQuickSelect)}
+            style={styles.quickSelectToggle}
+          >
+            <Text style={[styles.quickSelectToggleText, dynamicStyles.quickSelectToggleText]}>
+              {showQuickSelect ? 'Hide Quick Select' : 'Show Quick Select'}
+            </Text>
+          </TouchableOpacity>
 
-      {/* Selected Count */}
-      {selectedEventIds.size > 0 && (
-        <View style={styles.selectedCount}>
-          <Text style={styles.selectedCountText}>
-            {selectedEventIds.size} events selected
+          {showQuickSelect && (
+            <View style={styles.quickSelectGrid}>
+              <TouchableOpacity
+                style={[styles.quickSelectButton, styles.quickSelectNorth]}
+                onPress={() => handleQuickSelect('north')}
+              >
+                <Text style={styles.quickSelectButtonText}>North Strip</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.quickSelectButton, styles.quickSelectCentral]}
+                onPress={() => handleQuickSelect('central')}
+              >
+                <Text style={styles.quickSelectButtonText}>Central Strip</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.quickSelectButton, styles.quickSelectSouth]}
+                onPress={() => handleQuickSelect('south')}
+              >
+                <Text style={styles.quickSelectButtonText}>South Strip</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.quickSelectButton, styles.quickSelectToday]}
+                onPress={handleSelectToday}
+              >
+                <Text style={styles.quickSelectButtonText}>Today's Events</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+
+        {/* Selection Counter - Matching Figma */}
+        <View style={styles.selectionCounter}>
+          <Text style={[styles.selectionCounterText, dynamicStyles.selectionCounterText]}>
+            {selectedEventIds.size} {selectedEventIds.size === 1 ? 'event' : 'events'} selected
           </Text>
         </View>
-      )}
 
-      {/* Conflict Warning */}
-      {conflicts.length > 0 && (
-        <View style={styles.conflictWarning}>
-          <Ionicons name="warning" size={20} color="#f59e0b" />
-          <View style={styles.conflictWarningContent}>
-            <Text style={styles.conflictWarningText}>
-              {conflicts.length} conflict{conflicts.length > 1 ? 's' : ''} detected
-            </Text>
-            <TouchableOpacity
-              onPress={() => {
-                stackNavigation.navigate('ConflictResolution', {
-                  conflicts,
-                  onResolve: (eventId: string) => {
-                    setSelectedEventIds((prev) => {
-                      const newSet = new Set(prev);
-                      conflicts.forEach((conflict) => {
-                        if (conflict.event1.id !== eventId) newSet.delete(conflict.event1.id);
-                        if (conflict.event2.id !== eventId) newSet.delete(conflict.event2.id);
-                      });
-                      return newSet;
-                    });
-                  },
-                } as never);
-              }}
-            >
-              <Text style={styles.resolveConflictText}>Resolve Conflicts</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      )}
-
-      {/* Optimized Route Results */}
-      {optimizedRoute && (
-        <View style={styles.optimizedRoute}>
-          <View style={styles.routeHeader}>
-            <Ionicons name="checkmark-circle" size={24} color="#10b981" />
-            <Text style={styles.routeTitle}>Route Optimized</Text>
-          </View>
-          <View style={styles.routeStats}>
-            <View style={styles.stat}>
-              <Text style={styles.statValue}>{optimizedRoute.totalTime}m</Text>
-              <Text style={styles.statLabel}>Total Time</Text>
-            </View>
-            <View style={styles.stat}>
-              <Text style={styles.statValue}>{optimizedRoute.totalDistance} mi</Text>
-              <Text style={styles.statLabel}>Distance</Text>
-            </View>
-            {optimizedRoute.efficiencySavings && (
-              <View style={styles.stat}>
-                <Text style={styles.statValue}>-{optimizedRoute.efficiencySavings}m</Text>
-                <Text style={styles.statLabel}>Time Saved</Text>
-              </View>
-            )}
-          </View>
-          <View style={styles.routeActions}>
-            <TouchableOpacity
-              style={[styles.viewMapButton, styles.actionButtonHalf]}
-              onPress={handleViewOnMap}
-            >
-              <Text style={styles.viewMapButtonText}>View on Map</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.shareButton, styles.actionButtonHalf]}
-              onPress={handleShareRoute}
-            >
-              <Ionicons name="share-outline" size={20} color="#ffffff" />
-              <Text style={styles.shareButtonText}>Share</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      )}
-
-      {/* Events List */}
-      {isLoading ? (
-        <LoadingSpinner message="Loading events..." />
-      ) : (
-        <FlatList
-        data={events}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View style={styles.eventWrapper}>
-            <TouchableOpacity
-              style={styles.checkbox}
-              onPress={() => toggleEventSelection(item.id)}
-            >
-              <Ionicons
-                name={selectedEventIds.has(item.id) ? 'checkbox' : 'square-outline'}
-                size={24}
-                color={selectedEventIds.has(item.id) ? '#457B9D' : '#9ca3af'}
-              />
-            </TouchableOpacity>
-            <View style={styles.eventCardWrapper}>
-              <EventCard
-                event={item}
-                isSelected={selectedEventIds.has(item.id)}
-              />
+        {/* Conflict Warning - Matching Figma */}
+        {conflicts.length > 0 && (
+          <View style={[styles.conflictWarning, dynamicStyles.conflictWarning]}>
+            <Ionicons name="warning" size={20} color="#dc2626" style={styles.conflictIcon} />
+            <View style={styles.conflictContent}>
+              <Text style={[styles.conflictTitle, dynamicStyles.conflictTitle]}>
+                ⚠️ {conflicts.length} event {conflicts.length === 1 ? 'conflict' : 'conflicts'} detected
+              </Text>
+              <Text style={[styles.conflictSubtitle, dynamicStyles.conflictSubtitle]}>
+                Some events have overlapping times
+              </Text>
+              <TouchableOpacity onPress={handleResolveConflicts}>
+                <Text style={styles.resolveConflictText}>Resolve Conflicts</Text>
+              </TouchableOpacity>
             </View>
           </View>
         )}
-        contentContainerStyle={styles.listContent}
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>No events available</Text>
-          </View>
-        }
-        />
-      )}
 
-      {/* Optimize Button */}
-      {selectedEventIds.size > 0 && (
-        <View style={styles.footer}>
-          <TouchableOpacity
-            style={[styles.optimizeButton, isOptimizing && styles.optimizeButtonDisabled]}
-            onPress={handleOptimize}
-            disabled={isOptimizing}
-          >
-            {isOptimizing ? (
-              <ActivityIndicator color="#ffffff" />
-            ) : (
-              <>
-                <Ionicons name="navigate" size={20} color="#ffffff" />
-                <Text style={styles.optimizeButtonText}>Optimize Route</Text>
-              </>
-            )}
-          </TouchableOpacity>
+        {/* Cluster Suggestion - Matching Figma */}
+        {significantClusters.length > 0 && (
+          <View style={[styles.clusterSuggestion, dynamicStyles.clusterSuggestion]}>
+            <Ionicons name="trending-up" size={20} color="#2563eb" style={styles.clusterIcon} />
+            <View style={styles.clusterContent}>
+              <Text style={[styles.clusterTitle, dynamicStyles.clusterTitle]}>
+                💡 {significantClusters[0].events.length} events in {zoneNames[significantClusters[0].zone]} can be grouped together
+              </Text>
+              <Text style={[styles.clusterSubtitle, dynamicStyles.clusterSubtitle]}>
+                These events are close to each other and will save travel time
+              </Text>
+            </View>
+          </View>
+        )}
+
+        {/* Events List with Checkboxes - Matching Figma */}
+        <View style={styles.eventsSection}>
+          <Text style={[styles.eventsSectionTitle, dynamicStyles.eventsSectionTitle]}>Select Events</Text>
+          
+          {events.map((event) => {
+            const isSelected = selectedEventIds.has(event.id);
+            return (
+              <View key={event.id} style={styles.eventRow}>
+                <TouchableOpacity
+                  style={styles.checkboxContainer}
+                  onPress={() => toggleEventSelection(event.id)}
+                >
+                  <View
+                    style={[
+                      styles.checkbox,
+                      isSelected && styles.checkboxSelected,
+                    ]}
+                  >
+                    {isSelected && (
+                      <Ionicons name="checkmark" size={14} color="#ffffff" />
+                    )}
+                  </View>
+                </TouchableOpacity>
+                <View style={styles.eventCardContainer}>
+                  <EventCard
+                    event={event}
+                    isSelected={isSelected}
+                    onPress={() => toggleEventSelection(event.id)}
+                  />
+                </View>
+              </View>
+            );
+          })}
         </View>
-      )}
+
+        {/* Selected Events Preview - Matching Figma */}
+        {selectedEventIds.size > 0 && (
+          <View style={[styles.routePreview, dynamicStyles.routePreview]}>
+            <Text style={[styles.routePreviewTitle, dynamicStyles.routePreviewTitle]}>Your Route Preview</Text>
+            <View style={styles.routePreviewList}>
+              {selectedEvents.map((event, idx) => (
+                <View key={event.id} style={styles.routePreviewItem}>
+                  <View style={styles.routePreviewNumber}>
+                    <Text style={styles.routePreviewNumberText}>{idx + 1}</Text>
+                  </View>
+                  <View style={styles.routePreviewContent}>
+                    <Text style={[styles.routePreviewEventTitle, dynamicStyles.routePreviewEventTitle]} numberOfLines={1}>
+                      {event.title}
+                    </Text>
+                    <Text style={[styles.routePreviewEventLocation, dynamicStyles.routePreviewEventLocation]} numberOfLines={1}>
+                      {event.location}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+            
+            <Text style={[styles.routePreviewStats, dynamicStyles.routePreviewStats]}>
+              Total: ~{selectedEventIds.size * 2.5}mi • ~{selectedEventIds.size * 35}min
+            </Text>
+
+            <View style={styles.routePreviewActions}>
+              <TouchableOpacity
+                style={[styles.optimizeButton, isOptimizing && styles.optimizeButtonDisabled]}
+                onPress={handleOptimize}
+                disabled={isOptimizing}
+              >
+                {isOptimizing ? (
+                  <ActivityIndicator color="#ffffff" />
+                ) : (
+                  <Text style={styles.optimizeButtonText}>Optimize Route</Text>
+                )}
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.viewMapButton, dynamicStyles.viewMapButton]}
+                onPress={handleViewOnMap}
+              >
+                <Ionicons name="map-outline" size={16} color={isDark ? '#d1d5db' : '#374151'} />
+                <Text style={[styles.viewMapButtonText, dynamicStyles.viewMapButtonText]}>View on Map</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+      </ScrollView>
     </View>
   );
+}
+
+function getDynamicStyles(isDark: boolean) {
+  return {
+    container: {
+      backgroundColor: isDark ? '#0a0a0f' : '#f9fafb',
+    },
+    header: {
+      backgroundColor: isDark ? '#1a1a24' : '#ffffff',
+      borderBottomColor: isDark ? '#1f2937' : '#e5e7eb',
+    },
+    headerTitle: {
+      color: isDark ? '#ffffff' : '#111827',
+    },
+    quickSelectToggleText: {
+      color: isDark ? '#60a5fa' : '#2563eb',
+    },
+    selectionCounterText: {
+      color: isDark ? '#d1d5db' : '#374151',
+    },
+    conflictWarning: {
+      backgroundColor: isDark ? 'rgba(220, 38, 38, 0.2)' : '#fef2f2',
+      borderColor: isDark ? 'rgba(220, 38, 38, 0.5)' : '#fecaca',
+    },
+    conflictTitle: {
+      color: isDark ? '#fca5a5' : '#991b1b',
+    },
+    conflictSubtitle: {
+      color: isDark ? '#f87171' : '#dc2626',
+    },
+    clusterSuggestion: {
+      backgroundColor: isDark ? 'rgba(37, 99, 235, 0.2)' : '#dbeafe',
+      borderColor: isDark ? 'rgba(37, 99, 235, 0.5)' : '#bfdbfe',
+    },
+    clusterTitle: {
+      color: isDark ? '#bfdbfe' : '#1e40af',
+    },
+    clusterSubtitle: {
+      color: isDark ? '#93c5fd' : '#2563eb',
+    },
+    eventsSectionTitle: {
+      color: isDark ? '#ffffff' : '#111827',
+    },
+    routePreview: {
+      backgroundColor: isDark ? '#1f2937' : '#f3f4f6',
+    },
+    routePreviewTitle: {
+      color: isDark ? '#ffffff' : '#111827',
+    },
+    routePreviewEventTitle: {
+      color: isDark ? '#ffffff' : '#111827',
+    },
+    routePreviewEventLocation: {
+      color: isDark ? '#9ca3af' : '#6b7280',
+    },
+    routePreviewStats: {
+      color: isDark ? '#9ca3af' : '#4b5563',
+    },
+    viewMapButton: {
+      borderColor: isDark ? '#4b5563' : '#d1d5db',
+    },
+    viewMapButtonText: {
+      color: isDark ? '#d1d5db' : '#374151',
+    },
+  };
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f9fafb',
   },
   header: {
-    backgroundColor: '#ffffff',
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#111827',
-    marginBottom: 4,
-  },
-  headerSubtitle: {
-    fontSize: 14,
-    color: '#6b7280',
-  },
-  quickActions: {
-    backgroundColor: '#ffffff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-  },
-  quickActionsContent: {
     paddingHorizontal: 16,
     paddingVertical: 12,
-    gap: 8,
+    borderBottomWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
   },
-  quickActionButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    backgroundColor: '#f3f4f6',
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: '600',
   },
-  quickActionText: {
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: 16,
+    paddingBottom: 96,
+  },
+  quickSelectSection: {
+    marginBottom: 16,
+  },
+  quickSelectToggle: {
+    marginBottom: 12,
+  },
+  quickSelectToggleText: {
     fontSize: 14,
-    color: '#374151',
     fontWeight: '500',
   },
-  selectedCount: {
-    backgroundColor: '#dbeafe',
-    padding: 12,
-    marginHorizontal: 16,
-    marginTop: 8,
-    borderRadius: 8,
-  },
-  selectedCountText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#457B9D',
-    textAlign: 'center',
-  },
-  optimizedRoute: {
-    backgroundColor: '#ffffff',
-    margin: 16,
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: '#10b981',
-  },
-  routeHeader: {
+  quickSelectGrid: {
     flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  routeTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#111827',
-    marginLeft: 8,
-  },
-  routeStats: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    marginBottom: 16,
-  },
-  stat: {
-    alignItems: 'center',
-  },
-  statValue: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#457B9D',
-  },
-  statLabel: {
-    fontSize: 12,
-    color: '#6b7280',
-    marginTop: 4,
-  },
-  routeActions: {
-    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
-  actionButtonHalf: {
+  quickSelectButton: {
     flex: 1,
-  },
-  viewMapButton: {
-    backgroundColor: '#457B9D',
-    padding: 12,
+    minWidth: '45%',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
     borderRadius: 8,
+    borderWidth: 1,
     alignItems: 'center',
   },
-  viewMapButtonText: {
-    color: '#ffffff',
+  quickSelectNorth: {
+    backgroundColor: '#fef2f2',
+    borderColor: '#fecaca',
+  },
+  quickSelectCentral: {
+    backgroundColor: '#dbeafe',
+    borderColor: '#bfdbfe',
+  },
+  quickSelectSouth: {
+    backgroundColor: '#f0fdf4',
+    borderColor: '#bbf7d0',
+  },
+  quickSelectToday: {
+    backgroundColor: '#faf5ff',
+    borderColor: '#e9d5ff',
+  },
+  quickSelectButtonText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#374151',
+  },
+  selectionCounter: {
+    marginBottom: 16,
+  },
+  selectionCounterText: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  conflictWarning: {
+    flexDirection: 'row',
+    borderRadius: 8,
+    padding: 16,
+    borderWidth: 1,
+    marginBottom: 16,
+    alignItems: 'flex-start',
+  },
+  conflictIcon: {
+    marginTop: 2,
+    flexShrink: 0,
+  },
+  conflictContent: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  conflictTitle: {
+    fontSize: 14,
+    fontWeight: '500',
+    marginBottom: 4,
+  },
+  conflictSubtitle: {
+    fontSize: 12,
+    marginBottom: 8,
+  },
+  resolveConflictText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#dc2626',
+  },
+  clusterSuggestion: {
+    flexDirection: 'row',
+    borderRadius: 8,
+    padding: 16,
+    borderWidth: 1,
+    marginBottom: 16,
+    alignItems: 'flex-start',
+  },
+  clusterIcon: {
+    marginTop: 2,
+    flexShrink: 0,
+  },
+  clusterContent: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  clusterTitle: {
+    fontSize: 14,
+    fontWeight: '500',
+    marginBottom: 4,
+  },
+  clusterSubtitle: {
+    fontSize: 12,
+  },
+  eventsSection: {
+    marginBottom: 16,
+  },
+  eventsSectionTitle: {
     fontSize: 16,
     fontWeight: '600',
+    marginBottom: 12,
   },
-  shareButton: {
-    backgroundColor: '#10b981',
-    padding: 12,
-    borderRadius: 8,
+  eventRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
+    alignItems: 'flex-start',
+    marginBottom: 12,
   },
-  shareButtonText: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  eventWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingRight: 16,
+  checkboxContainer: {
+    paddingTop: 16,
+    paddingRight: 12,
   },
   checkbox: {
-    padding: 16,
-  },
-  eventCardWrapper: {
-    flex: 1,
-  },
-  listContent: {
-    paddingVertical: 8,
-  },
-  emptyContainer: {
-    paddingVertical: 64,
-    alignItems: 'center',
-  },
-  emptyText: {
-    fontSize: 18,
-    color: '#6b7280',
-  },
-  footer: {
-    backgroundColor: '#ffffff',
-    padding: 16,
-    borderTopWidth: 1,
-    borderTopColor: '#e5e7eb',
-  },
-  optimizeButton: {
-    backgroundColor: '#457B9D',
-    flexDirection: 'row',
+    width: 20,
+    height: 20,
+    borderWidth: 2,
+    borderRadius: 4,
+    borderColor: '#d1d5db',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  checkboxSelected: {
+    backgroundColor: '#2563eb',
+    borderColor: '#2563eb',
+  },
+  eventCardContainer: {
+    flex: 1,
+  },
+  routePreview: {
+    borderRadius: 8,
     padding: 16,
-    borderRadius: 12,
+    marginTop: 16,
+  },
+  routePreviewTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 12,
+  },
+  routePreviewList: {
     gap: 8,
+    marginBottom: 16,
+  },
+  routePreviewItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  routePreviewNumber: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#2563eb',
+    justifyContent: 'center',
+    alignItems: 'center',
+    flexShrink: 0,
+  },
+  routePreviewNumberText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  routePreviewContent: {
+    flex: 1,
+  },
+  routePreviewEventTitle: {
+    fontSize: 14,
+    fontWeight: '500',
+    marginBottom: 2,
+  },
+  routePreviewEventLocation: {
+    fontSize: 12,
+  },
+  routePreviewStats: {
+    fontSize: 14,
+    marginBottom: 16,
+  },
+  routePreviewActions: {
+    gap: 8,
+  },
+  optimizeButton: {
+    backgroundColor: '#2563eb',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 48,
   },
   optimizeButtonDisabled: {
     opacity: 0.6,
   },
   optimizeButtonText: {
     color: '#ffffff',
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '600',
   },
-  conflictWarning: {
+  viewMapButton: {
     flexDirection: 'row',
-    backgroundColor: '#fef3c7',
-    borderWidth: 1,
-    borderColor: '#fde68a',
-    margin: 16,
-    padding: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 16,
     borderRadius: 8,
+    borderWidth: 1,
+    gap: 8,
+    minHeight: 40,
   },
-  conflictWarningContent: {
-    flex: 1,
-    marginLeft: 12,
-  },
-  conflictWarningText: {
+  viewMapButtonText: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#92400e',
-    marginBottom: 4,
-  },
-  resolveConflictText: {
-    fontSize: 14,
-    color: '#d97706',
-    fontWeight: '600',
+    fontWeight: '500',
   },
 });

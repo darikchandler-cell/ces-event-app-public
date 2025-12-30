@@ -1,14 +1,19 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
+import { Ionicons } from '@expo/vector-icons';
 import { AuthStackParamList } from '../../types/navigation';
 import { authService } from '../../services/auth';
+import { useTheme } from '../../contexts/ThemeContext';
+import { useColorScheme } from 'react-native';
 
 type NavigationProp = StackNavigationProp<AuthStackParamList>;
 
 export default function AccessCodeScreen() {
   const navigation = useNavigation<NavigationProp>();
+  const { theme } = useTheme();
+  const systemColorScheme = useColorScheme();
   const [code, setCode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -16,6 +21,11 @@ export default function AccessCodeScreen() {
   const handleContinue = async () => {
     if (!code.trim()) {
       setError('Please enter an access code');
+      return;
+    }
+
+    if (code.length < 6) {
+      setError('Access code must be at least 6 characters');
       return;
     }
 
@@ -36,98 +46,238 @@ export default function AccessCodeScreen() {
     }
   };
 
+  const isDark = theme.colors.background === '#111827' || (theme.mode === 'auto' && systemColorScheme === 'dark');
+  const dynamicStyles = getDynamicStyles(isDark);
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Enter Access Code</Text>
-      <Text style={styles.subtitle}>Enter your event access code to continue</Text>
+    <View style={[styles.container, dynamicStyles.container]}>
+      {/* Header - Matching Figma */}
+      <View style={[styles.header, dynamicStyles.header]}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={styles.backButton}
+        >
+          <Ionicons name="arrow-back" size={20} color={isDark ? '#d1d5db' : '#374151'} />
+        </TouchableOpacity>
+      </View>
 
-      <TextInput
-        style={styles.input}
-        value={code}
-        onChangeText={setCode}
-        placeholder="ACCESS CODE"
-        autoCapitalize="characters"
-        maxLength={20}
-        editable={!isLoading}
-      />
-
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
-      <TouchableOpacity
-        style={[styles.button, (!code.trim() || isLoading) && styles.buttonDisabled]}
-        onPress={handleContinue}
-        disabled={!code.trim() || isLoading}
+      <ScrollView 
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
       >
-        {isLoading ? (
-          <ActivityIndicator color="white" />
-        ) : (
-          <Text style={styles.buttonText}>Continue</Text>
-        )}
-      </TouchableOpacity>
+        <View style={styles.content}>
+          <View style={styles.titleSection}>
+            <Text style={[styles.title, dynamicStyles.title]}>Enter Access Code</Text>
+            <Text style={[styles.subtitle, dynamicStyles.subtitle]}>
+              Please enter your CES event access code to continue
+            </Text>
+          </View>
 
-      <TouchableOpacity
-        style={styles.signInLink}
-        onPress={() => navigation.navigate('EmailSignIn')}
-      >
-        <Text style={styles.signInText}>Already have an account? Sign in</Text>
-      </TouchableOpacity>
+          <View style={styles.form}>
+            <View style={styles.inputContainer}>
+              <Text style={[styles.label, dynamicStyles.label]}>Access Code</Text>
+              <TextInput
+                style={[styles.input, dynamicStyles.input, error && styles.inputError]}
+                value={code}
+                onChangeText={(text) => {
+                  setCode(text.toUpperCase());
+                  setError('');
+                }}
+                placeholder="CES2025"
+                placeholderTextColor={isDark ? '#6b7280' : '#9ca3af'}
+                autoCapitalize="characters"
+                maxLength={8}
+                editable={!isLoading}
+                textAlign="center"
+              />
+              <Text style={[styles.helperText, dynamicStyles.helperText]}>
+                Enter the 6-8 character code provided with your registration
+              </Text>
+            </View>
+
+            {error ? (
+              <View style={styles.errorContainer}>
+                <Text style={styles.errorText}>{error}</Text>
+              </View>
+            ) : null}
+
+            <TouchableOpacity
+              style={[
+                styles.button,
+                dynamicStyles.button,
+                (!code.trim() || code.length < 6 || isLoading) && styles.buttonDisabled
+              ]}
+              onPress={handleContinue}
+              disabled={!code.trim() || code.length < 6 || isLoading}
+              activeOpacity={0.8}
+            >
+              {isLoading ? (
+                <>
+                  <ActivityIndicator color="white" size="small" />
+                  <Text style={styles.buttonText}>Validating...</Text>
+                </>
+              ) : (
+                <Text style={styles.buttonText}>Continue</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.footer}>
+            <Text style={[styles.footerText, dynamicStyles.footerText]}>
+              Don't have an access code?{' '}
+            </Text>
+            <TouchableOpacity>
+              <Text style={styles.footerLink}>Contact Support</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </ScrollView>
     </View>
   );
+}
+
+function getDynamicStyles(isDark: boolean) {
+  return {
+    container: {
+      backgroundColor: isDark ? '#0a0a0f' : '#f9fafb',
+    },
+    header: {
+      backgroundColor: isDark ? '#1a1a24' : '#ffffff',
+      borderBottomColor: isDark ? '#1f2937' : '#e5e7eb',
+    },
+    title: {
+      color: isDark ? '#ffffff' : '#111827',
+    },
+    subtitle: {
+      color: isDark ? '#9ca3af' : '#4b5563',
+    },
+    label: {
+      color: isDark ? '#d1d5db' : '#374151',
+    },
+    input: {
+      backgroundColor: isDark ? '#1a1a24' : '#ffffff',
+      borderColor: isDark ? '#374151' : '#d1d5db',
+      color: isDark ? '#ffffff' : '#111827',
+    },
+    helperText: {
+      color: isDark ? '#6b7280' : '#6b7280',
+    },
+    button: {
+      backgroundColor: isDark ? '#3b82f6' : '#2563eb',
+    },
+    footerText: {
+      color: isDark ? '#9ca3af' : '#4b5563',
+    },
+  };
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#ffffff',
+  },
+  header: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  backButton: {
+    padding: 8,
+    marginLeft: -8,
+    borderRadius: 999,
+  },
+  scrollContent: {
+    flexGrow: 1,
+  },
+  content: {
+    flex: 1,
     padding: 24,
+    justifyContent: 'center',
+    maxWidth: 448,
+    alignSelf: 'center',
+    width: '100%',
+  },
+  titleSection: {
+    marginBottom: 32,
   },
   title: {
-    fontSize: 28,
+    fontSize: 30,
     fontWeight: 'bold',
     marginBottom: 8,
-    color: '#111827',
   },
   subtitle: {
     fontSize: 16,
-    color: '#6b7280',
-    marginBottom: 32,
+  },
+  form: {
+    gap: 24,
+  },
+  inputContainer: {
+    gap: 8,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '500',
+    marginBottom: 8,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 12,
-    padding: 16,
-    fontSize: 18,
-    textTransform: 'uppercase',
-    marginBottom: 8,
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 20,
+    letterSpacing: 2,
+    fontWeight: '600',
+  },
+  inputError: {
+    borderColor: '#ef4444',
+  },
+  helperText: {
+    fontSize: 12,
+    marginTop: 8,
+  },
+  errorContainer: {
+    marginTop: -16,
   },
   errorText: {
     color: '#ef4444',
     fontSize: 14,
-    marginBottom: 16,
   },
   button: {
-    backgroundColor: '#3b82f6', // Updated to match Figma blue-600
-    padding: 16,
-    borderRadius: 8, // rounded-lg in Figma
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
     alignItems: 'center',
-    marginTop: 8,
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 8,
+    minHeight: 48,
   },
   buttonDisabled: {
-    backgroundColor: '#9ca3af',
+    backgroundColor: '#d1d5db',
+    opacity: 0.6,
   },
   buttonText: {
     color: 'white',
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '600',
   },
-  signInLink: {
-    marginTop: 24,
+  footer: {
+    marginTop: 32,
     alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
   },
-  signInText: {
-    color: '#3b82f6', // Updated to match Figma blue-600
-    fontSize: 16,
+  footerText: {
+    fontSize: 14,
+  },
+  footerLink: {
+    fontSize: 14,
+    color: '#2563eb',
+    fontWeight: '500',
   },
 });
 
