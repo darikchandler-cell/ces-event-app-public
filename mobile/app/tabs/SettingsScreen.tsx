@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -17,6 +17,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Event } from '../../types';
+import { config } from '../../constants/config';
 
 export default function SettingsScreen() {
   const navigation = useNavigation();
@@ -30,13 +31,36 @@ export default function SettingsScreen() {
   const [skippedEvents, setSkippedEvents] = useState<Event[]>([]);
   const [notificationTime, setNotificationTime] = useState(30);
   const [proximityRadius, setProximityRadius] = useState(5);
+  const [versionInfo, setVersionInfo] = useState<{
+    version: string;
+    git?: { shortSha?: string; branch?: string };
+    environment?: string;
+  } | null>(null);
 
   const isDark = theme.colors.background === '#111827' || (theme.mode === 'auto' && systemColorScheme === 'dark');
   const dynamicStyles = getDynamicStyles(isDark);
 
   React.useEffect(() => {
     loadSettings();
+    loadVersionInfo();
   }, []);
+
+  const loadVersionInfo = async () => {
+    try {
+      const response = await fetch(`${config.apiUrl}/version`);
+      if (response.ok) {
+        const data = await response.json();
+        setVersionInfo(data);
+      } else {
+        // Fallback to package.json version
+        setVersionInfo({ version: '1.0.0' });
+      }
+    } catch (error) {
+      console.error('Error loading version info:', error);
+      // Fallback to package.json version
+      setVersionInfo({ version: '1.0.0' });
+    }
+  };
 
   const loadSettings = async () => {
     try {
@@ -325,11 +349,26 @@ export default function SettingsScreen() {
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, dynamicStyles.sectionTitle]}>About</Text>
           <View style={[styles.sectionCard, dynamicStyles.sectionCard]}>
-            <TouchableOpacity style={styles.aboutItem}>
+            <View style={styles.aboutItem}>
               <Ionicons name="information-circle-outline" size={20} color={isDark ? '#9ca3af' : '#4b5563'} />
-              <Text style={[styles.aboutLabel, dynamicStyles.aboutLabel]}>App Version</Text>
-              <Text style={[styles.aboutValue, dynamicStyles.aboutValue]}>1.0.0</Text>
-            </TouchableOpacity>
+              <View style={styles.versionContainer}>
+                <Text style={[styles.aboutLabel, dynamicStyles.aboutLabel]}>App Version</Text>
+                <Text style={[styles.aboutValue, dynamicStyles.aboutValue]}>
+                  {versionInfo?.version || '1.0.0'}
+                  {versionInfo?.git?.shortSha && ` (${versionInfo.git.shortSha})`}
+                </Text>
+                {versionInfo?.git?.branch && (
+                  <Text style={[styles.versionSubtext, dynamicStyles.versionSubtext]}>
+                    Branch: {versionInfo.git.branch}
+                  </Text>
+                )}
+                {versionInfo?.environment && versionInfo.environment !== 'production' && (
+                  <Text style={[styles.versionSubtext, dynamicStyles.versionSubtext]}>
+                    Env: {versionInfo.environment}
+                  </Text>
+                )}
+              </View>
+            </View>
             <View style={[styles.divider, dynamicStyles.divider]} />
             <TouchableOpacity style={styles.aboutItem}>
               <Text style={[styles.aboutLabel, dynamicStyles.aboutLabel]}>Privacy Policy</Text>
@@ -432,6 +471,11 @@ function getDynamicStyles(isDark: boolean) {
     },
     aboutValue: {
       color: isDark ? '#9ca3af' : '#6b7280',
+    },
+    versionSubtext: {
+      color: isDark ? '#6b7280' : '#9ca3af',
+      fontSize: 11,
+      marginTop: 2,
     },
   };
 }
@@ -704,13 +748,23 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 12,
   },
-  aboutLabel: {
+  versionContainer: {
     flex: 1,
+    alignItems: 'flex-end',
+  },
+  aboutLabel: {
     fontSize: 16,
     fontWeight: '500',
+    marginBottom: 4,
   },
   aboutValue: {
     fontSize: 14,
+    textAlign: 'right',
+  },
+  versionSubtext: {
+    fontSize: 11,
+    marginTop: 2,
+    textAlign: 'right',
   },
   signOutButton: {
     flexDirection: 'row',

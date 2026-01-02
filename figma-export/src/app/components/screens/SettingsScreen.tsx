@@ -2,7 +2,7 @@ import { User, Bell, MapPin, Database, Info, LogOut, RefreshCw, Trash2, Moon, Su
 import { MobileLayout } from '../MobileLayout';
 import { Event } from '../../data/mockData';
 import { format } from 'date-fns';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTheme } from 'next-themes';
 
 interface SettingsScreenProps {
@@ -27,7 +27,35 @@ export function SettingsScreen({
   const [showSkippedEvents, setShowSkippedEvents] = useState(false);
   const [notificationTime, setNotificationTime] = useState(30);
   const [proximityRadius, setProximityRadius] = useState(5);
+  const [versionInfo, setVersionInfo] = useState<{
+    version: string;
+    git?: { shortSha?: string; branch?: string };
+    environment?: string;
+  } | null>(null);
   const { theme, setTheme } = useTheme();
+
+  useEffect(() => {
+    const loadVersionInfo = async () => {
+      try {
+        // Use the API URL from environment or default to localhost
+        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+        const response = await fetch(`${apiUrl}/version`);
+        if (response.ok) {
+          const data = await response.json();
+          setVersionInfo(data);
+        } else {
+          // Fallback to package.json version
+          setVersionInfo({ version: '1.0.0' });
+        }
+      } catch (error) {
+        console.error('Error loading version info:', error);
+        // Fallback to package.json version
+        setVersionInfo({ version: '1.0.0' });
+      }
+    };
+
+    loadVersionInfo();
+  }, []);
 
   return (
     <MobileLayout
@@ -255,11 +283,28 @@ export function SettingsScreen({
             About
           </h2>
           <div className="bg-white dark:bg-[#1a1a24] rounded-lg border border-gray-200 dark:border-gray-800 divide-y divide-gray-200 dark:divide-gray-800">
-            <button className="w-full p-4 flex items-center gap-3 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
-              <Info className="w-5 h-5 text-gray-600 dark:text-gray-400" />
-              <span className="text-gray-900 dark:text-white">App Version</span>
-              <span className="ml-auto text-sm text-gray-500 dark:text-gray-400">1.0.0</span>
-            </button>
+            <div className="w-full p-4 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <Info className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+                <span className="text-gray-900 dark:text-white">App Version</span>
+              </div>
+              <div className="text-right">
+                <div className="text-sm text-gray-500 dark:text-gray-400">
+                  {versionInfo?.version || '1.0.0'}
+                  {versionInfo?.git?.shortSha && ` (${versionInfo.git.shortSha})`}
+                </div>
+                {versionInfo?.git?.branch && (
+                  <div className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+                    Branch: {versionInfo.git.branch}
+                  </div>
+                )}
+                {versionInfo?.environment && versionInfo.environment !== 'production' && (
+                  <div className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+                    Env: {versionInfo.environment}
+                  </div>
+                )}
+              </div>
+            </div>
             <button className="w-full p-4 flex items-center gap-3 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
               <span className="text-gray-900 dark:text-white">Privacy Policy</span>
             </button>
