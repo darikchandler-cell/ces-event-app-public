@@ -1,4 +1,5 @@
 {
+  "buildCommand": "cd api && npx tsc --noEmit",
   "installCommand": "cd api && npm install"
 }
 
