@@ -225,3 +225,5 @@ All endpoints require JWT authentication (except sync which may need admin acces
 
 All Google integrations are configured and ready to use. The mobile app can connect and use all features immediately.
 
+
+

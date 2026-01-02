@@ -52,12 +52,22 @@
           "color": "#ffffff",
           "sounds": []
         }
+      ],
+      [
+        "expo-font",
+        {}
       ]
     ],
     "extra": {
       "eas": {
-        "projectId": "your-project-id"
+        "projectId": "5122aab6-ec6e-46de-9499-ccb39bcb0c91"
       }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/5122aab6-ec6e-46de-9499-ccb39bcb0c91"
     }
   }
 }

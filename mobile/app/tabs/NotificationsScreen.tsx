@@ -3,16 +3,12 @@ import {
   View,
   Text,
   StyleSheet,
-  FlatList,
   TouchableOpacity,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatDistanceToNow, format, isFuture } from 'date-fns';
-import EventCard from '../../components/EventCard';
-import { useAuth } from '../../hooks/useAuth';
 import { useEvents } from '../../hooks/useEvents';
-import { Event } from '../../types';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useColorScheme } from 'react-native';
 
@@ -30,9 +26,8 @@ export default function NotificationsScreen() {
   const navigation = useNavigation();
   const { theme } = useTheme();
   const systemColorScheme = useColorScheme();
-  const { user } = useAuth();
   const { events } = useEvents({ autoSync: true });
-  const [activeTab, setActiveTab] = useState<'upcoming' | 'history'>('upcoming');
+  const [activeTab] = useState<'upcoming' | 'history'>('upcoming');
   const [notificationTiming, setNotificationTiming] = useState(30);
 
   const isDark = theme.colors.background === '#111827' || (theme.mode === 'auto' && systemColorScheme === 'dark');

@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { format, differenceInMinutes } from 'date-fns';
+import { format } from 'date-fns';
 
 // Conditionally import react-native-maps only on native platforms
 let MapView: any;
@@ -24,7 +24,6 @@ if (Platform.OS !== 'web') {
   Polyline = Maps.Polyline;
   PROVIDER_GOOGLE = Maps.PROVIDER_GOOGLE;
 }
-import EventCard from '../../components/EventCard';
 import { Event } from '../../types';
 import { zoneColors, zoneNames } from '../../constants/colors';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -44,7 +43,7 @@ export default function ConflictResolutionScreen() {
   const { theme } = useTheme();
   const systemColorScheme = useColorScheme();
   const conflicts = (route.params as any)?.conflicts as Conflict[];
-  const onResolve = (route.params as any)?.onResolve as (eventId: string) => void;
+  const onResolve = (route.params as any)?.onResolve as ((eventId: string) => void) | undefined;
 
   const isDark = theme.colors.background === '#111827' || (theme.mode === 'auto' && systemColorScheme === 'dark');
   const dynamicStyles = getDynamicStyles(isDark);

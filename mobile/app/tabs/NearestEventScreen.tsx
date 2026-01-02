@@ -3,12 +3,11 @@ import {
   View,
   Text,
   StyleSheet,
-  FlatList,
   TouchableOpacity,
-  ActivityIndicator,
   Linking,
   Alert,
   Platform,
+  FlatList,
 } from 'react-native';
 import Slider from '@react-native-community/slider';
 import { useNavigation } from '@react-navigation/native';
@@ -18,7 +17,7 @@ import { apiService } from '../../services/api';
 import EventCard from '../../components/EventCard';
 import { Event } from '../../types';
 import { zoneColors, zoneNames } from '../../constants/colors';
-import { formatDistanceToNow, format } from 'date-fns';
+import { formatDistanceToNow } from 'date-fns';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useColorScheme } from 'react-native';
 

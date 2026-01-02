@@ -9,7 +9,6 @@ import {
   ActivityIndicator,
   Alert,
   Platform,
-  Image,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -30,7 +29,6 @@ if (Platform.OS !== 'web') {
 import { apiService } from '../../services/api';
 import { zoneColors, zoneNames } from '../../constants/colors';
 import { Event } from '../../types';
-import { useAuth } from '../../hooks/useAuth';
 import { MainTabParamList } from '../../types/navigation';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useColorScheme } from 'react-native';
@@ -42,10 +40,8 @@ export default function EventDetailScreen() {
   const route = useRoute();
   const { theme } = useTheme();
   const systemColorScheme = useColorScheme();
-  const { user } = useAuth();
   const event = (route.params as any)?.event as Event;
   
-  const [isSkipped, setIsSkipped] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isInRoute, setIsInRoute] = useState(false);
 
@@ -53,13 +49,8 @@ export default function EventDetailScreen() {
   const dynamicStyles = getDynamicStyles(isDark);
 
   useEffect(() => {
-    checkSkippedStatus();
     checkRouteStatus();
   }, [event]);
-
-  const checkSkippedStatus = async () => {
-    setIsSkipped(false);
-  };
 
   const checkRouteStatus = async () => {
     // Check if event is in route
@@ -86,7 +77,6 @@ export default function EventDetailScreen() {
     setIsLoading(true);
     try {
       await apiService.skipEvent(event.id);
-      setIsSkipped(true);
       navigation.goBack();
     } catch (error) {
       console.error('Error skipping event:', error);

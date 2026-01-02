@@ -88,3 +88,5 @@ If you want to match the Figma design even more closely:
 
 The current implementation is very close to the Figma design and works well in React Native!
 
+
+
