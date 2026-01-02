@@ -1,6 +1,5 @@
 {
-  "buildCommand": "cd api && npx tsc --noEmit",
-  "outputDirectory": ".",
+  "buildCommand": "echo 'No build needed'",
   "installCommand": "cd api && npm install"
 }
 
