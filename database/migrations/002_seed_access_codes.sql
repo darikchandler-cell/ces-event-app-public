@@ -4,8 +4,9 @@
 
 -- Insert sample access codes (replace with your actual codes)
 INSERT INTO access_codes (code, created_at) VALUES
-  ('CES2025', NOW()),
-  ('DEMO123', NOW())
+  ('CESERIC2026', NOW()),
+  ('CESDARIK2026', NOW()),
+  ('CESJAMIE2026', NOW())
 ON CONFLICT (code) DO NOTHING;
 
 

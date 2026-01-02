@@ -1,7 +1,8 @@
 {
   "activeCodes": [
-    "CES2025",
-    "DEMO123"
+    "CESERIC2026",
+    "CESDARIK2026",
+    "CESJAMIE2026"
   ],
   "revokedCodes": [],
   "notes": "Access codes for CES Event Navigator. Add new codes here or use environment variable ACCESS_CODES"
