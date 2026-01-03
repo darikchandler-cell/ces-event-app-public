@@ -196,18 +196,18 @@ export function QuickSelectFilterPopup({
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-[#1a1a24] rounded-2xl shadow-2xl max-w-sm w-full mx-4 max-h-[85vh] overflow-y-auto border border-gray-200 dark:border-gray-800"
+        className="bg-white dark:bg-[#1e2a3a] rounded-2xl shadow-2xl max-w-sm w-full mx-4 max-h-[85vh] overflow-y-auto border border-gray-200 dark:border-[#2d4a6f]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="sticky top-0 bg-white dark:bg-[#1a1a24] border-b border-gray-200 dark:border-gray-800 px-6 py-4 flex items-center justify-between rounded-t-2xl z-10">
+        <div className="sticky top-0 bg-white dark:bg-[#1e2a3a] border-b border-gray-200 dark:border-[#2d4a6f] px-6 py-4 flex items-center justify-between rounded-t-2xl z-10">
           <div className="flex items-center gap-2">
             <Filter className="w-5 h-5 text-blue-600 dark:text-blue-400" />
             <h2 className="text-xl font-bold text-gray-900 dark:text-white">Quick Select Filters</h2>
           </div>
           <button
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
+            className="p-2 hover:bg-gray-100 dark:hover:bg-[#2d4a6f] rounded-full transition-colors"
           >
             <X className="w-5 h-5 text-gray-600 dark:text-gray-400" />
           </button>
@@ -235,7 +235,7 @@ export function QuickSelectFilterPopup({
                       flex items-center gap-2
                       ${filters.timeRange === option.value
                         ? 'bg-blue-600 text-white dark:bg-blue-500'
-                        : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                        : 'bg-gray-100 dark:bg-[#1e2a3a] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
                       }
                     `}
                   >
@@ -279,7 +279,7 @@ export function QuickSelectFilterPopup({
                     : 'bg-cyan-50 dark:bg-cyan-900/20 border border-cyan-200 dark:border-cyan-800 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-100 dark:hover:bg-cyan-900/30',
                   gray: isSelected
                     ? 'bg-gray-600 text-white dark:bg-gray-500'
-                    : 'bg-gray-50 dark:bg-gray-900/20 border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-900/30',
+                    : 'bg-gray-50 dark:bg-[#1e2a3a]/20 border border-gray-200 dark:border-[#2d4a6f] text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#1e2a3a]/30',
                 };
                 return (
                   <button
@@ -311,7 +311,7 @@ export function QuickSelectFilterPopup({
                     w-full px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left
                     ${filters.duration === option.value
                       ? 'bg-blue-600 text-white dark:bg-blue-500'
-                      : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                      : 'bg-gray-100 dark:bg-[#1e2a3a] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
                     }
                   `}
                 >
@@ -336,7 +336,7 @@ export function QuickSelectFilterPopup({
                   w-full px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left
                   ${filters.upcoming
                     ? 'bg-blue-600 text-white dark:bg-blue-500'
-                    : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                    : 'bg-gray-100 dark:bg-[#1e2a3a] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
                   }
                 `}
               >
@@ -348,7 +348,7 @@ export function QuickSelectFilterPopup({
                   w-full px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left
                   ${filters.past
                     ? 'bg-blue-600 text-white dark:bg-blue-500'
-                    : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                    : 'bg-gray-100 dark:bg-[#1e2a3a] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
                   }
                 `}
               >
@@ -359,10 +359,10 @@ export function QuickSelectFilterPopup({
         </div>
 
         {/* Footer */}
-        <div className="sticky bottom-0 px-6 py-4 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-[#1a1a24] rounded-b-2xl flex gap-3">
+        <div className="sticky bottom-0 px-6 py-4 border-t border-gray-200 dark:border-[#2d4a6f] bg-white dark:bg-[#1e2a3a] rounded-b-2xl flex gap-3">
           <button
             onClick={clearFilters}
-            className="flex-1 px-4 py-2.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg font-medium hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            className="flex-1 px-4 py-2.5 border border-gray-300 dark:border-[#1e3a5f] text-gray-700 dark:text-gray-300 rounded-lg font-medium hover:bg-gray-100 dark:hover:bg-[#2d4a6f] transition-colors"
           >
             Clear
           </button>

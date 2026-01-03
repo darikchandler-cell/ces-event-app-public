@@ -1,0 +1,219 @@
+import { useState, useEffect } from 'react';
+import { X, Filter } from 'lucide-react';
+import { StripZone, zoneNames, zoneColors } from '../data/mockData';
+
+interface FilterPopupProps {
+  isOpen: boolean;
+  onClose: () => void;
+  selectedZones: StripZone[];
+  selectedTimeFilter: 'all' | 'today' | 'tomorrow' | 'week';
+  selectedHourFilter: 'all' | 'morning' | 'afternoon' | 'evening' | 'night';
+  onApplyFilters: (zones: StripZone[], timeFilter: 'all' | 'today' | 'tomorrow' | 'week', hourFilter: 'all' | 'morning' | 'afternoon' | 'evening' | 'night') => void;
+  onClearFilters: () => void;
+}
+
+export function FilterPopup({
+  isOpen,
+  onClose,
+  selectedZones,
+  selectedTimeFilter,
+  selectedHourFilter,
+  onApplyFilters,
+  onClearFilters
+}: FilterPopupProps) {
+  const [localZones, setLocalZones] = useState<StripZone[]>(selectedZones);
+  const [localTimeFilter, setLocalTimeFilter] = useState<'all' | 'today' | 'tomorrow' | 'week'>(selectedTimeFilter);
+  const [localHourFilter, setLocalHourFilter] = useState<'all' | 'morning' | 'afternoon' | 'evening' | 'night'>(selectedHourFilter);
+
+  // Update local state when props change
+  useEffect(() => {
+    setLocalZones(selectedZones);
+    setLocalTimeFilter(selectedTimeFilter);
+    setLocalHourFilter(selectedHourFilter);
+  }, [selectedZones, selectedTimeFilter, selectedHourFilter, isOpen]);
+
+  if (!isOpen) return null;
+
+  const toggleZone = (zone: StripZone) => {
+    setLocalZones(prev =>
+      prev.includes(zone)
+        ? prev.filter(z => z !== zone)
+        : [...prev, zone]
+    );
+  };
+
+  const handleClear = () => {
+    setLocalZones([]);
+    setLocalTimeFilter('all');
+    setLocalHourFilter('all');
+    onClearFilters();
+  };
+
+  const handleApply = () => {
+    onApplyFilters(localZones, localTimeFilter, localHourFilter);
+    onClose();
+  };
+
+  const hasActiveFilters = localZones.length > 0 || localTimeFilter !== 'all' || localHourFilter !== 'all';
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/70 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white dark:bg-[#1e2a3a] rounded-2xl shadow-2xl max-w-sm w-full mx-4 max-h-[80vh] overflow-y-auto border border-gray-200 dark:border-[#2d4a6f]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="sticky top-0 bg-white dark:bg-[#1e2a3a] border-b border-gray-200 dark:border-[#2d4a6f] px-6 py-4 flex items-center justify-between rounded-t-2xl">
+          <div className="flex items-center gap-2">
+            <Filter className="w-5 h-5 text-gray-500 dark:text-gray-400" />
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white">Filters</h2>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-2 hover:bg-gray-100 dark:hover:bg-[#2d4a6f] rounded-full transition-colors"
+          >
+            <X className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="px-6 py-5 space-y-6">
+          {/* Date Filters */}
+          <div>
+            <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Date</p>
+            <div className="flex flex-wrap gap-2">
+              <FilterChip
+                label="All"
+                active={localTimeFilter === 'all'}
+                onClick={() => setLocalTimeFilter('all')}
+              />
+              <FilterChip
+                label="Today"
+                active={localTimeFilter === 'today'}
+                onClick={() => setLocalTimeFilter('today')}
+              />
+              <FilterChip
+                label="Tomorrow"
+                active={localTimeFilter === 'tomorrow'}
+                onClick={() => setLocalTimeFilter('tomorrow')}
+              />
+              <FilterChip
+                label="This Week"
+                active={localTimeFilter === 'week'}
+                onClick={() => setLocalTimeFilter('week')}
+              />
+            </div>
+          </div>
+
+          {/* Hour Filters */}
+          <div>
+            <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Time of Day</p>
+            <div className="flex flex-wrap gap-2">
+              <FilterChip
+                label="All"
+                active={localHourFilter === 'all'}
+                onClick={() => setLocalHourFilter('all')}
+              />
+              <FilterChip
+                label="Morning (6am-12pm)"
+                active={localHourFilter === 'morning'}
+                onClick={() => setLocalHourFilter('morning')}
+              />
+              <FilterChip
+                label="Afternoon (12pm-5pm)"
+                active={localHourFilter === 'afternoon'}
+                onClick={() => setLocalHourFilter('afternoon')}
+              />
+              <FilterChip
+                label="Evening (5pm-9pm)"
+                active={localHourFilter === 'evening'}
+                onClick={() => setLocalHourFilter('evening')}
+              />
+              <FilterChip
+                label="Night (9pm-6am)"
+                active={localHourFilter === 'night'}
+                onClick={() => setLocalHourFilter('night')}
+              />
+            </div>
+          </div>
+
+          {/* Zone Filters */}
+          <div>
+            <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Zone</p>
+            <div className="flex flex-wrap gap-2">
+              {(Object.keys(zoneNames) as StripZone[]).map((zone) => (
+                <FilterChip
+                  key={zone}
+                  label={zoneNames[zone]}
+                  active={localZones.includes(zone)}
+                  onClick={() => toggleZone(zone)}
+                  color={zoneColors[zone]}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="sticky bottom-0 bg-white dark:bg-[#1e2a3a] border-t border-gray-200 dark:border-[#2d4a6f] px-6 py-4 flex items-center justify-between gap-3 rounded-b-2xl">
+          {hasActiveFilters && (
+            <button
+              onClick={handleClear}
+              className="text-sm text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"
+            >
+              <X className="w-3 h-3" />
+              Clear all
+            </button>
+          )}
+          <div className="flex gap-3 ml-auto">
+            <button
+              onClick={onClose}
+              className="px-4 py-2 border border-gray-300 dark:border-[#1e3a5f] rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#2d4a6f] transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleApply}
+              className="px-4 py-2 bg-blue-600 dark:bg-blue-500 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors"
+            >
+              Apply
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface FilterChipProps {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+  color?: string;
+}
+
+function FilterChip({ label, active, onClick, color }: FilterChipProps) {
+  return (
+    <button
+      onClick={onClick}
+      className={`
+        px-3 py-1.5 rounded-full text-sm font-medium transition-all
+        ${active
+          ? 'bg-blue-600 text-white'
+          : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+        }
+      `}
+      style={
+        active && color
+          ? { backgroundColor: color }
+          : {}
+      }
+    >
+      {label}
+    </button>
+  );
+}
+

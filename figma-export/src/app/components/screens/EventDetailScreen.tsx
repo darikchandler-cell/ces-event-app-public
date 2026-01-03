@@ -191,8 +191,8 @@ export function EventDetailScreen({
 
           {/* Distance Info - Above Directions Button */}
           {isLoadingDistance && (
-            <div className="bg-gray-100 dark:bg-gray-800 rounded-lg p-4 flex items-center gap-2">
-              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-600 dark:border-gray-400"></div>
+            <div className="bg-gray-100 dark:bg-[#1e2a3a] rounded-lg p-4 flex items-center gap-2">
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-600 dark:border-[#1e3a5f]"></div>
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 Calculating distance...
               </span>
@@ -200,7 +200,7 @@ export function EventDetailScreen({
           )}
 
           {distance && !isLoadingDistance && (
-            <div className="bg-gray-100 dark:bg-gray-800 rounded-lg p-4 space-y-2">
+            <div className="bg-gray-100 dark:bg-[#1e2a3a] rounded-lg p-4 space-y-2">
               <div className="flex items-center gap-2">
                 <Car className="w-4 h-4 text-gray-600 dark:text-gray-400" />
                 <span className="text-sm text-gray-700 dark:text-gray-300">
@@ -252,7 +252,7 @@ export function EventDetailScreen({
         </div>
 
         {/* Fixed Bottom Actions */}
-        <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white dark:bg-[#1a1a24] border-t border-gray-200 dark:border-gray-800 p-4 shadow-lg">
+        <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white dark:bg-[#1e2a3a] border-t border-gray-200 dark:border-[#2d4a6f] p-4 shadow-lg">
           <div className="flex gap-3">
             {!isInRoute ? (
               <button

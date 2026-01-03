@@ -106,9 +106,9 @@ export function EmailRegistrationScreen({ onSubmit, onBack, accessCode }: EmailR
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-[#0a0a0f] flex flex-col max-w-md mx-auto">
+    <div className="min-h-screen bg-gray-50 dark:bg-[#0d1b2a] flex flex-col max-w-md mx-auto">
       {/* Header */}
-      <div className="bg-white dark:bg-[#1a1a24] border-b border-gray-200 dark:border-gray-800 px-4 py-3 shadow-sm">
+      <div className="bg-white dark:bg-[#1e2a3a] border-b border-gray-200 dark:border-[#2d4a6f] px-4 py-3 shadow-sm">
         <button
           onClick={onBack}
           className="p-2 -ml-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
@@ -144,7 +144,7 @@ export function EmailRegistrationScreen({ onSubmit, onBack, accessCode }: EmailR
                   setError('');
                 }}
                 placeholder="your.email@example.com"
-                className="w-full pl-11 pr-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-[#1a1a24] text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent transition-all"
+                className="w-full pl-11 pr-4 py-3 border border-gray-300 dark:border-[#1e3a5f] rounded-lg bg-white dark:bg-[#1e2a3a] text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent transition-all"
                 required
               />
             </div>

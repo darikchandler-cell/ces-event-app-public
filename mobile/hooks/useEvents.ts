@@ -106,27 +106,86 @@ export function useEvents(options: UseEventsOptions = {}) {
 
     try {
       // Try to load from cache first if not refreshing
+      // BUT: Always fetch fresh data to ensure we get all events
+      // Cache might be stale or incomplete
       if (!isRefresh) {
         const hasCache = await loadCachedEvents();
         if (hasCache) {
+          console.log(`[useEvents] Loaded ${events.length} events from cache, fetching fresh data...`);
           setIsLoading(false);
           // Still fetch in background to update cache, but don't block UI
           // Continue to API fetch below
         }
       }
 
-      // Fetch from API
-      const response = await apiService.getEvents(filters);
+      // Fetch from API with pagination support to ensure we get ALL events
+      let allEvents: any[] = [];
+      let currentPage = 1;
+      let totalPages = 1;
+      let totalEvents = 0;
+      const maxPages = 20; // Safety limit
       
-      // Validate response
-      if (!response || !response.events || !Array.isArray(response.events)) {
-        throw new Error('Invalid response from server');
+      do {
+        const response = await apiService.getEvents({
+          ...filters,
+          limit: 500, // Request max per page
+          page: currentPage,
+        });
+        
+        // Validate response
+        if (!response || !response.events || !Array.isArray(response.events)) {
+          throw new Error('Invalid response from server');
+        }
+        
+        allEvents = allEvents.concat(response.events);
+        totalPages = response.totalPages || 1;
+        totalEvents = response.total || 0;
+        const hasMore = (response as any).hasMore !== false; // Default to true if not specified
+        
+        console.log(`[useEvents] Page ${currentPage}/${totalPages}: API returned ${response.events.length} events, total: ${totalEvents || 'N/A'}, accumulated: ${allEvents.length}, hasMore: ${hasMore}`);
+        console.log(`[useEvents] Pagination check: currentPage=${currentPage}, totalPages=${totalPages}, totalEvents=${totalEvents}, accumulated=${allEvents.length}, limit=${response.limit || 'N/A'}`);
+        
+        // If we've fetched all pages or reached safety limit, stop
+        if (currentPage >= totalPages || currentPage >= maxPages) {
+          console.log(`[useEvents] Stopping pagination: currentPage (${currentPage}) >= totalPages (${totalPages}) or maxPages (${maxPages})`);
+          break;
+        }
+        
+        // If all events fit in one request, we're done
+        if (totalEvents > 0 && totalEvents <= allEvents.length) {
+          console.log(`[useEvents] All events fetched: totalEvents (${totalEvents}) <= accumulated (${allEvents.length})`);
+          break;
+        }
+        
+        // If API explicitly says no more events, stop
+        if (hasMore === false) {
+          console.log(`[useEvents] API indicated no more events (hasMore: false)`);
+          break;
+        }
+        
+        // If we got fewer events than the limit, we've reached the end (even if totalPages says otherwise)
+        const limit = response.limit || 500;
+        if (response.events.length < limit) {
+          console.log(`[useEvents] Reached end of data: received ${response.events.length} events, limit is ${limit}`);
+          break;
+        }
+        
+        currentPage++;
+      } while (currentPage <= totalPages && currentPage < maxPages);
+      
+      console.log(`[useEvents] Fetched ${allEvents.length} total events across ${currentPage} page(s), totalPages: ${totalPages}, expectedTotal: ${totalEvents}`);
+      
+      // Warn if we didn't get all events
+      if (totalEvents > 0 && totalEvents > allEvents.length) {
+        console.warn(`[useEvents] WARNING: Only received ${allEvents.length} of ${totalEvents} total events. Some events may be missing.`);
+        console.warn(`[useEvents] WARNING: This suggests pagination may have stopped early. Check totalPages calculation.`);
       }
       
-      console.log(`[useEvents] API returned ${response.events.length} events, total: ${response.total || 'N/A'}, count: ${response.count || 'N/A'}`);
+      // Log final state for debugging
+      console.log(`[useEvents] FINAL STATE: accumulated=${allEvents.length}, expectedTotal=${totalEvents}, pagesFetched=${currentPage}, totalPages=${totalPages}`);
       
       // Transform API response to Event type with validation
-      const transformedEvents: Event[] = response.events
+      const transformedEvents: Event[] = allEvents
         .filter((e: any) => e && e.id && e.title) // Filter out invalid events
         .map((e: any) => {
           // Validate and parse dates

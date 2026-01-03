@@ -267,6 +267,7 @@ function App() {
           isOffline={isOffline}
           lastSync={lastSync}
           starredEvents={starredEvents}
+          skippedEvents={skippedEvents.map(id => mockEvents.find(e => e.id === id)!).filter(Boolean)}
           onStarEvent={handleStarEvent}
           onUnstarEvent={handleUnstarEvent}
         />

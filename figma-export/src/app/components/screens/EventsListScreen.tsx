@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { RefreshCw, WifiOff, Star } from 'lucide-react';
+import { RefreshCw, WifiOff, Star, Eye, EyeOff, Filter } from 'lucide-react';
 import { MobileLayout } from '../MobileLayout';
 import { EventCard } from '../EventCard';
-import { Event } from '../../data/mockData';
-import { format } from 'date-fns';
+import { Event, StripZone } from '../../data/mockData';
+import { format, isToday, isTomorrow } from 'date-fns';
 import { ThemeToggle } from '../ThemeToggle';
 import { AddEventButton } from '../AddEventButton';
 import { AddEventModal } from '../AddEventModal';
+import { FilterPopup } from '../FilterPopup';
 
 interface EventsListScreenProps {
   events: Event[];
@@ -22,6 +23,7 @@ interface EventsListScreenProps {
   starredEvents?: string[];
   onStarEvent?: (eventId: string) => void;
   onUnstarEvent?: (eventId: string) => void;
+  skippedEvents?: Event[];
 }
 
 export function EventsListScreen({
@@ -37,12 +39,18 @@ export function EventsListScreen({
   onCameraClick,
   starredEvents = [],
   onStarEvent,
-  onUnstarEvent
+  onUnstarEvent,
+  skippedEvents = []
 }: EventsListScreenProps) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showStarredOnly, setShowStarredOnly] = useState(false);
+  const [showSkippedEvents, setShowSkippedEvents] = useState(false);
   const [showAddEventModal, setShowAddEventModal] = useState(false);
+  const [selectedZones, setSelectedZones] = useState<StripZone[]>([]);
+  const [selectedTimeFilter, setSelectedTimeFilter] = useState<'all' | 'today' | 'tomorrow' | 'week'>('all');
+  const [selectedHourFilter, setSelectedHourFilter] = useState<'all' | 'morning' | 'afternoon' | 'evening' | 'night'>('all');
+  const [showFilterPopup, setShowFilterPopup] = useState(false);
 
   const handleRefresh = () => {
     setIsRefreshing(true);
@@ -51,10 +59,15 @@ export function EventsListScreen({
     }, 1500);
   };
 
-  // Filter events based on search query and starred filter
+  // Combine events with skipped events if showing skipped
+  let allEvents = showSkippedEvents 
+    ? [...events, ...skippedEvents.filter(e => !events.find(ev => ev.id === e.id))]
+    : events;
+
+  // Filter events based on search query
   let filteredEvents = searchQuery === '' 
-    ? events 
-    : events.filter(event =>
+    ? allEvents 
+    : allEvents.filter(event =>
         event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         event.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
         event.description?.toLowerCase().includes(searchQuery.toLowerCase())
@@ -65,6 +78,57 @@ export function EventsListScreen({
     filteredEvents = filteredEvents.filter(event => starredEvents.includes(event.id));
   }
 
+  // Apply zone filter
+  if (selectedZones.length > 0) {
+    filteredEvents = filteredEvents.filter(event => selectedZones.includes(event.zone));
+  }
+
+  // Apply time filter
+  if (selectedTimeFilter === 'today') {
+    filteredEvents = filteredEvents.filter(event => isToday(event.startTime));
+  } else if (selectedTimeFilter === 'tomorrow') {
+    filteredEvents = filteredEvents.filter(event => isTomorrow(event.startTime));
+  } else if (selectedTimeFilter === 'week') {
+    const weekFromNow = new Date();
+    weekFromNow.setDate(weekFromNow.getDate() + 7);
+    filteredEvents = filteredEvents.filter(event => event.startTime <= weekFromNow);
+  }
+
+  // Apply hour filter
+  if (selectedHourFilter !== 'all') {
+    filteredEvents = filteredEvents.filter(event => {
+      const hour = new Date(event.startTime).getHours();
+      switch (selectedHourFilter) {
+        case 'morning':
+          return hour >= 6 && hour < 12;
+        case 'afternoon':
+          return hour >= 12 && hour < 17;
+        case 'evening':
+          return hour >= 17 && hour < 21;
+        case 'night':
+          return hour >= 21 || hour < 6;
+        default:
+          return true;
+      }
+    });
+  }
+
+
+  const clearFilters = () => {
+    setSelectedZones([]);
+    setSelectedTimeFilter('all');
+    setSelectedHourFilter('all');
+    setShowStarredOnly(false);
+  };
+
+  const handleApplyFilters = (zones: StripZone[], timeFilter: 'all' | 'today' | 'tomorrow' | 'week', hourFilter: 'all' | 'morning' | 'afternoon' | 'evening' | 'night') => {
+    setSelectedZones(zones);
+    setSelectedTimeFilter(timeFilter);
+    setSelectedHourFilter(hourFilter);
+  };
+
+  const hasActiveFilters = selectedZones.length > 0 || selectedTimeFilter !== 'all' || selectedHourFilter !== 'all' || showStarredOnly;
+
   return (
     <MobileLayout
       currentTab={currentTab}
@@ -74,6 +138,7 @@ export function EventsListScreen({
       onSearchChange={setSearchQuery}
       onCameraClick={onCameraClick}
       searchPlaceholder="Search events..."
+      events={events}
       headerActions={
         <div className="flex items-center gap-2">
           <AddEventButton onClick={() => setShowAddEventModal(true)} />
@@ -97,35 +162,68 @@ export function EventsListScreen({
           </div>
         )}
 
-        {/* Pull to Refresh Indicator */}
-        <div className="flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <p className="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap min-w-[85px]">
+        {/* Event Count and Filters */}
+        <div className="space-y-3">
+          <div className="flex justify-between items-center">
+            <p className="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
               {filteredEvents.length} {showStarredOnly ? 'priority' : searchQuery ? 'results' : 'events'}
             </p>
-            <button
-              onClick={() => setShowStarredOnly(!showStarredOnly)}
-              className={`
-                flex items-center gap-1.5 px-2.5 py-1 rounded-md text-sm font-medium transition-colors
-                ${showStarredOnly
-                  ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400'
-                  : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
-                }
-              `}
-              title={showStarredOnly ? 'Show all events' : 'Show starred events only'}
-            >
-              <Star className={`w-4 h-4 ${showStarredOnly ? 'fill-yellow-500 text-yellow-500' : ''}`} />
-              <span>Priority</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setShowStarredOnly(!showStarredOnly)}
+                className={`
+                  flex items-center justify-center px-2.5 py-1 rounded-md text-sm font-medium transition-colors
+                  ${showStarredOnly
+                    ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400'
+                    : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
+                  }
+                `}
+                title={showStarredOnly ? 'Show all events' : 'Show starred events only'}
+              >
+                <Star className={`w-4 h-4 ${showStarredOnly ? 'fill-yellow-500 text-yellow-500' : ''}`} />
+              </button>
+              <button
+                onClick={() => setShowSkippedEvents(!showSkippedEvents)}
+                className={`
+                  flex items-center justify-center px-2.5 py-1 rounded-md text-sm font-medium transition-colors
+                  ${showSkippedEvents
+                    ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
+                    : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
+                  }
+                `}
+                title={showSkippedEvents ? 'Hide skipped events' : 'Show skipped events'}
+              >
+                {showSkippedEvents ? (
+                  <Eye className="w-4 h-4" />
+                ) : (
+                  <EyeOff className="w-4 h-4" />
+                )}
+              </button>
+              <button
+                onClick={() => setShowFilterPopup(true)}
+                className={`
+                  flex items-center gap-1.5 px-2.5 py-1 rounded-md text-sm font-medium transition-colors
+                  ${hasActiveFilters
+                    ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
+                    : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
+                  }
+                `}
+                title="Show filters"
+              >
+                <Filter className="w-4 h-4" />
+                <span className={`w-1.5 h-1.5 bg-blue-600 rounded-full ${hasActiveFilters ? 'opacity-100' : 'opacity-0'}`}></span>
+              </button>
+              <button
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+                className="flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors disabled:opacity-50"
+                title={isRefreshing ? 'Refreshing...' : 'Refresh'}
+              >
+                <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
           </div>
-          <button
-            onClick={handleRefresh}
-            disabled={isRefreshing}
-            className="flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors disabled:opacity-50"
-            title={isRefreshing ? 'Refreshing...' : 'Refresh'}
-          >
-            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-          </button>
+
         </div>
 
         {/* Events List */}
@@ -178,6 +276,17 @@ export function EventsListScreen({
           // Refresh events list after successful creation
           handleRefresh();
         }}
+      />
+
+      {/* Filter Popup */}
+      <FilterPopup
+        isOpen={showFilterPopup}
+        onClose={() => setShowFilterPopup(false)}
+        selectedZones={selectedZones}
+        selectedTimeFilter={selectedTimeFilter}
+        selectedHourFilter={selectedHourFilter}
+        onApplyFilters={handleApplyFilters}
+        onClearFilters={clearFilters}
       />
     </MobileLayout>
   );

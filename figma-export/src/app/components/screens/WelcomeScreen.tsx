@@ -1,5 +1,4 @@
 import { motion } from 'motion/react';
-import { MapPin, Route, Navigation, CloudOff } from 'lucide-react';
 import appLogo from '@/assets/701ba633f5b64b9f3ecc3834da078f839c192663.png';
 
 interface WelcomeScreenProps {
@@ -116,43 +115,6 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
           Partylist Navigator
         </motion.h1>
 
-        {/* Features */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ 
-            delay: 0.4,
-            staggerChildren: 0.15,
-            delayChildren: 0.4
-          }}
-          className="space-y-4 mb-12"
-        >
-          <Feature
-            icon={Route}
-            title="Route Optimization"
-            description="Find the fastest path between events"
-            index={0}
-          />
-          <Feature
-            icon={Navigation}
-            title="Find Nearest Events"
-            description="Discover what's happening nearby"
-            index={1}
-          />
-          <Feature
-            icon={MapPin}
-            title="Skip Unwanted Events"
-            description="Customize your schedule on the go"
-            index={2}
-          />
-          <Feature
-            icon={CloudOff}
-            title="Offline Support"
-            description="Access your schedule anytime"
-            index={3}
-          />
-        </motion.div>
-
         {/* CTA Button */}
         <motion.button
           initial={{ opacity: 0, y: 20, scale: 0.95 }}
@@ -172,95 +134,22 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
 
         <motion.p
           initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
+          animate={{ 
+            opacity: [0, 1, 1, 0],
+            y: 0
+          }}
           transition={{ 
             delay: 0.9,
-            duration: 0.5,
-            ease: [0.16, 1, 0.3, 1]
+            duration: 3,
+            ease: "easeInOut",
+            repeat: Infinity,
+            repeatDelay: 1
           }}
-          className="text-blue-100 text-sm mt-6"
+          className="text-blue-200 text-xs mt-6"
         >
           Sponsored by CESbible.com
         </motion.p>
       </motion.div>
     </div>
-  );
-}
-
-function Feature({ icon: Icon, title, description, index = 0 }: { icon: any; title: string; description: string; index?: number }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, x: -30, y: 20 }}
-      animate={{ opacity: 1, x: 0, y: 0 }}
-      transition={{
-        duration: 0.6,
-        delay: index * 0.15,
-        ease: [0.16, 1, 0.3, 1]
-      }}
-      whileHover={{ 
-        x: 5,
-        scale: 1.02,
-        transition: { type: "spring", stiffness: 400, damping: 25 }
-      }}
-      className="flex items-start gap-4 text-left bg-white/10 backdrop-blur-sm rounded-xl p-4 cursor-pointer"
-    >
-      <motion.div
-        initial={{ scale: 0, rotate: -180 }}
-        animate={{ 
-          scale: 1, 
-          rotate: 0,
-          y: [0, -5, 0]
-        }}
-        transition={{
-          scale: {
-            duration: 0.6,
-            delay: index * 0.15 + 0.2,
-            ease: [0.34, 1.56, 0.64, 1]
-          },
-          rotate: {
-            duration: 0.6,
-            delay: index * 0.15 + 0.2,
-            ease: [0.34, 1.56, 0.64, 1]
-          },
-          y: {
-            duration: 2,
-            delay: index * 0.15 + 1.5,
-            repeat: Infinity,
-            ease: "easeInOut"
-          }
-        }}
-        whileHover={{ 
-          rotate: 360,
-          scale: 1.1,
-          transition: { duration: 0.5 }
-        }}
-        className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center flex-shrink-0"
-      >
-        <motion.div
-          animate={{
-            scale: [1, 1.1, 1]
-          }}
-          transition={{
-            duration: 2,
-            delay: index * 0.15 + 1.5,
-            repeat: Infinity,
-            ease: "easeInOut"
-          }}
-        >
-          <Icon className="w-5 h-5 text-white" />
-        </motion.div>
-      </motion.div>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{
-          duration: 0.4,
-          delay: index * 0.15 + 0.4
-        }}
-      >
-        <h3 className="text-white font-semibold mb-1">{title}</h3>
-        <p className="text-blue-100 text-sm">{description}</p>
-      </motion.div>
-    </motion.div>
   );
 }

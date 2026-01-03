@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { X, Calendar, MapPin, Clock, FileText } from 'lucide-react';
+import { DateTimePicker } from './ui/datetime-picker';
 
 interface AddEventModalProps {
   isOpen: boolean;
@@ -24,13 +25,13 @@ export function AddEventModal({ isOpen, onClose, onSuccess }: AddEventModalProps
   const getDefaultStartTime = () => {
     const now = new Date();
     now.setHours(now.getHours() + 1, 0, 0, 0);
-    return now.toISOString().slice(0, 16);
+    return now.toISOString();
   };
 
   const getDefaultEndTime = () => {
     const now = new Date();
     now.setHours(now.getHours() + 3, 0, 0, 0);
-    return now.toISOString().slice(0, 16);
+    return now.toISOString();
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -48,9 +49,9 @@ export function AddEventModal({ isOpen, onClose, onSuccess }: AddEventModalProps
         return;
       }
 
-      // Convert local datetime to ISO string
-      const startTime = new Date(formData.startTime).toISOString();
-      const endTime = new Date(formData.endTime).toISOString();
+      // Use ISO strings directly (DateTimePicker already returns ISO strings)
+      const startTime = formData.startTime;
+      const endTime = formData.endTime;
 
       // Validate dates
       if (new Date(endTime) <= new Date(startTime)) {
@@ -117,14 +118,14 @@ export function AddEventModal({ isOpen, onClose, onSuccess }: AddEventModalProps
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/70">
-      <div className="bg-white dark:bg-[#1a1a24] rounded-lg shadow-xl w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto">
+      <div className="bg-white dark:bg-[#1e2a3a] rounded-lg shadow-xl w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-800">
+        <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-[#2d4a6f]">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Add New Event</h2>
           <button
             onClick={handleClose}
             disabled={isSubmitting}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors disabled:opacity-50"
+            className="p-2 hover:bg-gray-100 dark:hover:bg-[#2d4a6f] rounded-full transition-colors disabled:opacity-50"
           >
             <X className="w-5 h-5 text-gray-700 dark:text-gray-300" />
           </button>
@@ -149,7 +150,7 @@ export function AddEventModal({ isOpen, onClose, onSuccess }: AddEventModalProps
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               required
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-[#0a0a0f] text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-[#1e3a5f] rounded-lg bg-white dark:bg-[#0d1b2a] text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
               placeholder="Enter event title"
             />
           </div>
@@ -164,7 +165,7 @@ export function AddEventModal({ isOpen, onClose, onSuccess }: AddEventModalProps
               type="text"
               value={formData.location}
               onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-[#0a0a0f] text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-[#1e3a5f] rounded-lg bg-white dark:bg-[#0d1b2a] text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
               placeholder="Enter location (optional)"
             />
           </div>
@@ -175,12 +176,11 @@ export function AddEventModal({ isOpen, onClose, onSuccess }: AddEventModalProps
               <Clock className="w-4 h-4 inline mr-1" />
               Start Time *
             </label>
-            <input
-              type="datetime-local"
+            <DateTimePicker
               value={formData.startTime || getDefaultStartTime()}
-              onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
+              onChange={(value) => setFormData({ ...formData, startTime: value })}
+              placeholder="Select start date and time"
               required
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-[#0a0a0f] text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
             />
           </div>
 
@@ -190,12 +190,11 @@ export function AddEventModal({ isOpen, onClose, onSuccess }: AddEventModalProps
               <Clock className="w-4 h-4 inline mr-1" />
               End Time *
             </label>
-            <input
-              type="datetime-local"
+            <DateTimePicker
               value={formData.endTime || getDefaultEndTime()}
-              onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
+              onChange={(value) => setFormData({ ...formData, endTime: value })}
+              placeholder="Select end date and time"
               required
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-[#0a0a0f] text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
             />
           </div>
 
@@ -209,7 +208,7 @@ export function AddEventModal({ isOpen, onClose, onSuccess }: AddEventModalProps
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               rows={3}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-[#0a0a0f] text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent resize-none"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-[#1e3a5f] rounded-lg bg-white dark:bg-[#0d1b2a] text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent resize-none"
               placeholder="Enter event description (optional)"
             />
           </div>
@@ -220,7 +219,7 @@ export function AddEventModal({ isOpen, onClose, onSuccess }: AddEventModalProps
               type="button"
               onClick={handleClose}
               disabled={isSubmitting}
-              className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors disabled:opacity-50"
+              className="flex-1 px-4 py-2 border border-gray-300 dark:border-[#1e3a5f] rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#2d4a6f] transition-colors disabled:opacity-50"
             >
               Cancel
             </button>

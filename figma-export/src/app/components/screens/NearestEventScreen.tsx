@@ -106,7 +106,7 @@ export function NearestEventScreen({
           </div>
 
           {/* Proximity Radius Selector */}
-          <div className="bg-white dark:bg-[#1a1a24] rounded-lg border border-gray-200 dark:border-gray-800 p-4">
+          <div className="bg-white dark:bg-[#1e2a3a] rounded-lg border border-gray-200 dark:border-[#2d4a6f] p-4">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
               Search Radius: {proximityRadius} miles
             </label>
@@ -132,7 +132,7 @@ export function NearestEventScreen({
             </h2>
 
             {nearbyEvents.length === 0 ? (
-              <div className="text-center py-12 bg-white dark:bg-[#1a1a24] rounded-lg border border-gray-200 dark:border-gray-800">
+              <div className="text-center py-12 bg-white dark:bg-[#1e2a3a] rounded-lg border border-gray-200 dark:border-[#2d4a6f]">
                 <MapPin className="w-12 h-12 text-gray-400 mx-auto mb-3" />
                 <p className="text-gray-500 dark:text-gray-400 mb-2">No events found</p>
                 <p className="text-sm text-gray-400 dark:text-gray-500">
@@ -144,7 +144,7 @@ export function NearestEventScreen({
                 {nearbyEvents.map((event, idx) => (
                   <div
                     key={event.id}
-                    className="bg-white dark:bg-[#1a1a24] rounded-lg border border-gray-200 dark:border-gray-800 p-4 relative overflow-hidden"
+                    className="bg-white dark:bg-[#1e2a3a] rounded-lg border border-gray-200 dark:border-[#2d4a6f] p-4 relative overflow-hidden"
                   >
                     {/* Rank Badge */}
                     <div className="absolute top-3 right-3 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-bold">
@@ -219,7 +219,7 @@ export function NearestEventScreen({
                         </button>
                         <button
                           onClick={() => onEventClick(event)}
-                          className="border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 py-2 px-3 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                          className="border border-gray-300 dark:border-[#1e3a5f] text-gray-700 dark:text-gray-300 py-2 px-3 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-[#1e3a5f] transition-colors"
                         >
                           Details
                         </button>

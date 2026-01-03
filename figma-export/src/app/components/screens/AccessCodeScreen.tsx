@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Route, Navigation } from 'lucide-react';
+import { motion } from 'motion/react';
 
 interface AccessCodeScreenProps {
   onSubmit: (code: string) => void;
@@ -21,9 +22,9 @@ export function AccessCodeScreen({ onSubmit, onBack }: AccessCodeScreenProps) {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-[#0a0a0f] flex flex-col max-w-md mx-auto">
+    <div className="min-h-screen bg-gray-50 dark:bg-[#0d1b2a] flex flex-col max-w-md mx-auto">
       {/* Header */}
-      <div className="bg-white dark:bg-[#1a1a24] border-b border-gray-200 dark:border-gray-800 px-4 py-3 shadow-sm">
+      <div className="bg-white dark:bg-[#1e2a3a] border-b border-gray-200 dark:border-[#2d4a6f] px-4 py-3 shadow-sm">
         <button
           onClick={onBack}
           className="p-2 -ml-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
@@ -34,16 +35,41 @@ export function AccessCodeScreen({ onSubmit, onBack }: AccessCodeScreenProps) {
 
       {/* Content */}
       <div className="flex-1 p-6 flex flex-col justify-center">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+        <div className="mb-4">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
             Enter Access Code
           </h1>
-          <p className="text-gray-600 dark:text-gray-400">
+          <p className="text-gray-600 dark:text-gray-400 text-sm">
             Please enter your CES event access code to continue
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Features */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ 
+            delay: 0.2,
+            staggerChildren: 0.1,
+            delayChildren: 0.2
+          }}
+          className="space-y-2 mb-4"
+        >
+          <Feature
+            icon={Route}
+            title="Route Optimization"
+            description="Find the fastest path between events"
+            index={0}
+          />
+          <Feature
+            icon={Navigation}
+            title="Find Nearest Events"
+            description="Discover what's happening nearby"
+            index={1}
+          />
+        </motion.div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="code" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Access Code
@@ -53,7 +79,7 @@ export function AccessCodeScreen({ onSubmit, onBack }: AccessCodeScreenProps) {
               id="code"
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
-              className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-[#1a1a24] text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent transition-all uppercase tracking-wider text-center text-xl"
+              className="w-full px-4 py-3 border border-gray-300 dark:border-[#1e3a5f] rounded-lg bg-white dark:bg-[#1e2a3a] text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent transition-all uppercase tracking-wider text-center text-xl"
               maxLength={8}
               required
             />
@@ -77,16 +103,85 @@ export function AccessCodeScreen({ onSubmit, onBack }: AccessCodeScreenProps) {
             )}
           </button>
         </form>
-
-        <div className="mt-8 text-center">
-          <p className="text-sm text-gray-600 dark:text-gray-400">
-            Don't have an access code?{' '}
-            <a href="#" className="text-blue-600 dark:text-blue-400 font-medium hover:underline">
-              Contact Support
-            </a>
-          </p>
-        </div>
       </div>
     </div>
+  );
+}
+
+function Feature({ icon: Icon, title, description, index = 0 }: { icon: any; title: string; description: string; index?: number }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, x: -30, y: 20 }}
+      animate={{ opacity: 1, x: 0, y: 0 }}
+      transition={{
+        duration: 0.6,
+        delay: index * 0.15,
+        ease: [0.16, 1, 0.3, 1]
+      }}
+      whileHover={{ 
+        x: 5,
+        scale: 1.02,
+        transition: { type: "spring", stiffness: 400, damping: 25 }
+      }}
+      className="flex items-start gap-3 text-left bg-white/10 dark:bg-white/5 backdrop-blur-sm rounded-lg p-3 cursor-pointer border border-white/20 dark:border-white/10"
+    >
+      <motion.div
+        initial={{ scale: 0, rotate: -180 }}
+        animate={{ 
+          scale: 1, 
+          rotate: 0,
+          y: [0, -5, 0]
+        }}
+        transition={{
+          scale: {
+            duration: 0.6,
+            delay: index * 0.15 + 0.2,
+            ease: [0.34, 1.56, 0.64, 1]
+          },
+          rotate: {
+            duration: 0.6,
+            delay: index * 0.15 + 0.2,
+            ease: [0.34, 1.56, 0.64, 1]
+          },
+          y: {
+            duration: 2,
+            delay: index * 0.15 + 1.5,
+            repeat: Infinity,
+            ease: "easeInOut"
+          }
+        }}
+        whileHover={{ 
+          rotate: 360,
+          scale: 1.1,
+          transition: { duration: 0.5 }
+        }}
+        className="w-8 h-8 bg-white/20 dark:bg-white/10 rounded-lg flex items-center justify-center flex-shrink-0"
+      >
+        <motion.div
+          animate={{
+            scale: [1, 1.1, 1]
+          }}
+          transition={{
+            duration: 2,
+            delay: index * 0.15 + 1.5,
+            repeat: Infinity,
+            ease: "easeInOut"
+          }}
+        >
+          <Icon className="w-4 h-4 text-gray-700 dark:text-white" />
+        </motion.div>
+      </motion.div>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{
+          duration: 0.4,
+          delay: index * 0.15 + 0.4
+        }}
+      >
+        <h3 className="text-gray-900 dark:text-white font-semibold mb-0.5 text-sm">{title}</h3>
+        <p className="text-gray-600 dark:text-gray-400 text-xs">{description}</p>
+      </motion.div>
+    </motion.div>
   );
 }

@@ -7,8 +7,8 @@ import {
   TouchableOpacity,
   Alert,
   TextInput,
-  Modal,
 } from 'react-native';
+import AnimatedModal from '../../components/AnimatedModal';
 import { useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
@@ -172,42 +172,42 @@ export default function SavedRoutesScreen() {
       />
 
       {/* Save Modal */}
-      <Modal
+      <AnimatedModal
         visible={showSaveModal}
-        transparent
+        onClose={() => {
+          setShowSaveModal(false);
+          setRouteName('');
+        }}
         animationType="slide"
-        onRequestClose={() => setShowSaveModal(false)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Save Route</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Route name"
-              value={routeName}
-              onChangeText={setRouteName}
-              autoFocus
-            />
-            <View style={styles.modalActions}>
-              <TouchableOpacity
-                style={[styles.modalButton, styles.cancelButton]}
-                onPress={() => {
-                  setShowSaveModal(false);
-                  setRouteName('');
-                }}
-              >
-                <Text style={styles.cancelButtonText}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.modalButton, styles.saveButton]}
-                onPress={handleSaveRoute}
-              >
-                <Text style={styles.saveButtonText}>Save</Text>
-              </TouchableOpacity>
-            </View>
+        <View style={styles.modalContent}>
+          <Text style={styles.modalTitle}>Save Route</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Route name"
+            value={routeName}
+            onChangeText={setRouteName}
+            autoFocus
+          />
+          <View style={styles.modalActions}>
+            <TouchableOpacity
+              style={[styles.modalButton, styles.cancelButton]}
+              onPress={() => {
+                setShowSaveModal(false);
+                setRouteName('');
+              }}
+            >
+              <Text style={styles.cancelButtonText}>Cancel</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.modalButton, styles.saveButton]}
+              onPress={handleSaveRoute}
+            >
+              <Text style={styles.saveButtonText}>Save</Text>
+            </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </AnimatedModal>
     </View>
   );
 }

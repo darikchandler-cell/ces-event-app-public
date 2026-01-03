@@ -407,7 +407,7 @@ export function MapScreen({
                 mapInstanceRef.current.setZoom(13);
               }
             }}
-            className="w-14 h-14 bg-white dark:bg-[#1a1a24] text-gray-700 dark:text-gray-200 rounded-full shadow-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex items-center justify-center border border-gray-200 dark:border-gray-800"
+            className="w-14 h-14 bg-white dark:bg-[#1e2a3a] text-gray-700 dark:text-gray-200 rounded-full shadow-lg hover:bg-gray-100 dark:hover:bg-[#2d4a6f] transition-colors flex items-center justify-center border border-gray-200 dark:border-[#2d4a6f]"
           >
             <Locate className="w-6 h-6" />
           </button>
@@ -415,13 +415,13 @@ export function MapScreen({
 
         {/* Bottom Sheet */}
         {showBottomSheet && (
-          <div className={`absolute bottom-0 left-0 right-0 bg-white dark:bg-[#1a1a24] rounded-t-3xl shadow-2xl overflow-hidden border-t border-gray-200 dark:border-gray-800 transition-all duration-300 ease-in-out ${
+          <div className={`absolute bottom-0 left-0 right-0 bg-white dark:bg-[#1e2a3a] rounded-t-3xl shadow-2xl overflow-hidden border-t border-gray-200 dark:border-[#2d4a6f] transition-all duration-300 ease-in-out ${
             isCollapsed ? 'max-h-[60px]' : 'max-h-[60vh]'
           }`}>
             {/* Drag Handle */}
             <button
               onClick={() => setIsCollapsed(!isCollapsed)}
-              className="w-full flex justify-center pt-3 pb-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors active:bg-gray-100 dark:active:bg-gray-700/50"
+              className="w-full flex justify-center pt-3 pb-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-[#2d4a6f]/50 transition-colors active:bg-gray-100 dark:active:bg-gray-700/50"
               aria-label={isCollapsed ? 'Expand bottom sheet' : 'Collapse bottom sheet'}
             >
               <div className="w-12 h-1.5 bg-gray-300 dark:bg-gray-600 rounded-full" />
@@ -506,7 +506,7 @@ export function MapScreen({
                       onClick={() => {
                         routeEvents.forEach(id => onRemoveFromRoute(id));
                       }}
-                      className="w-full border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 py-3 px-4 rounded-lg font-semibold hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                      className="w-full border border-gray-300 dark:border-[#1e3a5f] text-gray-700 dark:text-gray-300 py-3 px-4 rounded-lg font-semibold hover:bg-gray-50 dark:hover:bg-[#1e3a5f] transition-colors"
                     >
                       Clear Route
                     </button>

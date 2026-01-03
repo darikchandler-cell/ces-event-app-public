@@ -88,6 +88,12 @@ export function RoutePlanningScreen({
     return displayedEvents.every(e => selectedEvents.includes(e.id));
   }, [displayedEvents, selectedEvents]);
 
+  // Check if any displayed events are selected
+  const anyDisplayedSelected = useMemo(() => {
+    if (displayedEvents.length === 0) return false;
+    return displayedEvents.some(e => selectedEvents.includes(e.id));
+  }, [displayedEvents, selectedEvents]);
+
   return (
     <MobileLayout
       currentTab={currentTab}
@@ -127,7 +133,7 @@ export function RoutePlanningScreen({
           <div className="flex items-center gap-3">
             {displayedEvents.length > 0 && (
               <>
-                {allDisplayedSelected ? (
+                {anyDisplayedSelected ? (
                   <button
                     onClick={() => {
                       // Deselect all displayed events
@@ -146,7 +152,7 @@ export function RoutePlanningScreen({
                     }}
                     className="text-sm text-red-600 dark:text-red-400 font-medium hover:underline"
                   >
-                    Deselect All
+                    {allDisplayedSelected ? 'Deselect All' : 'Deselect Selected'}
                   </button>
                 ) : (
                   <button
@@ -203,7 +209,7 @@ export function RoutePlanningScreen({
                       className={`w-5 h-5 border-2 rounded flex items-center justify-center transition-colors cursor-pointer ${
                         isSelected
                           ? 'bg-blue-600 border-blue-600'
-                          : 'border-gray-300 dark:border-gray-600'
+                          : 'border-gray-300 dark:border-[#1e3a5f]'
                       }`}
                     >
                       {isSelected && <Check className="w-3.5 h-3.5 text-white" />}
@@ -224,7 +230,7 @@ export function RoutePlanningScreen({
 
         {/* Selected Events Preview */}
         {selectedEvents.length > 0 && (
-          <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
+          <div className="bg-gray-50 dark:bg-[#1e2a3a] rounded-lg p-4">
             <h3 className="font-semibold text-gray-900 dark:text-white mb-3">
               Your Route Preview
             </h3>
@@ -259,7 +265,7 @@ export function RoutePlanningScreen({
               </button>
               <button
                 onClick={onViewOnMap}
-                className="w-full border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 py-2.5 px-4 rounded-lg font-medium hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors flex items-center justify-center gap-2"
+                className="w-full border border-gray-300 dark:border-[#1e3a5f] text-gray-700 dark:text-gray-300 py-2.5 px-4 rounded-lg font-medium hover:bg-gray-100 dark:hover:bg-[#1e3a5f] transition-colors flex items-center justify-center gap-2"
               >
                 <MapIcon className="w-4 h-4" />
                 View on Map

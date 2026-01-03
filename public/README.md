@@ -1,1 +1,1 @@
-# Empty public directory for Vercel
+# Public directory for Vercel

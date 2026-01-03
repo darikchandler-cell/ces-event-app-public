@@ -51,24 +51,55 @@ async function auditCalendar() {
 
     const calendar = google.calendar({ version: 'v3', auth });
 
-    // Fetch events from Google Calendar
+    // Fetch events from Google Calendar with pagination (matching sync.ts logic)
     const now = new Date();
     const futureDate = new Date();
-    futureDate.setDate(futureDate.getDate() + 90);
+    futureDate.setDate(futureDate.getDate() + 180); // Match sync.ts 180-day window
 
     console.log(`📆 Fetching events from ${now.toISOString()} to ${futureDate.toISOString()}\n`);
 
-    let response;
+    // Fetch all events with pagination support (matching sync.ts)
+    let allEvents: any[] = [];
+    let pageToken: string | undefined = undefined;
+    let pageCount = 0;
+    const maxPages = 100;
+
     try {
-      response = await calendar.events.list({
-        calendarId: calendarId.trim(),
-        timeMin: now.toISOString(),
-        timeMax: futureDate.toISOString(),
-        singleEvents: true,
-        orderBy: 'startTime',
-        maxResults: 2500,
-        showDeleted: false,
-      });
+      do {
+        pageCount++;
+        if (pageCount > maxPages) {
+          console.error(`⚠️  Reached maximum page limit (${maxPages}), stopping pagination`);
+          break;
+        }
+
+        const requestParams: any = {
+          calendarId: calendarId.trim(),
+          timeMin: now.toISOString(),
+          timeMax: futureDate.toISOString(),
+          singleEvents: true,
+          orderBy: 'startTime',
+          maxResults: 2500,
+          showDeleted: false,
+        };
+
+        if (pageToken) {
+          requestParams.pageToken = pageToken;
+        }
+
+        const response = await calendar.events.list(requestParams);
+        
+        const events = response.data.items || [];
+        allEvents = allEvents.concat(events);
+        pageToken = response.data.nextPageToken;
+
+        console.log(`   Page ${pageCount}: fetched ${events.length} events, total so far: ${allEvents.length}`);
+
+        if (!pageToken) {
+          break;
+        }
+      } while (pageToken);
+
+      console.log(`✅ Found ${allEvents.length} total events in Google Calendar (across ${pageCount} page(s))\n`);
     } catch (error: any) {
       console.error('❌ Error fetching from Google Calendar:', error.message);
       if (error.code === 404) {
@@ -77,18 +108,24 @@ async function auditCalendar() {
       process.exit(1);
     }
 
-    const googleEvents = response.data.items || [];
-    console.log(`✅ Found ${googleEvents.length} events in Google Calendar\n`);
+    const googleEvents = allEvents;
 
-    // Get events from database
+    // Get ALL events from database (not just future ones, to see total count)
     const dbEvents = await sql(`
       SELECT google_event_id, title, start_time, updated_at
       FROM events
-      WHERE start_time >= NOW()
       ORDER BY start_time ASC
     `) as { google_event_id: string; title: string; start_time: Date; updated_at: Date }[];
+    
+    // Also get count of future events
+    const futureDbEvents = await sql(`
+      SELECT COUNT(*) as count
+      FROM events
+      WHERE start_time >= NOW()
+    `) as { count: string }[];
 
-    console.log(`📊 Found ${dbEvents.length} events in database\n`);
+    const futureCount = parseInt(futureDbEvents[0]?.count || '0');
+    console.log(`📊 Found ${dbEvents.length} total events in database (${futureCount} future events)\n`);
 
     // Compare
     const googleEventIds = new Set(googleEvents.map(e => e.id).filter(Boolean));

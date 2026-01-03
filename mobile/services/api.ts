@@ -229,6 +229,7 @@ class ApiService {
     zone?: string;
     search?: string;
     limit?: number;
+    page?: number;
     includeSkipped?: boolean;
   }): Promise<{ events: Event[]; count: number; total?: number; page?: number; totalPages?: number }> {
     const params = new URLSearchParams();
@@ -241,10 +242,21 @@ class ApiService {
     // Always request maximum events (500) to get all events
     const limit = filters?.limit || 500;
     params.append('limit', limit.toString());
+    
+    // Add page parameter if provided
+    if (filters?.page) {
+      params.append('page', filters.page.toString());
+    }
 
     const query = params.toString();
     const response = await this.request<{ events: Event[]; count: number; total?: number; page?: number; totalPages?: number }>(`/calendar/events?${query}`);
-    console.log(`[API] getEvents response: ${response.events?.length || 0} events, total: ${response.total || 'N/A'}, count: ${response.count || 'N/A'}`);
+    console.log(`[API] getEvents response: ${response.events?.length || 0} events, total: ${response.total || 'N/A'}, count: ${response.count || 'N/A'}, page: ${response.page || 'N/A'}, totalPages: ${response.totalPages || 'N/A'}`);
+    
+    // Warn if there are more events than returned
+    if (response.total && response.total > response.events.length) {
+      console.warn(`[API] getEvents: Only returned ${response.events.length} of ${response.total} total events. Pagination may be needed.`);
+    }
+    
     return response;
   }
 

@@ -58,7 +58,7 @@ export function NotificationsScreen({
     >
       <div className="p-4 space-y-6">
         {/* Notification Timing Settings */}
-        <div className="bg-white dark:bg-[#1a1a24] rounded-lg border border-gray-200 dark:border-gray-800 p-4">
+        <div className="bg-white dark:bg-[#1e2a3a] rounded-lg border border-gray-200 dark:border-[#2d4a6f] p-4">
           <div className="flex items-center gap-3 mb-3">
             <Bell className="w-5 h-5 text-gray-600 dark:text-gray-400" />
             <span className="font-medium text-gray-900 dark:text-white">
@@ -73,7 +73,7 @@ export function NotificationsScreen({
                 className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                   notificationTimings.includes(option.value)
                     ? 'bg-blue-600 text-white dark:bg-blue-500'
-                    : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                    : 'bg-gray-100 text-gray-700 dark:bg-[#1e2a3a] dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
                 }`}
               >
                 {option.label}
@@ -124,10 +124,10 @@ export function NotificationsScreen({
                 return (
                   <div
                     key={event.id}
-                    className={`bg-white dark:bg-[#1a1a24] rounded-lg p-4 border ${
+                    className={`bg-white dark:bg-[#1e2a3a] rounded-lg p-4 border ${
                       isNotificationSoon
                         ? 'border-orange-300 dark:border-orange-700/50 bg-orange-50 dark:bg-orange-900/10'
-                        : 'border-gray-200 dark:border-gray-800'
+                        : 'border-gray-200 dark:border-[#2d4a6f]'
                     }`}
                   >
                     <div className="flex items-start gap-3 mb-3">
@@ -200,7 +200,7 @@ export function NotificationsScreen({
               {pastEvents.map((event) => (
                 <div
                   key={event.id}
-                  className="bg-white dark:bg-[#1a1a24] rounded-lg p-4 border border-gray-200 dark:border-gray-800 opacity-60"
+                  className="bg-white dark:bg-[#1e2a3a] rounded-lg p-4 border border-gray-200 dark:border-[#2d4a6f] opacity-60"
                 >
                   <div className="flex items-start gap-3">
                     <div className="w-10 h-10 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center flex-shrink-0">

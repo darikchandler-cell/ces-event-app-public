@@ -14,15 +14,17 @@ import { useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
-import { format } from 'date-fns';
+import { format, isSameDay } from 'date-fns';
 import { useEvents } from '../../hooks/useEvents';
-import EventCard from '../../components/EventCard';
+import AnimatedEventCard from '../../components/AnimatedEventCard';
+import FilterButton from '../../components/FilterButton';
 import { Event } from '../../types';
 import { apiService } from '../../services/api';
 import { useAnalytics } from '../../hooks/useAnalytics';
 import { analytics } from '../../services/analytics';
 import { MainTabParamList, RootStackParamList } from '../../types/navigation';
 import { getRecentSearches, saveRecentSearch } from '../../utils/recentSearches';
+import { getRouteEventIds } from '../../utils/routeStorage';
 
 type TabNavigationProp = BottomTabNavigationProp<MainTabParamList>;
 type StackNavProp = StackNavigationProp<RootStackParamList>;
@@ -34,6 +36,9 @@ export default function EventsListScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [showStarredOnly, setShowStarredOnly] = useState(false);
   const [showSkippedEvents, setShowSkippedEvents] = useState(false);
+  const [showTodayOnly, setShowTodayOnly] = useState(false);
+  const [showRouteOnly, setShowRouteOnly] = useState(false);
+  const [routeEventIds, setRouteEventIds] = useState<string[]>([]);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [autocompleteSuggestions, setAutocompleteSuggestions] = useState<string[]>([]);
@@ -51,6 +56,23 @@ export default function EventsListScreen() {
   useEffect(() => {
     loadRecentSearches();
   }, []);
+
+  // Load route event IDs on mount and when screen comes into focus
+  useEffect(() => {
+    loadRouteEventIds();
+    
+    // Refresh route event IDs when screen comes into focus
+    const unsubscribe = tabNavigation.addListener('focus', () => {
+      loadRouteEventIds();
+    });
+    
+    return unsubscribe;
+  }, [tabNavigation]);
+
+  const loadRouteEventIds = async () => {
+    const ids = await getRouteEventIds();
+    setRouteEventIds(ids);
+  };
 
   // Generate autocomplete suggestions based on events
   useEffect(() => {
@@ -132,9 +154,29 @@ export default function EventsListScreen() {
     }
   };
 
-  const filteredEvents = showStarredOnly 
-    ? events.filter(event => event.starred) 
-    : events;
+  // Filter events based on active filters
+  let filteredEvents = events;
+
+  // Apply starred filter
+  if (showStarredOnly) {
+    filteredEvents = filteredEvents.filter(event => event.starred);
+  }
+
+  // Apply today filter - show only today's events
+  if (showTodayOnly) {
+    const today = new Date();
+    filteredEvents = filteredEvents.filter(event => isSameDay(new Date(event.startTime), today));
+  }
+
+  // Apply route filter - show only events in the current route
+  if (showRouteOnly) {
+    filteredEvents = filteredEvents.filter(event => routeEventIds.includes(event.id));
+  }
+
+  // Always sort by start time (chronological order)
+  filteredEvents = [...filteredEvents].sort((a, b) => 
+    new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
+  );
 
   const handleEventPress = (event: Event) => {
     analytics.trackEventInteraction(event.id, 'view');
@@ -172,17 +214,19 @@ export default function EventsListScreen() {
 
   const renderHeader = () => (
     <View style={styles.header}>
-      {/* CB Bible Icon on the left */}
-      <View style={styles.logoContainer}>
-        <Image 
-          source={require('../../assets/icon.png')} 
-          style={styles.logoImage}
-          resizeMode="contain"
-        />
-      </View>
-      
-      {/* Search Bar */}
-      <View style={styles.searchBarContainer}>
+      {/* Top Row: Logo, Search, and existing filters */}
+      <View style={styles.headerTopRow}>
+        {/* CB Bible Icon on the left */}
+        <View style={styles.logoContainer}>
+          <Image 
+            source={require('../../assets/icon.png')} 
+            style={styles.logoImage}
+            resizeMode="contain"
+          />
+        </View>
+        
+        {/* Search Bar */}
+        <View style={styles.searchBarContainer}>
         <View style={styles.searchBar}>
           <Ionicons name="search-outline" size={20} color="#6b7280" style={styles.searchIcon} />
           <TextInput
@@ -256,37 +300,52 @@ export default function EventsListScreen() {
             )}
           </View>
         )}
+        </View>
       </View>
       
-      {/* Star Filter Toggle */}
-      <TouchableOpacity
-        style={[styles.starFilterButton, showStarredOnly && styles.starFilterButtonActive]}
-        onPress={() => setShowStarredOnly(!showStarredOnly)}
-      >
-        <Ionicons 
-          name={showStarredOnly ? "star" : "star-outline"} 
-          size={18} 
-          color={showStarredOnly ? "#fbbf24" : "#6b7280"} 
+      {/* Filter Buttons Row */}
+      <View style={styles.filtersRow}>
+        <FilterButton
+          label="Priority"
+          active={showStarredOnly}
+          onPress={() => setShowStarredOnly(!showStarredOnly)}
+          icon={showStarredOnly ? "star" : "star-outline"}
+          activeIconColor="#fbbf24"
         />
-        <Text style={[styles.starFilterText, showStarredOnly && styles.starFilterTextActive]}>
-          Priority
-        </Text>
-      </TouchableOpacity>
-
-      {/* Show Skipped Events Toggle */}
-      <TouchableOpacity
-        style={[styles.starFilterButton, showSkippedEvents && styles.starFilterButtonActive]}
-        onPress={() => setShowSkippedEvents(!showSkippedEvents)}
-      >
-        <Ionicons 
-          name={showSkippedEvents ? "eye" : "eye-off-outline"} 
-          size={18} 
-          color={showSkippedEvents ? "#3b82f6" : "#6b7280"} 
+        <FilterButton
+          label="Today"
+          active={showTodayOnly}
+          onPress={() => {
+            setShowTodayOnly(!showTodayOnly);
+            // Disable route filter when today is selected
+            if (!showTodayOnly) {
+              setShowRouteOnly(false);
+            }
+          }}
+          icon="calendar-outline"
+          activeIconColor="#3b82f6"
         />
-        <Text style={[styles.starFilterText, showSkippedEvents && styles.starFilterTextActive]}>
-          Skipped
-        </Text>
-      </TouchableOpacity>
+        <FilterButton
+          label="Route"
+          active={showRouteOnly}
+          onPress={() => {
+            setShowRouteOnly(!showRouteOnly);
+            // Disable today filter when route is selected
+            if (!showRouteOnly) {
+              setShowTodayOnly(false);
+            }
+          }}
+          icon="map-outline"
+          activeIconColor="#3b82f6"
+        />
+        <FilterButton
+          label="Skipped"
+          active={showSkippedEvents}
+          onPress={() => setShowSkippedEvents(!showSkippedEvents)}
+          icon={showSkippedEvents ? "eye" : "eye-off-outline"}
+          activeIconColor="#3b82f6"
+        />
+      </View>
     </View>
   );
 
@@ -331,9 +390,10 @@ export default function EventsListScreen() {
       <FlatList
         data={filteredEvents}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <EventCard
+        renderItem={({ item, index }) => (
+          <AnimatedEventCard
             event={item}
+            index={index}
             onPress={() => handleEventPress(item)}
             onSkip={() => handleSkipEvent(item.id)}
             onAddToRoute={() => handleAddToRoute(item.id)}
@@ -347,7 +407,12 @@ export default function EventsListScreen() {
             {filteredEvents.length > 0 && (
               <View style={styles.listHeader}>
                 <Text style={styles.eventCount}>
-                  {filteredEvents.length} {showStarredOnly ? 'priority' : ''} event{filteredEvents.length !== 1 ? 's' : ''}
+                  {filteredEvents.length} {
+                    showStarredOnly ? 'priority' : 
+                    showTodayOnly ? 'today' : 
+                    showRouteOnly ? 'route' : 
+                    ''
+                  } event{filteredEvents.length !== 1 ? 's' : ''}
                 </Text>
                 <TouchableOpacity onPress={refresh} disabled={isRefreshing}>
                   <Ionicons 
@@ -388,9 +453,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#f9fafb',
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: 'column',
     paddingHorizontal: 16,
     paddingVertical: 12,
     backgroundColor: '#ffffff',
@@ -402,6 +465,18 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     elevation: 2,
     gap: 8,
+  },
+  headerTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
+  filtersRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 4,
   },
   headerTitle: {
     fontSize: 20, // text-xl in Figma

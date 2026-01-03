@@ -221,6 +221,50 @@
     line-height: 1.5;
   }
 
+  /* Style datetime-local inputs to match app theme */
+  input[type="datetime-local"] {
+    color-scheme: light;
+    accent-color: #3b82f6;
+  }
+
+  .dark input[type="datetime-local"] {
+    color-scheme: dark;
+    accent-color: #3b82f6;
+  }
+
+  /* Style the native calendar picker popup */
+  input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+    filter: invert(0);
+    cursor: pointer;
+  }
+
+  .dark input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+    cursor: pointer;
+  }
+
+  /* Style time inputs to match app theme */
+  input[type="time"] {
+    color-scheme: light;
+    accent-color: #3b82f6;
+  }
+
+  .dark input[type="time"] {
+    color-scheme: dark;
+    accent-color: #3b82f6;
+  }
+
+  /* Style the native time picker popup */
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    filter: invert(0);
+    cursor: pointer;
+  }
+
+  .dark input[type="time"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+    cursor: pointer;
+  }
+
   /* Remove shadows in light mode globally */
   html:not(.dark) *,
   :root:not(.dark) * {

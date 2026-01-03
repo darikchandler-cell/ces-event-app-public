@@ -71,7 +71,7 @@ export function SettingsScreen({
           <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
             Account
           </h2>
-          <div className="bg-white dark:bg-[#1a1a24] rounded-lg border border-gray-200 dark:border-gray-800">
+          <div className="bg-white dark:bg-[#1e2a3a] rounded-lg border border-gray-200 dark:border-[#2d4a6f]">
             <div className="p-4 flex items-center gap-3">
               <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center">
                 <User className="w-6 h-6 text-blue-600 dark:text-blue-400" />
@@ -89,7 +89,7 @@ export function SettingsScreen({
           <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
             Notifications
           </h2>
-          <div className="bg-white dark:bg-[#1a1a24] rounded-lg border border-gray-200 dark:border-gray-800">
+          <div className="bg-white dark:bg-[#1e2a3a] rounded-lg border border-gray-200 dark:border-[#2d4a6f]">
             <div className="p-4">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-3">
@@ -126,7 +126,7 @@ export function SettingsScreen({
           <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
             Location
           </h2>
-          <div className="bg-white dark:bg-[#1a1a24] rounded-lg border border-gray-200 dark:border-gray-800">
+          <div className="bg-white dark:bg-[#1e2a3a] rounded-lg border border-gray-200 dark:border-[#2d4a6f]">
             <div className="p-4">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-3">
@@ -163,7 +163,7 @@ export function SettingsScreen({
           <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
             Appearance
           </h2>
-          <div className="bg-white dark:bg-[#1a1a24] rounded-lg border border-gray-200 dark:border-gray-800">
+          <div className="bg-white dark:bg-[#1e2a3a] rounded-lg border border-gray-200 dark:border-[#2d4a6f]">
             <button
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
               className="w-full p-4 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
@@ -194,7 +194,7 @@ export function SettingsScreen({
           <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
             Data & Sync
           </h2>
-          <div className="bg-white dark:bg-[#1a1a24] rounded-lg border border-gray-200 dark:border-gray-800 divide-y divide-gray-200 dark:divide-gray-800">
+          <div className="bg-white dark:bg-[#1e2a3a] rounded-lg border border-gray-200 dark:border-[#2d4a6f] divide-y divide-gray-200 dark:divide-[#2d4a6f]">
             <div className="p-4">
               <div className="flex items-center justify-between">
                 <div>
@@ -225,7 +225,7 @@ export function SettingsScreen({
           <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
             Skipped Events
           </h2>
-          <div className="bg-white dark:bg-[#1a1a24] rounded-lg border border-gray-200 dark:border-gray-800">
+          <div className="bg-white dark:bg-[#1e2a3a] rounded-lg border border-gray-200 dark:border-[#2d4a6f]">
             <button
               onClick={() => setShowSkippedEvents(!showSkippedEvents)}
               className="w-full p-4 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
@@ -242,7 +242,7 @@ export function SettingsScreen({
             </button>
             
             {showSkippedEvents && skippedEvents.length > 0 && (
-              <div className="border-t border-gray-200 dark:border-gray-800 p-4 space-y-2">
+              <div className="border-t border-gray-200 dark:border-[#2d4a6f] p-4 space-y-2">
                 {skippedEvents.map((event) => (
                   <div
                     key={event.id}
@@ -268,7 +268,7 @@ export function SettingsScreen({
             )}
             
             {showSkippedEvents && skippedEvents.length === 0 && (
-              <div className="border-t border-gray-200 dark:border-gray-800 p-4 text-center">
+              <div className="border-t border-gray-200 dark:border-[#2d4a6f] p-4 text-center">
                 <p className="text-sm text-gray-500 dark:text-gray-400">
                   No skipped events
                 </p>
@@ -282,7 +282,7 @@ export function SettingsScreen({
           <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
             About
           </h2>
-          <div className="bg-white dark:bg-[#1a1a24] rounded-lg border border-gray-200 dark:border-gray-800 divide-y divide-gray-200 dark:divide-gray-800">
+          <div className="bg-white dark:bg-[#1e2a3a] rounded-lg border border-gray-200 dark:border-[#2d4a6f] divide-y divide-gray-200 dark:divide-[#2d4a6f]">
             <div className="w-full p-4 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <Info className="w-5 h-5 text-gray-600 dark:text-gray-400" />

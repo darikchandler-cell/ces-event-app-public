@@ -71,7 +71,7 @@ export function ConflictResolutionScreen({
           <div className="absolute -left-2 top-6 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-bold z-10">
             1
           </div>
-          <div className="bg-white dark:bg-[#1a1a24] rounded-lg border-2 border-gray-200 dark:border-gray-800 p-4 pl-8">
+          <div className="bg-white dark:bg-[#1e2a3a] rounded-lg border-2 border-gray-200 dark:border-[#2d4a6f] p-4 pl-8">
             {/* Zone Color Bar */}
             <div
               className="absolute left-0 top-0 bottom-0 w-1 rounded-l-lg"
@@ -131,7 +131,7 @@ export function ConflictResolutionScreen({
           <div className="absolute -left-2 top-6 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-bold z-10">
             2
           </div>
-          <div className="bg-white dark:bg-[#1a1a24] rounded-lg border-2 border-gray-200 dark:border-gray-800 p-4 pl-8">
+          <div className="bg-white dark:bg-[#1e2a3a] rounded-lg border-2 border-gray-200 dark:border-[#2d4a6f] p-4 pl-8">
             {/* Zone Color Bar */}
             <div
               className="absolute left-0 top-0 bottom-0 w-1 rounded-l-lg"
@@ -216,7 +216,7 @@ export function ConflictResolutionScreen({
             />
           </svg>
           {/* Distance Label */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-[#1a1a24] px-3 py-1 rounded-full shadow-lg border border-gray-200 dark:border-gray-800">
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-[#1e2a3a] px-3 py-1 rounded-full shadow-lg border border-gray-200 dark:border-[#2d4a6f]">
             <div className="flex items-center gap-2">
               <Navigation className="w-4 h-4 text-gray-600 dark:text-gray-400" />
               <span className="text-sm font-medium text-gray-900 dark:text-white">

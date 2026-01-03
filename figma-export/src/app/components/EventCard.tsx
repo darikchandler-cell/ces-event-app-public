@@ -53,13 +53,13 @@ export function EventCard({
     <div
       onClick={onClick}
       className={`
-        relative bg-white dark:bg-[#1a1a24] rounded-lg overflow-hidden 
+        relative bg-white dark:bg-[#1e2a3a] rounded-lg overflow-hidden 
         ${onClick ? 'cursor-pointer active:scale-[0.98]' : ''}
         ${isSelected ? 'ring-2 ring-blue-500 dark:ring-blue-400' : ''}
         ${isSkipped ? 'opacity-50' : ''}
         ${compact ? 'p-3' : 'p-4'}
         transition-all duration-200 shadow-sm hover:shadow-md dark:shadow-gray-900/50 
-        ${isStarred ? 'border border-amber-400 dark:border-amber-500' : 'border border-transparent dark:border-gray-800'}
+        ${isStarred ? 'border border-amber-400 dark:border-amber-500' : 'border border-transparent dark:border-[#2d4a6f]'}
       `}
     >
       {/* Zone Color Border */}

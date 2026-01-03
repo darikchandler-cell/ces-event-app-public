@@ -5,6 +5,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import Animated, { useAnimatedStyle, withTiming, interpolate } from 'react-native-reanimated';
 
 // Screens
 import WelcomeScreen from './app/auth/WelcomeScreen';
@@ -25,11 +26,43 @@ import { ThemeProvider, useTheme } from './contexts/ThemeContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { analytics } from './services/analytics';
 
+// Transitions
+import { defaultScreenOptions, fadeTransition, modalTransition } from './utils/transitions';
+
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
 // Initialize analytics
 analytics.initialize();
+
+// Animated tab bar icon component
+const AnimatedTabIcon = ({ focused, route, color, size }: any) => {
+  const scale = useAnimatedStyle(() => {
+    return {
+      transform: [
+        {
+          scale: withTiming(focused ? 1.1 : 1, {
+            duration: 200,
+          }),
+        },
+      ],
+    };
+  });
+
+  const opacity = useAnimatedStyle(() => {
+    return {
+      opacity: withTiming(focused ? 1 : 0.6, {
+        duration: 200,
+      }),
+    };
+  });
+
+  return (
+    <Animated.View style={[scale, opacity]}>
+      {getTabIcon(route.name.toLowerCase(), color, size)}
+    </Animated.View>
+  );
+};
 
 function MainTabs() {
   const { theme } = useTheme();
@@ -37,7 +70,7 @@ function MainTabs() {
 
   return (
     <Tab.Navigator
-      screenOptions={{
+      screenOptions={({ route }) => ({
         headerShown: false,
         tabBarShowLabel: false, // Hide labels, show only icons
         tabBarActiveTintColor: '#3b82f6', // Updated to match Figma blue-600
@@ -45,36 +78,35 @@ function MainTabs() {
         tabBarStyle: {
           backgroundColor: isDark ? '#1f2937' : '#ffffff',
           borderTopColor: isDark ? '#374151' : '#e5e7eb',
+          elevation: 8,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: 0.1,
+          shadowRadius: 8,
         },
-      }}
+        tabBarIcon: ({ color, size, focused }) => (
+          <AnimatedTabIcon focused={focused} route={route} color={color} size={size} />
+        ),
+        // Smooth tab transitions
+        animationEnabled: true,
+        lazy: true,
+      })}
     >
       <Tab.Screen 
         name="Events" 
         component={EventsListScreen}
-        options={{
-          tabBarIcon: ({ color, size }) => getTabIcon('calendar', color, size),
-        }}
       />
       <Tab.Screen 
         name="Map" 
         component={MapScreen}
-        options={{
-          tabBarIcon: ({ color, size }) => getTabIcon('map', color, size),
-        }}
       />
       <Tab.Screen 
         name="Plan" 
         component={RoutePlanningScreen}
-        options={{
-          tabBarIcon: ({ color, size }) => getTabIcon('route', color, size),
-        }}
       />
       <Tab.Screen 
         name="Notifications" 
         component={NotificationsScreen}
-        options={{
-          tabBarIcon: ({ color, size }) => getTabIcon('bell', color, size),
-        }}
       />
     </Tab.Navigator>
   );
@@ -83,8 +115,11 @@ function MainTabs() {
 // Tab icon mapping
 const getTabIcon = (name: string, color: string, size: number) => {
   const iconMap: Record<string, keyof typeof Ionicons.glyphMap> = {
-    calendar: 'calendar-outline',
+    events: 'calendar-outline',
     map: 'map-outline',
+    plan: 'navigate-outline',
+    notifications: 'notifications-outline',
+    calendar: 'calendar-outline',
     route: 'navigate-outline',
     bell: 'notifications-outline',
   };
@@ -131,22 +166,68 @@ function AppNavigator() {
         },
       }}
     >
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Navigator screenOptions={defaultScreenOptions}>
         {!isAuthenticated ? (
           <>
-            <Stack.Screen name="Welcome" component={WelcomeScreen} />
-            <Stack.Screen name="AccessCode" component={AccessCodeScreen} />
-            <Stack.Screen name="EmailRegistration" component={EmailRegistrationScreen} />
-            <Stack.Screen name="EmailSignIn" component={EmailSignInScreen} />
+            <Stack.Screen 
+              name="Welcome" 
+              component={WelcomeScreen}
+              options={{
+                ...fadeTransition,
+                gestureEnabled: false,
+              }}
+            />
+            <Stack.Screen 
+              name="AccessCode" 
+              component={AccessCodeScreen}
+              options={defaultScreenOptions}
+            />
+            <Stack.Screen 
+              name="EmailRegistration" 
+              component={EmailRegistrationScreen}
+              options={defaultScreenOptions}
+            />
+            <Stack.Screen 
+              name="EmailSignIn" 
+              component={EmailSignInScreen}
+              options={defaultScreenOptions}
+            />
           </>
         ) : (
           <>
-            <Stack.Screen name="MainTabs" component={MainTabs} />
-            <Stack.Screen name="Search" component={require('./app/tabs/SearchScreen').default} />
-            <Stack.Screen name="NearestEvent" component={require('./app/tabs/NearestEventScreen').default} />
-            <Stack.Screen name="EventDetail" component={require('./app/tabs/EventDetailScreen').default} />
-            <Stack.Screen name="ConflictResolution" component={require('./app/tabs/ConflictResolutionScreen').default} />
-            <Stack.Screen name="Settings" component={SettingsScreen} />
+            <Stack.Screen 
+              name="MainTabs" 
+              component={MainTabs}
+              options={{
+                ...fadeTransition,
+                gestureEnabled: false,
+              }}
+            />
+            <Stack.Screen 
+              name="Search" 
+              component={require('./app/tabs/SearchScreen').default}
+              options={defaultScreenOptions}
+            />
+            <Stack.Screen 
+              name="NearestEvent" 
+              component={require('./app/tabs/NearestEventScreen').default}
+              options={defaultScreenOptions}
+            />
+            <Stack.Screen 
+              name="EventDetail" 
+              component={require('./app/tabs/EventDetailScreen').default}
+              options={modalTransition}
+            />
+            <Stack.Screen 
+              name="ConflictResolution" 
+              component={require('./app/tabs/ConflictResolutionScreen').default}
+              options={modalTransition}
+            />
+            <Stack.Screen 
+              name="Settings" 
+              component={SettingsScreen}
+              options={defaultScreenOptions}
+            />
           </>
         )}
       </Stack.Navigator>

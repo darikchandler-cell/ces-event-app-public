@@ -3,7 +3,7 @@ Retrieving project…
 > Creating initial build
 > Success! Build completed
 > Ready! Available at http://localhost:3000
-(node:3499) [DEP0060] DeprecationWarning: The `util._extend` API is deprecated. Please use Object.assign() instead.
+(node:70557) [DEP0060] DeprecationWarning: The `util._extend` API is deprecated. Please use Object.assign() instead.
 (Use `node --trace-deprecation ...` to show where the warning was created)
 error TS2688: Cannot find type definition file for 'jest'.
   The file is in the program because:
@@ -11,241 +11,35 @@ error TS2688: Cannot find type definition file for 'jest'.
 error TS2688: Cannot find type definition file for 'node'.
   The file is in the program because:
     Entry point of type library 'node' specified in compilerOptions
+[sync.ts] Starting sync: timeMin=2026-01-03T17:46:29.948Z, timeMax=2026-07-02T16:46:29.948Z
+[sync.ts] Page 1: fetched 163 events, total so far: 163, hasNextPage: false
+[sync.ts] Completed fetching: 163 total events from Google Calendar across 1 page(s)
+[sync.ts] Processing 163 events from Google Calendar
+[sync.ts] DIAGNOSTIC: Time range: 2026-01-03T17:46:29.948Z to 2026-07-02T16:46:29.948Z
+[sync.ts] Fetching existing events for 163 valid event IDs
+[sync.ts] Found 163 existing events in database
+[sync.ts] Processing batch 1/7 (events 1-25 of 163)
 error TS2688: Cannot find type definition file for 'jest'.
   The file is in the program because:
     Entry point of type library 'jest' specified in compilerOptions
 error TS2688: Cannot find type definition file for 'node'.
   The file is in the program because:
     Entry point of type library 'node' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'jest'.
-  The file is in the program because:
-    Entry point of type library 'jest' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'node'.
-  The file is in the program because:
-    Entry point of type library 'node' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'jest'.
-  The file is in the program because:
-    Entry point of type library 'jest' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'node'.
-  The file is in the program because:
-    Entry point of type library 'node' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'jest'.
-  The file is in the program because:
-    Entry point of type library 'jest' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'node'.
-  The file is in the program because:
-    Entry point of type library 'node' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'jest'.
-  The file is in the program because:
-    Entry point of type library 'jest' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'node'.
-  The file is in the program because:
-    Entry point of type library 'node' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'jest'.
-  The file is in the program because:
-    Entry point of type library 'jest' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'node'.
-  The file is in the program because:
-    Entry point of type library 'node' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'jest'.
-  The file is in the program because:
-    Entry point of type library 'jest' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'node'.
-  The file is in the program because:
-    Entry point of type library 'node' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'jest'.
-  The file is in the program because:
-    Entry point of type library 'jest' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'node'.
-  The file is in the program because:
-    Entry point of type library 'node' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'jest'.
-  The file is in the program because:
-    Entry point of type library 'jest' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'node'.
-  The file is in the program because:
-    Entry point of type library 'node' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'jest'.
-  The file is in the program because:
-    Entry point of type library 'jest' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'node'.
-  The file is in the program because:
-    Entry point of type library 'node' specified in compilerOptions
-Database query error: NeonDbError: column "date_range" does not exist
-    at execute (/Users/workstationa/Library/CloudStorage/OneDrive-Personal/Cursor/ces-event-app/api/node_modules/@neondatabase/serverless/index.js:1555:56)
-    at processTicksAndRejections (node:internal/process/task_queues:103:5)
-    at async query (/Users/workstationa/Library/CloudStorage/OneDrive-Personal/Cursor/ces-event-app/api/utils/db.ts:19:22)
-    at async handler (/Users/workstationa/Library/CloudStorage/OneDrive-Personal/Cursor/ces-event-app/api/calendar/stats.ts:36:24) {
-  severity: 'ERROR',
-  code: '42703',
-  detail: undefined,
-  hint: undefined,
-  position: '558',
-  internalPosition: undefined,
-  internalQuery: undefined,
-  where: undefined,
-  schema: undefined,
-  table: undefined,
-  column: undefined,
-  dataType: undefined,
-  constraint: undefined,
-  file: 'parse_relation.c',
-  line: '3716',
-  routine: 'errorMissingColumn',
-  sourceError: undefined
-}
-Get stats error: NeonDbError: column "date_range" does not exist
-    at execute (/Users/workstationa/Library/CloudStorage/OneDrive-Personal/Cursor/ces-event-app/api/node_modules/@neondatabase/serverless/index.js:1555:56)
-    at processTicksAndRejections (node:internal/process/task_queues:103:5)
-    at async query (/Users/workstationa/Library/CloudStorage/OneDrive-Personal/Cursor/ces-event-app/api/utils/db.ts:19:22)
-    at async handler (/Users/workstationa/Library/CloudStorage/OneDrive-Personal/Cursor/ces-event-app/api/calendar/stats.ts:36:24) {
-  severity: 'ERROR',
-  code: '42703',
-  detail: undefined,
-  hint: undefined,
-  position: '558',
-  internalPosition: undefined,
-  internalQuery: undefined,
-  where: undefined,
-  schema: undefined,
-  table: undefined,
-  column: undefined,
-  dataType: undefined,
-  constraint: undefined,
-  file: 'parse_relation.c',
-  line: '3716',
-  routine: 'errorMissingColumn',
-  sourceError: undefined
-}
-error TS2688: Cannot find type definition file for 'jest'.
-  The file is in the program because:
-    Entry point of type library 'jest' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'node'.
-  The file is in the program because:
-    Entry point of type library 'node' specified in compilerOptions
-Geocoding failed for location: TBD, using default coordinates
-Geocoding failed for location: TBD, using default coordinates
-Geocoding failed for location: TBD, using default coordinates
-Geocoding failed for location: TBD, using default coordinates
-Geocoding failed for location: TBD, using default coordinates
-Geocoding failed for location: TBD, using default coordinates
-Geocoding failed for location: TBD, using default coordinates
-Get events error: JsonWebTokenError: jwt malformed
-    at Object.module.exports [as verify] (/Users/workstationa/Library/CloudStorage/OneDrive-Personal/Cursor/ces-event-app/api/node_modules/jsonwebtoken/verify.js:70:17)
-    at handler (/Users/workstationa/Library/CloudStorage/OneDrive-Personal/Cursor/ces-event-app/api/calendar/events.ts:28:25)
-    at Server.serverFound (file:///opt/homebrew/lib/node_modules/vercel/node_modules/@vercel/node/dist/dev-server.mjs:1167:14)
-    at processTicksAndRejections (node:internal/process/task_queues:103:5)
-error TS2688: Cannot find type definition file for 'jest'.
-  The file is in the program because:
-    Entry point of type library 'jest' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'node'.
-  The file is in the program because:
-    Entry point of type library 'node' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'jest'.
-  The file is in the program because:
-    Entry point of type library 'jest' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'node'.
-  The file is in the program because:
-    Entry point of type library 'node' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'jest'.
-  The file is in the program because:
-    Entry point of type library 'jest' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'node'.
-  The file is in the program because:
-    Entry point of type library 'node' specified in compilerOptions
-Geocoding failed for location: TBD, using default coordinates
-Geocoding failed for location: TBD, using default coordinates
-Geocoding failed for location: TBD, using default coordinates
-Geocoding failed for location: TBD, using default coordinates
-Geocoding failed for location: TBD, using default coordinates
-Geocoding failed for location: TBD, using default coordinates
-Geocoding failed for location: TBD, using default coordinates
-error TS2688: Cannot find type definition file for 'jest'.
-  The file is in the program because:
-    Entry point of type library 'jest' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'node'.
-  The file is in the program because:
-    Entry point of type library 'node' specified in compilerOptions
-Geocoding failed for location: TBD, using default coordinates
-Geocoding failed for location: TBD, using default coordinates
-Geocoding failed for location: TBD, using default coordinates
-Geocoding failed for location: TBD, using default coordinates
-Geocoding failed for location: TBD, using default coordinates
-Geocoding failed for location: TBD, using default coordinates
-Geocoding failed for location: TBD, using default coordinates
-error TS2688: Cannot find type definition file for 'jest'.
-  The file is in the program because:
-    Entry point of type library 'jest' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'node'.
-  The file is in the program because:
-    Entry point of type library 'node' specified in compilerOptions
-Database query error: NeonDbError: column "date_range" does not exist
-    at execute (/Users/workstationa/Library/CloudStorage/OneDrive-Personal/Cursor/ces-event-app/api/node_modules/@neondatabase/serverless/index.js:1555:56)
-    at processTicksAndRejections (node:internal/process/task_queues:103:5)
-    at async query (/Users/workstationa/Library/CloudStorage/OneDrive-Personal/Cursor/ces-event-app/api/utils/db.ts:19:22)
-    at async handler (/Users/workstationa/Library/CloudStorage/OneDrive-Personal/Cursor/ces-event-app/api/calendar/stats.ts:36:24) {
-  severity: 'ERROR',
-  code: '42703',
-  detail: undefined,
-  hint: undefined,
-  position: '558',
-  internalPosition: undefined,
-  internalQuery: undefined,
-  where: undefined,
-  schema: undefined,
-  table: undefined,
-  column: undefined,
-  dataType: undefined,
-  constraint: undefined,
-  file: 'parse_relation.c',
-  line: '3716',
-  routine: 'errorMissingColumn',
-  sourceError: undefined
-}
-Get stats error: NeonDbError: column "date_range" does not exist
-    at execute (/Users/workstationa/Library/CloudStorage/OneDrive-Personal/Cursor/ces-event-app/api/node_modules/@neondatabase/serverless/index.js:1555:56)
-    at processTicksAndRejections (node:internal/process/task_queues:103:5)
-    at async query (/Users/workstationa/Library/CloudStorage/OneDrive-Personal/Cursor/ces-event-app/api/utils/db.ts:19:22)
-    at async handler (/Users/workstationa/Library/CloudStorage/OneDrive-Personal/Cursor/ces-event-app/api/calendar/stats.ts:36:24) {
-  severity: 'ERROR',
-  code: '42703',
-  detail: undefined,
-  hint: undefined,
-  position: '558',
-  internalPosition: undefined,
-  internalQuery: undefined,
-  where: undefined,
-  schema: undefined,
-  table: undefined,
-  column: undefined,
-  dataType: undefined,
-  constraint: undefined,
-  file: 'parse_relation.c',
-  line: '3716',
-  routine: 'errorMissingColumn',
-  sourceError: undefined
-}
-error TS2688: Cannot find type definition file for 'jest'.
-  The file is in the program because:
-    Entry point of type library 'jest' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'node'.
-  The file is in the program because:
-    Entry point of type library 'node' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'jest'.
-  The file is in the program because:
-    Entry point of type library 'jest' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'node'.
-  The file is in the program because:
-    Entry point of type library 'node' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'jest'.
-  The file is in the program because:
-    Entry point of type library 'jest' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'node'.
-  The file is in the program because:
-    Entry point of type library 'node' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'jest'.
-  The file is in the program because:
-    Entry point of type library 'jest' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'node'.
-  The file is in the program because:
-    Entry point of type library 'node' specified in compilerOptions
+[sync.ts] Batch 1 complete: synced=0, updated=25, errors=0, processed=25/163
+[sync.ts] Processing batch 2/7 (events 26-50 of 163)
+[sync.ts] Batch 2 complete: synced=0, updated=50, errors=0, processed=50/163
+[sync.ts] Processing batch 3/7 (events 51-75 of 163)
+[sync.ts] Batch 3 complete: synced=0, updated=75, errors=0, processed=75/163
+[sync.ts] Processing batch 4/7 (events 76-100 of 163)
+[sync.ts] Batch 4 complete: synced=0, updated=100, errors=0, processed=100/163
+[sync.ts] Processing batch 5/7 (events 101-125 of 163)
+[sync.ts] Batch 5 complete: synced=0, updated=125, errors=0, processed=125/163
+[sync.ts] Processing batch 6/7 (events 126-150 of 163)
+[sync.ts] Batch 6 complete: synced=0, updated=150, errors=0, processed=150/163
+[sync.ts] Processing batch 7/7 (events 151-163 of 163)
+[sync.ts] Batch 7 complete: synced=0, updated=163, errors=0, processed=163/163
+[sync.ts] Sync processing complete: synced=0, updated=163, errors=0, skipped (noId=0, noSummary=0, noDates=0)
+[sync.ts] DIAGNOSTIC: After sync - Database total: 163, Synced: 0, Updated: 163, Errors: 0
+[sync.ts] DIAGNOSTIC: Skipped - no ID: 0, no summary: 0, no dates: 0
+[sync.ts] DIAGNOSTIC: Expected 163 events from Google, processed 163 events
+[sync.ts] DIAGNOSTIC: Processing breakdown - synced: 0, updated: 163, errors: 0, skipped: 0

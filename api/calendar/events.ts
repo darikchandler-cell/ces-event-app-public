@@ -53,6 +53,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       filters.push(`id != ALL($${paramCount}::uuid[])`);
       params.push(skippedEventIds);
       paramCount++;
+      console.log(`[events.ts] Filtering out ${skippedEventIds.length} skipped events`);
     }
     if (includeSkipped && skippedEventIds.length > 0) {
       console.log(`[events.ts] Including ${skippedEventIds.length} skipped events as requested`);
@@ -126,6 +127,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const countResult = await query<{ total: string }>(countQuery, params);
     const total = parseInt(countResult[0]?.total || '0');
     console.log(`[events.ts] Query filters: ${filters.length > 0 ? filters.join(', ') : 'none'}, Total events matching: ${total}`);
+    
+    // Get total events in database (no filters) for comparison
+    const dbTotalResult = await query<{ count: string }>('SELECT COUNT(*) as count FROM events');
+    const dbTotal = parseInt(dbTotalResult[0]?.count || '0');
+    console.log(`[events.ts] DIAGNOSTIC: Total events in database: ${dbTotal}, Matching filters: ${total}, Limit: ${limit}, Offset: ${offset}, Page: ${page}`);
+    console.log(`[events.ts] DIAGNOSTIC: Filters applied: ${filters.length > 0 ? filters.join(', ') : 'none'}`);
+    console.log(`[events.ts] DIAGNOSTIC: Query params: ${JSON.stringify(req.query)}`);
+    // #region agent log
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'calendar/events.ts:128',message:'Events query - database and filter counts',data:{totalInDatabase:dbTotal,totalMatchingFilters:total,filtersApplied:filters,queryParams:Object.keys(req.query),limit,offset,page},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'B'})}).catch(()=>{});
+    // #endregion
 
     // Add pagination parameters
     const limitParam = paramCount;
@@ -143,7 +154,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     `;
 
     const events = await query(queryString, queryParams);
-    console.log(`[events.ts] Returning ${events.length} events (limit: ${limit}, offset: ${offset}, total: ${total})`);
+    const totalPages = Math.ceil(total / limit);
+    console.log(`[events.ts] Returning ${events.length} events (limit: ${limit}, offset: ${offset}, total: ${total}, totalPages: ${totalPages})`);
+    console.log(`[events.ts] DIAGNOSTIC: Query executed - events returned: ${events.length}, total matching: ${total}, page: ${page}, totalPages: ${totalPages}, hasMore: ${total > offset + events.length}`);
+    
+    // #region agent log
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'calendar/events.ts:146',message:'Events query result',data:{eventsReturned:events.length,totalMatching:total,limit,offset,page,totalPages,hasMore:total>offset+events.length},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'D'})}).catch(()=>{});
+    // #endregion
 
     return res.status(200).json({
       events: events.map((event) => ({
@@ -165,6 +182,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       page,
       limit,
       totalPages: Math.ceil(total / limit),
+      hasMore: total > offset + events.length, // Indicate if there are more events
     });
   } catch (error) {
     console.error('Get events error:', error);

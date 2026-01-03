@@ -8,7 +8,6 @@ import {
   ActivityIndicator,
   Alert,
   TextInput,
-  Modal,
   ScrollView,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -28,6 +27,8 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useColorScheme } from 'react-native';
 import { isSameDay, isTomorrow, startOfDay, endOfDay } from 'date-fns';
 import { selectSmartRoute, SmartRouteResult } from '../../utils/smartRouteSelector';
+import AnimatedModal from '../../components/AnimatedModal';
+import { saveRouteEventIds } from '../../utils/routeStorage';
 
 type TabNavigationProp = BottomTabNavigationProp<MainTabParamList>;
 
@@ -86,6 +87,11 @@ export default function RoutePlanningScreen() {
       setConflicts([]);
     }
   }, [selectedEventIds, events]);
+
+  // Save route event IDs to storage whenever selection changes
+  useEffect(() => {
+    saveRouteEventIds(Array.from(selectedEventIds));
+  }, [selectedEventIds]);
 
   // Filter and group events
   const filteredAndGroupedEvents = useMemo(() => {
@@ -629,45 +635,38 @@ export default function RoutePlanningScreen() {
       />
 
       {/* Smart Route Menu Modal */}
-      <Modal
+      <AnimatedModal
         visible={showSmartRouteMenu}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowSmartRouteMenu(false)}
+        onClose={() => setShowSmartRouteMenu(false)}
+        animationType="scale"
       >
-        <TouchableOpacity
-          style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={() => setShowSmartRouteMenu(false)}
-        >
-          <View style={[styles.modalContent, dynamicStyles.modalContent]}>
-            <TouchableOpacity
-              style={styles.modalMenuItem}
-              onPress={() => handleSmartRoute('auto-select')}
-            >
-              <Ionicons name="flash" size={20} color="#2563eb" />
-              <Text style={[styles.modalMenuItemText, dynamicStyles.modalMenuItemText]}>Auto-Select Events</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.modalMenuItem}
-              onPress={() => handleSmartRoute('suggest')}
-            >
-              <Ionicons name="bulb" size={20} color="#2563eb" />
-              <Text style={[styles.modalMenuItemText, dynamicStyles.modalMenuItemText]}>Suggest Events</Text>
-            </TouchableOpacity>
-          </View>
-        </TouchableOpacity>
-      </Modal>
+        <View style={[styles.modalContent, dynamicStyles.modalContent]}>
+          <TouchableOpacity
+            style={styles.modalMenuItem}
+            onPress={() => handleSmartRoute('auto-select')}
+          >
+            <Ionicons name="flash" size={20} color="#2563eb" />
+            <Text style={[styles.modalMenuItemText, dynamicStyles.modalMenuItemText]}>Auto-Select Events</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.modalMenuItem}
+            onPress={() => handleSmartRoute('suggest')}
+          >
+            <Ionicons name="bulb" size={20} color="#2563eb" />
+            <Text style={[styles.modalMenuItemText, dynamicStyles.modalMenuItemText]}>Suggest Events</Text>
+          </TouchableOpacity>
+        </View>
+      </AnimatedModal>
 
       {/* Smart Route Suggestions Modal */}
-      <Modal
+      <AnimatedModal
         visible={showSmartRouteSuggestions}
-        transparent
+        onClose={() => setShowSmartRouteSuggestions(false)}
         animationType="slide"
-        onRequestClose={() => setShowSmartRouteSuggestions(false)}
+        slideFromBottom={true}
+        contentStyle={[styles.suggestionsModalContent, dynamicStyles.modalContent]}
       >
-        <View style={styles.suggestionsModal}>
-          <View style={[styles.suggestionsModalContent, dynamicStyles.modalContent]}>
+        <View>
             <View style={styles.suggestionsModalHeader}>
               <Text style={[styles.suggestionsModalTitle, dynamicStyles.modalMenuItemText]}>Smart Route Suggestions</Text>
               <TouchableOpacity onPress={() => setShowSmartRouteSuggestions(false)}>
@@ -717,9 +716,8 @@ export default function RoutePlanningScreen() {
                 </TouchableOpacity>
               </>
             )}
-          </View>
         </View>
-      </Modal>
+      </AnimatedModal>
     </View>
   );
 }

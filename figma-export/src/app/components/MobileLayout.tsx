@@ -1,6 +1,8 @@
-import { ReactNode, useState, useEffect } from 'react';
-import { Calendar, Map, List, Bell, Settings, ArrowLeft, Search, Camera, X } from 'lucide-react';
+import { ReactNode, useState, useEffect, useRef } from 'react';
+import { Calendar, Map, List, Bell, Settings, ArrowLeft, Search, Camera, X, Clock } from 'lucide-react';
 import appLogo from '@/assets/701ba633f5b64b9f3ecc3834da078f839c192663.png';
+import { getRecentSearches, saveRecentSearch } from '../../utils/recentSearches';
+import { Event } from '../data/mockData';
 
 interface MobileLayoutProps {
   children: ReactNode;
@@ -18,6 +20,8 @@ interface MobileLayoutProps {
   onSearchChange?: (value: string) => void;
   onCameraClick?: () => void;
   searchPlaceholder?: string;
+  // Autocomplete props
+  events?: Event[];
 }
 
 export function MobileLayout({
@@ -34,17 +38,119 @@ export function MobileLayout({
   searchValue = '',
   onSearchChange,
   onCameraClick,
-  searchPlaceholder = 'Search events...'
+  searchPlaceholder = 'Search events...',
+  events = []
 }: MobileLayoutProps) {
   const [showTechStack, setShowTechStack] = useState(false);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [autocompleteSuggestions, setAutocompleteSuggestions] = useState<string[]>([]);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
+
+  // Load recent searches on mount
+  useEffect(() => {
+    if (showSearchBar) {
+      setRecentSearches(getRecentSearches());
+    }
+  }, [showSearchBar]);
+
+  // Generate autocomplete suggestions based on events
+  useEffect(() => {
+    if (showSearchBar && searchValue && searchValue.trim().length > 0 && isSearchFocused && events.length > 0) {
+      const query = searchValue.toLowerCase().trim();
+      const suggestions = new Set<string>();
+      
+      events.forEach(event => {
+        // Match title
+        if (event.title.toLowerCase().includes(query)) {
+          suggestions.add(event.title);
+        }
+        // Match location
+        if (event.location.toLowerCase().includes(query)) {
+          suggestions.add(event.location);
+        }
+        // Match description keywords
+        if (event.description && event.description.toLowerCase().includes(query)) {
+          // Extract relevant words from description
+          const words = event.description.toLowerCase().split(/\s+/);
+          words.forEach(word => {
+            if (word.includes(query) && word.length > query.length) {
+              suggestions.add(word);
+            }
+          });
+        }
+      });
+      
+      // Convert to array and limit to 5
+      const suggestionsArray = Array.from(suggestions).slice(0, 5);
+      setAutocompleteSuggestions(suggestionsArray);
+    } else {
+      setAutocompleteSuggestions([]);
+    }
+  }, [searchValue, events, isSearchFocused, showSearchBar]);
+
+  // Handle clicks outside search dropdown
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
+        setIsSearchFocused(false);
+      }
+    };
+
+    if (isSearchFocused) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isSearchFocused]);
+
+  const handleSearchFocus = () => {
+    setIsSearchFocused(true);
+    setRecentSearches(getRecentSearches());
+  };
+
+  const handleSearchBlur = () => {
+    // Delay to allow clicking on suggestions
+    setTimeout(() => {
+      setIsSearchFocused(false);
+    }, 200);
+  };
+
+  const handleSelectSuggestion = (suggestion: string) => {
+    onSearchChange?.(suggestion);
+    setIsSearchFocused(false);
+    saveRecentSearch(suggestion);
+    setRecentSearches(getRecentSearches());
+    searchInputRef.current?.blur();
+  };
+
+  const handleSelectRecentSearch = (query: string) => {
+    onSearchChange?.(query);
+    setIsSearchFocused(false);
+    saveRecentSearch(query);
+    setRecentSearches(getRecentSearches());
+    searchInputRef.current?.blur();
+  };
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && searchValue && searchValue.trim().length > 0) {
+      saveRecentSearch(searchValue);
+      setRecentSearches(getRecentSearches());
+      setIsSearchFocused(false);
+      searchInputRef.current?.blur();
+    }
+  };
 
   return (
-    <div className="h-screen flex flex-col bg-gray-50 dark:bg-[#0a0a0f] max-w-md mx-auto">
+    <div className="h-screen flex flex-col bg-gray-50 dark:bg-[#0d1b2a] max-w-md mx-auto">
       {/* Header */}
       {showHeader && (
-        <header className="bg-white dark:bg-[#1a1a24] border-b border-gray-200 dark:border-gray-800 px-4 py-3 shadow-sm">
+        <header className="bg-white dark:bg-[#1e2a3a] border-b border-gray-200 dark:border-[#2d4a6f] px-4 py-3 shadow-sm relative z-40 overflow-visible">
           {showSearchBar ? (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 relative">
               {/* CB Bible Icon on the left */}
               <button
                 onClick={() => setShowTechStack(true)}
@@ -56,28 +162,86 @@ export function MobileLayout({
               {onCameraClick && (
                 <button
                   onClick={onCameraClick}
-                  className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors flex-shrink-0"
+                  className="p-2 hover:bg-gray-100 dark:hover:bg-[#2d4a6f] rounded-full transition-colors flex-shrink-0"
                 >
                   <Camera className="w-5 h-5 text-gray-700 dark:text-gray-300" />
                 </button>
               )}
               {/* Full Search Bar */}
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <div className="relative flex-1" ref={searchContainerRef}>
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 z-10" />
                 <input
+                  ref={searchInputRef}
                   type="text"
                   value={searchValue}
                   onChange={(e) => onSearchChange?.(e.target.value)}
+                  onFocus={handleSearchFocus}
+                  onBlur={handleSearchBlur}
+                  onKeyDown={handleSearchKeyDown}
                   placeholder={searchPlaceholder}
-                  className="w-full pl-10 pr-10 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-[#1a1a24] text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent transition-all text-sm"
+                  className="w-full pl-10 pr-10 py-2 border border-gray-300 dark:border-[#1e3a5f] rounded-lg bg-white dark:bg-[#1e2a3a] text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent transition-all text-sm"
                 />
                 {searchValue && onSearchChange && (
                   <button
-                    onClick={() => onSearchChange('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
+                    onClick={() => {
+                      onSearchChange('');
+                      setIsSearchFocused(false);
+                    }}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-gray-100 dark:hover:bg-[#2d4a6f] rounded-full transition-colors z-10"
                   >
                     <X className="w-4 h-4 text-gray-400" />
                   </button>
+                )}
+                
+                {/* Autocomplete Dropdown */}
+                {isSearchFocused && (
+                  <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-[#1e2a3a] border border-gray-200 dark:border-[#1e3a5f] rounded-lg shadow-lg z-[60] max-h-64 overflow-y-auto">
+                    {searchValue.trim().length === 0 ? (
+                      // Show recent searches when no query
+                      recentSearches.length > 0 ? (
+                        <div>
+                          <div className="px-3 py-2 border-b border-gray-200 dark:border-[#1e3a5f]">
+                            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+                              Recent Searches
+                            </p>
+                          </div>
+                          {recentSearches.map((query, index) => (
+                            <button
+                              key={index}
+                              onClick={() => handleSelectRecentSearch(query)}
+                              className="w-full px-3 py-2.5 flex items-center gap-2 text-left hover:bg-gray-50 dark:hover:bg-[#2d4a6f] transition-colors"
+                              onMouseDown={(e) => e.preventDefault()}
+                            >
+                              <Clock className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                              <span className="text-sm text-gray-700 dark:text-gray-300 flex-1">{query}</span>
+                            </button>
+                          ))}
+                        </div>
+                      ) : null
+                    ) : (
+                      // Show autocomplete suggestions when typing
+                      autocompleteSuggestions.length > 0 && (
+                        <div>
+                          <div className="px-3 py-2 border-b border-gray-200 dark:border-[#1e3a5f]">
+                            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+                              Suggestions
+                            </p>
+                          </div>
+                          {autocompleteSuggestions.map((suggestion, index) => (
+                            <button
+                              key={index}
+                              onClick={() => handleSelectSuggestion(suggestion)}
+                              className="w-full px-3 py-2.5 flex items-center gap-2 text-left hover:bg-gray-50 dark:hover:bg-[#2d4a6f] transition-colors"
+                              onMouseDown={(e) => e.preventDefault()}
+                            >
+                              <Search className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                              <span className="text-sm text-gray-700 dark:text-gray-300 flex-1">{suggestion}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )
+                    )}
+                  </div>
                 )}
               </div>
               {/* Header Actions on the right */}
@@ -89,7 +253,7 @@ export function MobileLayout({
                 {showBackButton && onBack && (
                   <button
                     onClick={onBack}
-                    className="p-2 -ml-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
+                    className="p-2 -ml-2 hover:bg-gray-100 dark:hover:bg-[#2d4a6f] rounded-full transition-colors"
                   >
                     <ArrowLeft className="w-5 h-5 text-gray-700 dark:text-gray-300" />
                   </button>
@@ -126,7 +290,7 @@ export function MobileLayout({
 
       {/* Tab Bar */}
       {showTabBar && onTabChange && (
-        <nav className="bg-white dark:bg-[#1a1a24] border-t border-gray-200 dark:border-gray-800 px-2 py-2 safe-area-inset-bottom shadow-lg">
+        <nav className="bg-white dark:bg-[#1e2a3a] border-t border-gray-200 dark:border-[#2d4a6f] px-2 py-2 safe-area-inset-bottom shadow-lg">
           <div className="flex items-center justify-around">
             <TabButton
               icon={Calendar}
@@ -181,7 +345,7 @@ function TabButton({ icon: Icon, label, active, onClick, badge }: TabButtonProps
         transition-colors relative
         ${active
           ? 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20'
-          : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
+          : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-[#1e3a5f]'
         }
       `}
     >
@@ -255,15 +419,15 @@ function TechStackPopup({ onClose }: TechStackPopupProps) {
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-[#1a1a24] rounded-2xl shadow-2xl max-w-sm w-full mx-4 max-h-[80vh] overflow-y-auto border border-gray-200 dark:border-gray-800"
+        className="bg-white dark:bg-[#1e2a3a] rounded-2xl shadow-2xl max-w-sm w-full mx-4 max-h-[80vh] overflow-y-auto border border-gray-200 dark:border-[#2d4a6f]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="sticky top-0 bg-white dark:bg-[#1a1a24] border-b border-gray-200 dark:border-gray-800 px-6 py-4 flex items-center justify-between rounded-t-2xl">
+        <div className="sticky top-0 bg-white dark:bg-[#1e2a3a] border-b border-gray-200 dark:border-[#2d4a6f] px-6 py-4 flex items-center justify-between rounded-t-2xl">
           <h2 className="text-xl font-bold text-gray-900 dark:text-white">Tech Stack</h2>
           <button
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
+            className="p-2 hover:bg-gray-100 dark:hover:bg-[#2d4a6f] rounded-full transition-colors"
           >
             <X className="w-5 h-5 text-gray-600 dark:text-gray-400" />
           </button>
@@ -309,7 +473,7 @@ function TechStackPopup({ onClose }: TechStackPopupProps) {
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-[#0a0a0f] rounded-b-2xl">
+        <div className="px-6 py-4 border-t border-gray-200 dark:border-[#2d4a6f] bg-gray-50 dark:bg-[#0d1b2a] rounded-b-2xl">
           <p className="text-xs text-center text-gray-500 dark:text-gray-400 mb-2">
             CES Event Navigator
           </p>
