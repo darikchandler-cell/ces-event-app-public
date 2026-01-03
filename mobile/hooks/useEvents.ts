@@ -31,6 +31,7 @@ export function useEvents(options: UseEventsOptions = {}) {
   const [lastSync, setLastSync] = useState<Date | null>(null);
   const [isOffline, setIsOffline] = useState(false);
   const isLoadingCacheRef = useRef(false);
+  const previousFiltersRef = useRef<string>('');
 
   const loadCachedEvents = useCallback(async () => {
     // Prevent infinite loops by checking if we're already loading
@@ -91,6 +92,19 @@ export function useEvents(options: UseEventsOptions = {}) {
   };
 
   const fetchEvents = useCallback(async (isRefresh = false) => {
+    // Check if filters have changed - if so, clear cache to avoid stale filtered data
+    const filtersKey = JSON.stringify(filters);
+    const filtersChanged = previousFiltersRef.current !== filtersKey;
+    if (filtersChanged) {
+      previousFiltersRef.current = filtersKey;
+      console.log(`[useEvents] Filters changed, clearing cache to fetch fresh data with new filters`);
+      try {
+        await AsyncStorage.removeItem(EVENTS_CACHE_KEY);
+      } catch (error) {
+        console.error('Error clearing cache on filter change:', error);
+      }
+    }
+    
     if (isRefresh) {
       setIsRefreshing(true);
       // Clear cache on manual refresh to ensure fresh data
@@ -105,10 +119,10 @@ export function useEvents(options: UseEventsOptions = {}) {
     setError(null);
 
     try {
-      // Try to load from cache first if not refreshing
+      // Try to load from cache first if not refreshing AND filters haven't changed
       // BUT: Always fetch fresh data to ensure we get all events
       // Cache might be stale or incomplete
-      if (!isRefresh) {
+      if (!isRefresh && !filtersChanged) {
         const hasCache = await loadCachedEvents();
         if (hasCache) {
           console.log(`[useEvents] Loaded ${events.length} events from cache, fetching fresh data...`);
@@ -125,12 +139,26 @@ export function useEvents(options: UseEventsOptions = {}) {
       let totalEvents = 0;
       const maxPages = 20; // Safety limit
       
+      console.log(`[useEvents] Starting fetch with filters:`, JSON.stringify(filters));
+      console.log(`[useEvents] includeSkipped filter value:`, filters?.includeSkipped);
+      
+      // #region agent log
+      fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'mobile/hooks/useEvents.ts:121',message:'Starting pagination fetch',data:{filters,includeSkipped:filters?.includeSkipped,isRefresh,maxPages},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix',hypothesisId:'A'})}).catch(()=>{});
+      // #endregion
+      
       do {
-        const response = await apiService.getEvents({
+        // #region agent log
+        fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'mobile/hooks/useEvents.ts:128',message:'Fetching page',data:{currentPage,totalPages,accumulated:allEvents.length,requestLimit:500,requestFilters:filters,includeSkipped:filters?.includeSkipped},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix',hypothesisId:'A'})}).catch(()=>{});
+        // #endregion
+        
+        const requestFilters = {
           ...filters,
           limit: 500, // Request max per page
           page: currentPage,
-        });
+        };
+        console.log(`[useEvents] API request filters:`, JSON.stringify(requestFilters));
+        
+        const response = await apiService.getEvents(requestFilters);
         
         // Validate response
         if (!response || !response.events || !Array.isArray(response.events)) {
@@ -141,32 +169,53 @@ export function useEvents(options: UseEventsOptions = {}) {
         totalPages = response.totalPages || 1;
         totalEvents = response.total || 0;
         const hasMore = (response as any).hasMore !== false; // Default to true if not specified
+        const diagnostic = (response as any).diagnostic;
         
         console.log(`[useEvents] Page ${currentPage}/${totalPages}: API returned ${response.events.length} events, total: ${totalEvents || 'N/A'}, accumulated: ${allEvents.length}, hasMore: ${hasMore}`);
-        console.log(`[useEvents] Pagination check: currentPage=${currentPage}, totalPages=${totalPages}, totalEvents=${totalEvents}, accumulated=${allEvents.length}, limit=${response.limit || 'N/A'}`);
+        console.log(`[useEvents] Pagination check: currentPage=${currentPage}, totalPages=${totalPages}, totalEvents=${totalEvents}, accumulated=${allEvents.length}, limit=${(response as any).limit || 'N/A'}`);
+        if (diagnostic) {
+          console.log(`[useEvents] DIAGNOSTIC: totalInDatabase=${diagnostic.totalInDatabase}, totalMatchingFilters=${diagnostic.totalMatchingFilters}, filteredOut=${diagnostic.filteredOut}, skippedCount=${diagnostic.skippedEventsCount}, includeSkipped=${diagnostic.includeSkipped}`);
+          console.log(`[useEvents] DIAGNOSTIC: If filteredOut (${diagnostic.filteredOut}) ≈ skippedCount (${diagnostic.skippedEventsCount}), skipped filter is excluding events`);
+        }
+        
+        // #region agent log
+        fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'mobile/hooks/useEvents.ts:145',message:'Page response received',data:{currentPage,totalPages,eventsInResponse:response.events.length,responseTotal:totalEvents,responseLimit:(response as any).limit,responseHasMore:hasMore,accumulated:allEvents.length,diagnostic},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'A'})}).catch(()=>{});
+        // #endregion
         
         // If we've fetched all pages or reached safety limit, stop
         if (currentPage >= totalPages || currentPage >= maxPages) {
           console.log(`[useEvents] Stopping pagination: currentPage (${currentPage}) >= totalPages (${totalPages}) or maxPages (${maxPages})`);
+          // #region agent log
+          fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'mobile/hooks/useEvents.ts:149',message:'Stopping pagination - page limit',data:{currentPage,totalPages,maxPages,accumulated:allEvents.length,expectedTotal:totalEvents},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'E'})}).catch(()=>{});
+          // #endregion
           break;
         }
         
         // If all events fit in one request, we're done
         if (totalEvents > 0 && totalEvents <= allEvents.length) {
           console.log(`[useEvents] All events fetched: totalEvents (${totalEvents}) <= accumulated (${allEvents.length})`);
+          // #region agent log
+          fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'mobile/hooks/useEvents.ts:155',message:'Stopping pagination - all events fetched',data:{currentPage,totalPages,accumulated:allEvents.length,expectedTotal:totalEvents},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'E'})}).catch(()=>{});
+          // #endregion
           break;
         }
         
         // If API explicitly says no more events, stop
         if (hasMore === false) {
           console.log(`[useEvents] API indicated no more events (hasMore: false)`);
+          // #region agent log
+          fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'mobile/hooks/useEvents.ts:161',message:'Stopping pagination - hasMore false',data:{currentPage,totalPages,accumulated:allEvents.length,expectedTotal:totalEvents},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'E'})}).catch(()=>{});
+          // #endregion
           break;
         }
         
         // If we got fewer events than the limit, we've reached the end (even if totalPages says otherwise)
-        const limit = response.limit || 500;
+        const limit = (response as any).limit || 500;
         if (response.events.length < limit) {
           console.log(`[useEvents] Reached end of data: received ${response.events.length} events, limit is ${limit}`);
+          // #region agent log
+          fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'mobile/hooks/useEvents.ts:167',message:'Stopping pagination - fewer events than limit',data:{currentPage,totalPages,eventsReceived:response.events.length,limit,accumulated:allEvents.length,expectedTotal:totalEvents},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'E'})}).catch(()=>{});
+          // #endregion
           break;
         }
         
@@ -183,6 +232,10 @@ export function useEvents(options: UseEventsOptions = {}) {
       
       // Log final state for debugging
       console.log(`[useEvents] FINAL STATE: accumulated=${allEvents.length}, expectedTotal=${totalEvents}, pagesFetched=${currentPage}, totalPages=${totalPages}`);
+      
+      // #region agent log
+      fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'mobile/hooks/useEvents.ts:176',message:'Pagination complete',data:{accumulated:allEvents.length,expectedTotal:totalEvents,pagesFetched:currentPage,totalPages,hasWarning:totalEvents>0&&totalEvents>allEvents.length},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'E'})}).catch(()=>{});
+      // #endregion
       
       // Transform API response to Event type with validation
       const transformedEvents: Event[] = allEvents
@@ -210,6 +263,11 @@ export function useEvents(options: UseEventsOptions = {}) {
         });
 
       console.log(`[useEvents] Transformed ${transformedEvents.length} events, isRefresh: ${isRefresh}`);
+      
+      // #region agent log
+      fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'mobile/hooks/useEvents.ts:212',message:'Setting events state',data:{transformedEventsCount:transformedEvents.length,rawEventsCount:allEvents.length,isRefresh},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'E'})}).catch(()=>{});
+      // #endregion
+      
       setEvents(transformedEvents);
       setLastSync(new Date());
       setIsOffline(false);

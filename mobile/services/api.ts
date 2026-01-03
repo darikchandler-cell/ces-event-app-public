@@ -231,13 +231,18 @@ class ApiService {
     limit?: number;
     page?: number;
     includeSkipped?: boolean;
-  }): Promise<{ events: Event[]; count: number; total?: number; page?: number; totalPages?: number }> {
+  }): Promise<{ events: Event[]; count: number; total?: number; page?: number; totalPages?: number; limit?: number; hasMore?: boolean; diagnostic?: any }> {
     const params = new URLSearchParams();
     if (filters?.startDate) params.append('startDate', filters.startDate);
     if (filters?.endDate) params.append('endDate', filters.endDate);
     if (filters?.zone) params.append('zone', filters.zone);
     if (filters?.search) params.append('search', filters.search);
-    if (filters?.includeSkipped) params.append('includeSkipped', 'true');
+    // Always append includeSkipped to explicitly control behavior
+    // Default to 'true' (include all events) if not specified
+    // This ensures the API includes all events by default
+    const includeSkippedValue = filters?.includeSkipped !== undefined ? filters.includeSkipped : true;
+    params.append('includeSkipped', includeSkippedValue ? 'true' : 'false');
+    console.log(`[API] getEvents: includeSkipped=${includeSkippedValue}, appending includeSkipped=${includeSkippedValue ? 'true' : 'false'}`);
     
     // Always request maximum events (500) to get all events
     const limit = filters?.limit || 500;

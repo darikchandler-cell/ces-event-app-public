@@ -35,7 +35,7 @@ export default function EventsListScreen() {
   useAnalytics('EventsList');
   const [searchQuery, setSearchQuery] = useState('');
   const [showStarredOnly, setShowStarredOnly] = useState(false);
-  const [showSkippedEvents, setShowSkippedEvents] = useState(false);
+  const [showSkippedEvents, setShowSkippedEvents] = useState(true); // Default to true to show all events
   const [showTodayOnly, setShowTodayOnly] = useState(false);
   const [showRouteOnly, setShowRouteOnly] = useState(false);
   const [routeEventIds, setRouteEventIds] = useState<string[]>([]);
