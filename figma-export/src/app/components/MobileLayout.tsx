@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
 import { Calendar, Map, List, Bell, Settings, ArrowLeft, Search, Camera, X } from 'lucide-react';
+import appLogo from '@/assets/701ba633f5b64b9f3ecc3834da078f839c192663.png';
 
 interface MobileLayoutProps {
   children: ReactNode;
@@ -42,7 +43,11 @@ export function MobileLayout({
         <header className="bg-white dark:bg-[#1a1a24] border-b border-gray-200 dark:border-gray-800 px-4 py-3 shadow-sm">
           {showSearchBar ? (
             <div className="flex items-center gap-2">
-              {/* Camera Icon on the left */}
+              {/* CB Bible Icon on the left */}
+              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-white dark:bg-white flex items-center justify-center overflow-hidden">
+                <img src={appLogo} alt="CES Navigator Logo" className="w-full h-full object-cover" />
+              </div>
+              {/* Camera Icon */}
               {onCameraClick && (
                 <button
                   onClick={onCameraClick}

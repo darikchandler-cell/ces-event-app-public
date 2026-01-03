@@ -162,7 +162,7 @@ export default function WelcomeScreen() {
         </TouchableOpacity>
 
         {/* Powered by text */}
-        <Text style={styles.poweredBy}>CESbible.com</Text>
+        <Text style={styles.poweredBy}>Sponsored by CESbible.com</Text>
       </View>
     </LinearGradient>
   );
