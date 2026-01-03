@@ -30,3 +30,4 @@ echo "✅ Deployment complete!"
 echo ""
 echo "Your app is now live on Expo!"
 
+

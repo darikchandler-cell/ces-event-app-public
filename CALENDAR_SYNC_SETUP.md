@@ -84,3 +84,4 @@ Check sync status:
 3. Check database for synced events
 4. Ensure frontend is refreshing after sync
 
+
