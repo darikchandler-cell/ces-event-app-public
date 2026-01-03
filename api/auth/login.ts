@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { queryOne } from '../utils/db';
+import { query, queryOne } from '../utils/db';
 import jwt from 'jsonwebtoken';
 import { getJwtSecret, getJwtRefreshSecret } from '../utils/auth';
 import { handleError } from '../utils/error-handler';
