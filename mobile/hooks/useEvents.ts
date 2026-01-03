@@ -122,6 +122,8 @@ export function useEvents(options: UseEventsOptions = {}) {
         throw new Error('Invalid response from server');
       }
       
+      console.log(`[useEvents] API returned ${response.events.length} events, total: ${response.total || 'N/A'}, count: ${response.count || 'N/A'}`);
+      
       // Transform API response to Event type with validation
       const transformedEvents: Event[] = response.events
         .filter((e: any) => e && e.id && e.title) // Filter out invalid events
@@ -147,6 +149,7 @@ export function useEvents(options: UseEventsOptions = {}) {
           };
         });
 
+      console.log(`[useEvents] Transformed ${transformedEvents.length} events, isRefresh: ${isRefresh}`);
       setEvents(transformedEvents);
       setLastSync(new Date());
       setIsOffline(false);

@@ -228,7 +228,8 @@ class ApiService {
     endDate?: string;
     zone?: string;
     search?: string;
-  }): Promise<{ events: Event[]; count: number }> {
+    limit?: number;
+  }): Promise<{ events: Event[]; count: number; total?: number; page?: number; totalPages?: number }> {
     const params = new URLSearchParams();
     if (filters?.startDate) params.append('startDate', filters.startDate);
     if (filters?.endDate) params.append('endDate', filters.endDate);
@@ -236,10 +237,13 @@ class ApiService {
     if (filters?.search) params.append('search', filters.search);
     
     // Always request maximum events (500) to get all events
-    params.append('limit', '500');
+    const limit = filters?.limit || 500;
+    params.append('limit', limit.toString());
 
     const query = params.toString();
-    return this.request(`/calendar/events?${query}`);
+    const response = await this.request<{ events: Event[]; count: number; total?: number; page?: number; totalPages?: number }>(`/calendar/events?${query}`);
+    console.log(`[API] getEvents response: ${response.events?.length || 0} events, total: ${response.total || 'N/A'}, count: ${response.count || 'N/A'}`);
+    return response;
   }
 
   // Route endpoints
