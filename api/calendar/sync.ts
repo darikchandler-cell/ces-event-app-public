@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { google } from 'googleapis';
 import { query, queryOne } from '../utils/db';
 import { format } from 'date-fns';
+import { determineStripZone, geocodeLocation } from '../utils/location';
 
 interface GoogleEvent {
   id: string;
@@ -55,7 +56,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     } catch (error) {
       return res.status(500).json({ error: 'Invalid Google Calendar service account configuration' });
     }
-    const calendarId = process.env.GOOGLE_CALENDAR_ID;
+    let calendarId = process.env.GOOGLE_CALENDAR_ID;
+    
+    // Remove any whitespace/newlines from calendar ID
+    if (calendarId) {
+      calendarId = calendarId.trim();
+    }
 
     if (!serviceAccount.client_email || !calendarId) {
       console.error('Calendar sync config check:', {
@@ -277,126 +283,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       code: error?.code,
       name: error?.name
     });
-  }
-}
-
-function determineStripZone(location: string): string {
-  if (!location) return 'off-strip';
-
-  const locationLower = location.toLowerCase();
-
-  // North Strip landmarks
-  if (
-    locationLower.includes('wynn') ||
-    locationLower.includes('encore') ||
-    locationLower.includes('venetian') ||
-    locationLower.includes('palazzo') ||
-    locationLower.includes('treasure island')
-  ) {
-    return 'north';
-  }
-
-  // Central Strip landmarks
-  if (
-    locationLower.includes('caesars') ||
-    locationLower.includes('bellagio') ||
-    locationLower.includes('aria') ||
-    locationLower.includes('cosmopolitan') ||
-    locationLower.includes('paris') ||
-    locationLower.includes('planet hollywood')
-  ) {
-    return 'central';
-  }
-
-  // South Strip landmarks
-  if (
-    locationLower.includes('mgm') ||
-    locationLower.includes('mandalay') ||
-    locationLower.includes('luxor') ||
-    locationLower.includes('excalibur') ||
-    locationLower.includes('tropicana')
-  ) {
-    return 'south';
-  }
-
-  // Convention Center area
-  if (
-    locationLower.includes('convention center') ||
-    locationLower.includes('convention') ||
-    locationLower.includes('lvcc') ||
-    locationLower.includes('sands expo') ||
-    locationLower.includes('westgate') ||
-    locationLower.includes('sahara')
-  ) {
-    return 'convention';
-  }
-
-  // Downtown/Fremont area
-  if (
-    locationLower.includes('downtown') ||
-    locationLower.includes('fremont') ||
-    locationLower.includes('fremont street') ||
-    locationLower.includes('arts district') ||
-    locationLower.includes('container park')
-  ) {
-    return 'downtown';
-  }
-
-  // Airport area
-  if (
-    locationLower.includes('airport') ||
-    locationLower.includes('mccarran') ||
-    locationLower.includes('harry reid') ||
-    locationLower.includes('south point') ||
-    locationLower.includes('southpoint')
-  ) {
-    return 'airport';
-  }
-
-  // Check coordinates if available (you can enhance this)
-  return 'off-strip';
-}
-
-async function geocodeLocation(location: string): Promise<{ lat: number; lng: number }> {
-  // Default to Las Vegas Strip center if geocoding fails
-  const defaultCoords = { lat: 36.1147, lng: -115.1728 };
-
-  if (!location) return defaultCoords;
-
-  try {
-    const apiKey = process.env.GOOGLE_MAPS_API_KEY || process.env.GOOGLE_GEOCODING_API_KEY || '';
-    
-    if (!apiKey) {
-      console.warn('Google Maps API key not configured, using default coordinates');
-      return defaultCoords;
-    }
-
-    // Use Google Geocoding API
-    const { Client } = require('@googlemaps/google-maps-services-js');
-    const client = new Client({});
-
-    const response = await client.geocode({
-      params: {
-        address: location,
-        key: apiKey,
-      },
-    });
-
-    if (response.data.results && response.data.results.length > 0) {
-      const result = response.data.results[0];
-      if (result.geometry && result.geometry.location) {
-        return {
-          lat: result.geometry.location.lat,
-          lng: result.geometry.location.lng,
-        };
-      }
-    }
-
-    console.warn(`Geocoding failed for location: ${location}, using default coordinates`);
-    return defaultCoords;
-  } catch (error) {
-    console.error('Geocoding error:', error);
-    return defaultCoords;
   }
 }
 
