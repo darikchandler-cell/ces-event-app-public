@@ -72,13 +72,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       'SELECT COUNT(*) as count FROM events WHERE lat IS NULL OR lng IS NULL'
     );
 
-    // Check last sync time
-    const syncInfo = await query<{ oldest_update: Date; newest_update: Date }>(
-      `SELECT 
-        MIN(updated_at) as oldest_update,
-        MAX(updated_at) as newest_update
-       FROM events`
-    );
+    // Check last sync time (only if events exist)
+    let syncInfo = null;
+    if (total > 0) {
+      const syncResult = await query<{ oldest_update: Date; newest_update: Date }>(
+        `SELECT 
+          MIN(updated_at) as oldest_update,
+          MAX(updated_at) as newest_update
+         FROM events`
+      );
+      syncInfo = syncResult[0] ? {
+        oldestUpdate: syncResult[0].oldest_update,
+        newestUpdate: syncResult[0].newest_update,
+      } : null;
+    }
 
     return res.status(200).json({
       total,
@@ -99,10 +106,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         location: parseInt(missingLocation[0]?.count || '0'),
         coordinates: parseInt(missingCoords[0]?.count || '0'),
       },
-      lastSync: syncInfo[0] ? {
-        oldestUpdate: syncInfo[0].oldest_update,
-        newestUpdate: syncInfo[0].newest_update,
-      } : null,
+      lastSync: syncInfo,
     });
   } catch (error) {
     console.error('Get stats error:', error);
