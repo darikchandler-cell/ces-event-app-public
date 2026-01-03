@@ -92,6 +92,12 @@ export function useEvents(options: UseEventsOptions = {}) {
   const fetchEvents = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
       setIsRefreshing(true);
+      // Clear cache on manual refresh to ensure fresh data
+      try {
+        await AsyncStorage.removeItem(EVENTS_CACHE_KEY);
+      } catch (error) {
+        console.error('Error clearing cache:', error);
+      }
     } else {
       setIsLoading(true);
     }

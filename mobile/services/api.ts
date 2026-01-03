@@ -1,10 +1,48 @@
 import { config } from '../constants/config';
 import { storage } from '../utils/storage';
 import { Event, RouteOptimizationResult } from '../types';
+import { authService } from './auth';
 
 class ApiService {
+  private isRefreshing = false;
+  private refreshPromise: Promise<boolean> | null = null;
+
   private async getAuthToken(): Promise<string | null> {
     return await storage.getItem('authToken');
+  }
+
+  private async refreshTokenIfNeeded(): Promise<boolean> {
+    // If already refreshing, wait for the existing refresh
+    if (this.isRefreshing && this.refreshPromise) {
+      return this.refreshPromise;
+    }
+
+    // Start refresh process
+    this.isRefreshing = true;
+    this.refreshPromise = (async () => {
+      try {
+        const refreshToken = await storage.getItem('refreshToken');
+        if (!refreshToken) {
+          return false;
+        }
+
+        const result = await authService.refreshToken(refreshToken);
+        await storage.setItem('authToken', result.token);
+        await storage.setItem('refreshToken', result.refreshToken);
+        return true;
+      } catch (error) {
+        console.error('Token refresh failed:', error);
+        // Clear tokens on refresh failure
+        await storage.removeItem('authToken');
+        await storage.removeItem('refreshToken');
+        return false;
+      } finally {
+        this.isRefreshing = false;
+        this.refreshPromise = null;
+      }
+    })();
+
+    return this.refreshPromise;
   }
 
   private async request<T>(
@@ -33,6 +71,57 @@ class ApiService {
       clearTimeout(timeoutId);
 
       if (!response.ok) {
+        // Handle 401 Unauthorized - try to refresh token and retry
+        if (response.status === 401) {
+          const refreshed = await this.refreshTokenIfNeeded();
+          if (refreshed) {
+            // Retry the request with the new token
+            const newToken = await this.getAuthToken();
+            const retryResponse = await fetch(url, {
+              ...options,
+              signal: controller.signal,
+              headers: {
+                'Content-Type': 'application/json',
+                ...(newToken && { Authorization: `Bearer ${newToken}` }),
+                ...options.headers,
+              },
+            });
+
+            clearTimeout(timeoutId);
+
+            if (!retryResponse.ok) {
+              // If retry still fails, handle as normal error
+              let errorMessage = `HTTP ${retryResponse.status}`;
+              try {
+                const error = await retryResponse.json();
+                errorMessage = error.error || error.message || errorMessage;
+              } catch {
+                errorMessage = retryResponse.statusText || errorMessage;
+              }
+
+              const error = new Error('Your session has expired. Please sign in again.');
+              (error as any).originalMessage = errorMessage;
+              (error as any).statusCode = retryResponse.status;
+              throw error;
+            }
+
+            // Successfully retried, return the response
+            try {
+              return await retryResponse.json();
+            } catch {
+              const jsonError = new Error('Invalid response from server. Please try again.');
+              this.reportError(jsonError, { endpoint, method: options.method || 'GET' });
+              throw jsonError;
+            }
+          } else {
+            // Refresh failed, user needs to sign in again
+            const error = new Error('Your session has expired. Please sign in again.');
+            (error as any).statusCode = 401;
+            throw error;
+          }
+        }
+
+        // Handle other errors
         let errorMessage = `HTTP ${response.status}`;
         try {
           const error = await response.json();
@@ -44,9 +133,7 @@ class ApiService {
         
         // Create user-friendly error messages
         let userMessage = errorMessage;
-        if (response.status === 401) {
-          userMessage = 'Your session has expired. Please sign in again.';
-        } else if (response.status === 403) {
+        if (response.status === 403) {
           userMessage = 'You don\'t have permission to perform this action.';
         } else if (response.status === 404) {
           userMessage = 'The requested resource was not found.';
@@ -147,9 +234,12 @@ class ApiService {
     if (filters?.endDate) params.append('endDate', filters.endDate);
     if (filters?.zone) params.append('zone', filters.zone);
     if (filters?.search) params.append('search', filters.search);
+    
+    // Always request maximum events (500) to get all events
+    params.append('limit', '500');
 
     const query = params.toString();
-    return this.request(`/calendar/events${query ? `?${query}` : ''}`);
+    return this.request(`/calendar/events?${query}`);
   }
 
   // Route endpoints
