@@ -14,46 +14,90 @@ export interface LoginResponse {
 class AuthService {
   async verifyCode(code: string): Promise<boolean> {
     try {
-      const response = await fetch(`${config.apiUrl}/auth/verify-code`, {
+      const url = `${config.apiUrl}/auth/verify-code`;
+      console.log('🔍 Verifying code:', code);
+      console.log('🌐 API URL:', url);
+      
+      const response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code }),
       });
+      
+      console.log('📡 Response status:', response.status);
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        console.error('❌ Verify code failed:', errorData);
+        return false;
+      }
+      
+      const data = await response.json();
+      console.log('✅ Verify code response:', data);
       return response.ok;
     } catch (error) {
-      console.error('Verify code error:', error);
+      console.error('❌ Verify code error:', error);
+      console.error('Error details:', error instanceof Error ? error.message : String(error));
       return false;
     }
   }
 
   async register(email: string, accessCode: string): Promise<LoginResponse> {
-    const response = await fetch(`${config.apiUrl}/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, accessCode }),
-    });
+    try {
+      const response = await fetch(`${config.apiUrl}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, accessCode }),
+      });
 
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Registration failed');
+      if (!response.ok) {
+        let errorMessage = 'Registration failed';
+        try {
+          const error = await response.json();
+          errorMessage = error.message || error.error || errorMessage;
+        } catch {
+          // If JSON parsing fails, use status text
+          errorMessage = response.statusText || errorMessage;
+        }
+        throw new Error(errorMessage);
+      }
+
+      return await response.json();
+    } catch (error) {
+      if (error instanceof Error) {
+        throw error;
+      }
+      throw new Error('Network error. Please check your connection and try again.');
     }
-
-    return response.json();
   }
 
   async login(email: string, accessCode?: string): Promise<LoginResponse> {
-    const response = await fetch(`${config.apiUrl}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, accessCode }),
-    });
+    try {
+      const response = await fetch(`${config.apiUrl}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, accessCode }),
+      });
 
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Login failed');
+      if (!response.ok) {
+        let errorMessage = 'Login failed';
+        try {
+          const error = await response.json();
+          errorMessage = error.message || error.error || errorMessage;
+        } catch {
+          // If JSON parsing fails, use status text
+          errorMessage = response.statusText || errorMessage;
+        }
+        throw new Error(errorMessage);
+      }
+
+      return await response.json();
+    } catch (error) {
+      if (error instanceof Error) {
+        throw error;
+      }
+      throw new Error('Network error. Please check your connection and try again.');
     }
-
-    return response.json();
   }
 
   async verifyToken(token: string): Promise<any> {
