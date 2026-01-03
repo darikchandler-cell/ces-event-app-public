@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import * as SecureStore from 'expo-secure-store';
 import { authService } from '../services/auth';
+import { storage } from '../utils/storage';
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -24,7 +24,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const checkAuth = async () => {
     try {
-      const token = await SecureStore.getItemAsync('authToken');
+      const token = await storage.getItem('authToken');
       if (token) {
         // Verify token with backend
         const userData = await authService.verifyToken(token);
@@ -32,7 +32,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setUser(userData);
           setIsAuthenticated(true);
         } else {
-          await SecureStore.deleteItemAsync('authToken');
+          await storage.removeItem('authToken');
         }
       }
     } catch (error) {
@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = async (email: string, accessCode?: string) => {
     try {
       const result = await authService.login(email, accessCode);
-      await SecureStore.setItemAsync('authToken', result.token);
+      await storage.setItem('authToken', result.token);
       setUser(result.user);
       setIsAuthenticated(true);
     } catch (error) {
@@ -56,7 +56,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const register = async (email: string, accessCode: string) => {
     try {
       const result = await authService.register(email, accessCode);
-      await SecureStore.setItemAsync('authToken', result.token);
+      await storage.setItem('authToken', result.token);
       setUser(result.user);
       setIsAuthenticated(true);
     } catch (error) {
@@ -66,7 +66,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     try {
-      await SecureStore.deleteItemAsync('authToken');
+      await storage.removeItem('authToken');
       setUser(null);
       setIsAuthenticated(false);
     } catch (error) {

@@ -1,10 +1,10 @@
 import { config } from '../constants/config';
-import * as SecureStore from 'expo-secure-store';
+import { storage } from '../utils/storage';
 import { Event, RouteOptimizationResult } from '../types';
 
 class ApiService {
   private async getAuthToken(): Promise<string | null> {
-    return await SecureStore.getItemAsync('authToken');
+    return await storage.getItem('authToken');
   }
 
   private async request<T>(
@@ -13,16 +13,24 @@ class ApiService {
   ): Promise<T> {
     const token = await this.getAuthToken();
     const url = `${config.apiUrl}${endpoint}`;
+    const timeout = 30000; // 30 seconds timeout
+
+    // Create abort controller for timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeout);
 
     try {
       const response = await fetch(url, {
         ...options,
+        signal: controller.signal,
         headers: {
           'Content-Type': 'application/json',
           ...(token && { Authorization: `Bearer ${token}` }),
           ...options.headers,
         },
       });
+
+      clearTimeout(timeoutId);
 
       if (!response.ok) {
         let errorMessage = `HTTP ${response.status}`;
@@ -34,7 +42,24 @@ class ApiService {
           errorMessage = response.statusText || errorMessage;
         }
         
-        const error = new Error(errorMessage);
+        // Create user-friendly error messages
+        let userMessage = errorMessage;
+        if (response.status === 401) {
+          userMessage = 'Your session has expired. Please sign in again.';
+        } else if (response.status === 403) {
+          userMessage = 'You don\'t have permission to perform this action.';
+        } else if (response.status === 404) {
+          userMessage = 'The requested resource was not found.';
+        } else if (response.status === 429) {
+          userMessage = 'Too many requests. Please try again later.';
+        } else if (response.status >= 500) {
+          userMessage = 'Server error. Please try again later.';
+        }
+        
+        const error = new Error(userMessage);
+        (error as any).originalMessage = errorMessage;
+        (error as any).statusCode = response.status;
+        
         // Report API errors (but not 4xx client errors)
         if (response.status >= 500) {
           this.reportError(error, { endpoint, method: options.method || 'GET', status: response.status });
@@ -45,15 +70,33 @@ class ApiService {
       try {
         return await response.json();
       } catch (error) {
-        const jsonError = new Error('Invalid JSON response from server');
+        const jsonError = new Error('Invalid response from server. Please try again.');
         this.reportError(jsonError, { endpoint, method: options.method || 'GET' });
         throw jsonError;
       }
     } catch (error) {
-      // Report network errors and other exceptions
-      if (error instanceof Error && !error.message.includes('HTTP 4')) {
-        this.reportError(error, { endpoint, method: options.method || 'GET' });
+      clearTimeout(timeoutId);
+      
+      // Handle timeout and network errors
+      if (error instanceof Error) {
+        if (error.name === 'AbortError' || error.message.includes('timeout')) {
+          const timeoutError = new Error('Request timed out. Please check your connection and try again.');
+          this.reportError(timeoutError, { endpoint, method: options.method || 'GET' });
+          throw timeoutError;
+        }
+        
+        if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
+          const networkError = new Error('Network error. Please check your internet connection.');
+          this.reportError(networkError, { endpoint, method: options.method || 'GET' });
+          throw networkError;
+        }
+        
+        // Report other errors (but not 4xx client errors)
+        if (!error.message.includes('HTTP 4') && !(error as any).statusCode) {
+          this.reportError(error, { endpoint, method: options.method || 'GET' });
+        }
       }
+      
       throw error;
     }
   }
