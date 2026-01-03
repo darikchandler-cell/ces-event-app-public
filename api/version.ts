@@ -1,5 +1,27 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { setCorsHeaders, handleCorsPreflight } from './utils/cors';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+
+// Read package.json version at module load time (works in Vercel)
+let packageVersion = '1.0.0';
+try {
+  // Try to read from api/package.json first
+  const apiPackagePath = join(process.cwd(), 'package.json');
+  const apiPackage = JSON.parse(readFileSync(apiPackagePath, 'utf-8'));
+  packageVersion = apiPackage.version || packageVersion;
+} catch (error) {
+  // Fallback: try to read from root package.json
+  try {
+    const rootPackagePath = join(process.cwd(), '..', 'package.json');
+    const rootPackage = JSON.parse(readFileSync(rootPackagePath, 'utf-8'));
+    packageVersion = rootPackage.version || packageVersion;
+  } catch (rootError) {
+    // If both fail, use env var or default
+    packageVersion = process.env.APP_VERSION || process.env.npm_package_version || '1.0.0';
+    console.warn('Could not read package.json, using default version:', packageVersion);
+  }
+}
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Set CORS headers for all requests
@@ -15,17 +37,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    // Get package.json version from environment or use default
-    // In Vercel, we can't reliably read package.json at runtime in serverless functions
-    // So we use the version from package.json as a fallback, or get it from env var
-    const packageVersion = process.env.APP_VERSION || '1.0.0';
-
-    // Get Vercel environment variables
-    const vercelEnv = process.env.VERCEL_ENV || 'development';
+    // Get Vercel environment variables (available on Vercel)
+    const vercelEnv = process.env.VERCEL_ENV || process.env.NODE_ENV || 'development';
     const vercelUrl = process.env.VERCEL_URL || '';
-    const gitCommitSha = process.env.VERCEL_GIT_COMMIT_SHA || '';
-    const gitCommitRef = process.env.VERCEL_GIT_COMMIT_REF || '';
-    const gitCommitMessage = process.env.VERCEL_GIT_COMMIT_MESSAGE || '';
+    const gitCommitSha = process.env.VERCEL_GIT_COMMIT_SHA || process.env.GIT_COMMIT_SHA || '';
+    const gitCommitRef = process.env.VERCEL_GIT_COMMIT_REF || process.env.GIT_BRANCH || '';
+    const gitCommitMessage = process.env.VERCEL_GIT_COMMIT_MESSAGE || process.env.GIT_COMMIT_MESSAGE || '';
     const vercelDeploymentUrl = process.env.VERCEL_DEPLOYMENT_URL || '';
     const isVercel = !!process.env.VERCEL;
 
@@ -52,7 +69,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     console.error('Version endpoint error:', error);
     return res.status(500).json({ 
       error: 'Failed to get version info',
-      version: '1.0.0', // Fallback version
+      version: packageVersion, // Use the package version we read
     });
   }
 }

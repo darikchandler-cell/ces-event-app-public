@@ -23,6 +23,10 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 lerna-debug.log*
+logs/*.log
+*.log
+!package-lock.json
+deployment*.log
 
 # IDE
 .vscode/

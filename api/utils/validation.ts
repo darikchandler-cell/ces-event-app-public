@@ -29,3 +29,4 @@ export function isValidLongitude(lng: number): boolean {
   return !isNaN(lng) && lng >= -180 && lng <= 180;
 }
 
+
