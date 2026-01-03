@@ -58,8 +58,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const includeSkippedParam = req.query.includeSkipped;
     // Explicitly check: undefined, 'true', or any truthy value = include skipped events
     // Only 'false' (as string) = exclude skipped events
-    const includeSkipped = includeSkippedParam === undefined || includeSkippedParam === 'true' || includeSkippedParam === true;
-    const excludeSkipped = includeSkippedParam === 'false' || includeSkippedParam === false;
+    const includeSkippedParamValue = Array.isArray(includeSkippedParam) ? includeSkippedParam[0] : includeSkippedParam;
+    const includeSkipped = includeSkippedParamValue === undefined || includeSkippedParamValue === 'true';
+    const excludeSkipped = includeSkippedParamValue === 'false';
     
     console.log(`[events.ts] ========== CRITICAL FIX LOG ==========`);
     console.log(`[events.ts] includeSkippedParam="${includeSkippedParam}" (type: ${typeof includeSkippedParam})`);
