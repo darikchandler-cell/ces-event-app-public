@@ -152,9 +152,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       total: events.length,
       timestamp: new Date().toISOString(),
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Calendar sync error:', error);
-    return res.status(500).json({ error: 'Failed to sync calendar' });
+    const errorMessage = error?.message || String(error);
+    
+    // Return more specific error messages
+    if (errorMessage.includes('Invalid Google Calendar service account') || errorMessage.includes('service account')) {
+      return res.status(500).json({ error: 'Google Calendar service account not configured properly' });
+    }
+    if (errorMessage.includes('calendar') && errorMessage.includes('not found')) {
+      return res.status(500).json({ error: 'Google Calendar not found. Please check the calendar ID.' });
+    }
+    if (errorMessage.includes('permission') || errorMessage.includes('access')) {
+      return res.status(500).json({ error: 'Permission denied. Service account needs access to the calendar.' });
+    }
+    if (errorMessage.includes('authentication') || errorMessage.includes('credentials')) {
+      return res.status(500).json({ error: 'Google Calendar authentication failed. Check service account credentials.' });
+    }
+    
+    return res.status(500).json({ 
+      error: 'Failed to sync calendar',
+      details: process.env.NODE_ENV === 'development' ? errorMessage : undefined
+    });
   }
 }
 
