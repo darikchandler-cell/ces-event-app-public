@@ -31,7 +31,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const calendarId = process.env.GOOGLE_CALENDAR_ID;
 
     if (!serviceAccount.client_email || !calendarId) {
-      return res.status(500).json({ error: 'Google Calendar not configured' });
+      console.error('Calendar sync config check:', {
+        hasClientEmail: !!serviceAccount.client_email,
+        hasCalendarId: !!calendarId,
+        calendarIdLength: calendarId?.length || 0,
+      });
+      return res.status(500).json({ 
+        error: 'Google Calendar not configured',
+        details: !serviceAccount.client_email ? 'Missing service account email' : 'Missing calendar ID'
+      });
     }
 
     // Authenticate with Google
@@ -49,14 +57,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const futureDate = new Date();
     futureDate.setDate(futureDate.getDate() + 30); // Get events for next 30 days
 
-    const response = await calendar.events.list({
-      calendarId: calendarId,
-      timeMin: now.toISOString(),
-      timeMax: futureDate.toISOString(),
-      singleEvents: true,
-      orderBy: 'startTime',
-      maxResults: 2500,
-    });
+    let response;
+    try {
+      response = await calendar.events.list({
+        calendarId: calendarId,
+        timeMin: now.toISOString(),
+        timeMax: futureDate.toISOString(),
+        singleEvents: true,
+        orderBy: 'startTime',
+        maxResults: 2500,
+      });
+    } catch (googleError: any) {
+      console.error('Google Calendar API error:', googleError);
+      const errorMsg = googleError?.message || String(googleError);
+      if (errorMsg.includes('not found') || errorMsg.includes('404')) {
+        return res.status(500).json({ error: 'Calendar not found. Please check the calendar ID.' });
+      }
+      if (errorMsg.includes('permission') || errorMsg.includes('403')) {
+        return res.status(500).json({ error: 'Permission denied. Service account needs access to the calendar.' });
+      }
+      throw googleError;
+    }
 
     const events = response.data.items || [];
     let synced = 0;
