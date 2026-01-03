@@ -4,6 +4,7 @@ import { Event } from '../../data/mockData';
 import { format } from 'date-fns';
 import { useState, useEffect } from 'react';
 import { useTheme } from 'next-themes';
+import { getApiUrl } from '@/utils/api';
 
 interface SettingsScreenProps {
   userEmail: string;
@@ -38,7 +39,7 @@ export function SettingsScreen({
     const loadVersionInfo = async () => {
       try {
         // Use the API URL from environment or default to localhost
-        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+        const apiUrl = getApiUrl();
         const response = await fetch(`${apiUrl}/version`);
         if (response.ok) {
           const data = await response.json();

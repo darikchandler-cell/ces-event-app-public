@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X, Calendar, MapPin, Clock, FileText } from 'lucide-react';
 import { DateTimePicker } from './ui/datetime-picker';
+import { getApiUrl } from '@/utils/api';
 
 interface AddEventModalProps {
   isOpen: boolean;
@@ -60,7 +61,7 @@ export function AddEventModal({ isOpen, onClose, onSuccess }: AddEventModalProps
         return;
       }
 
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+      const apiUrl = getApiUrl();
       const response = await fetch(`${apiUrl}/calendar/create`, {
         method: 'POST',
         headers: {

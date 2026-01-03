@@ -3,6 +3,7 @@ import { Calendar, Map, List, Bell, Settings, ArrowLeft, Search, Camera, X, Cloc
 import appLogo from '@/assets/701ba633f5b64b9f3ecc3834da078f839c192663.png';
 import { getRecentSearches, saveRecentSearch } from '../../utils/recentSearches';
 import { Event } from '../data/mockData';
+import { getApiUrl } from '@/utils/api';
 
 interface MobileLayoutProps {
   children: ReactNode;
@@ -375,8 +376,8 @@ function TechStackPopup({ onClose }: TechStackPopupProps) {
   useEffect(() => {
     const loadVersionInfo = async () => {
       try {
-        // Use the API URL from environment or default to localhost
-        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+        // Use the API URL from utility function
+        const apiUrl = getApiUrl();
         const response = await fetch(`${apiUrl}/version`);
         if (response.ok) {
           const data = await response.json();

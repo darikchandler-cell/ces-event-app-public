@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, Loader2, Mail } from 'lucide-react';
 import { toast } from 'sonner';
+import { getApiUrl } from '@/utils/api';
 
 interface EmailRegistrationScreenProps {
   onSubmit: (email: string) => void;
@@ -34,7 +35,7 @@ export function EmailRegistrationScreen({ onSubmit, onBack, accessCode }: EmailR
     setError('');
 
     try {
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+      const apiUrl = getApiUrl();
       
       // Try to register first
       const registerResponse = await fetch(`${apiUrl}/auth/register`, {
