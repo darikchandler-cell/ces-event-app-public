@@ -48,10 +48,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     let paramCount = 1;
 
     // Filter out skipped events
+    // TEMPORARILY DISABLED: User reports seeing only 12 events when there should be 163
+    // If skippedEventIds.length > 0, log it but don't filter for now
     if (skippedEventIds.length > 0) {
-      filters.push(`id != ALL($${paramCount}::uuid[])`);
-      params.push(skippedEventIds);
-      paramCount++;
+      console.log(`[events.ts] WARNING: User has ${skippedEventIds.length} skipped events, but filtering is temporarily disabled for debugging`);
+      // filters.push(`id != ALL($${paramCount}::uuid[])`);
+      // params.push(skippedEventIds);
+      // paramCount++;
     }
 
     // Date filters
