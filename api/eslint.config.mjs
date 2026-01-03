@@ -30,6 +30,8 @@ export default [
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
     },
   },
-  { ignores: ['node_modules/**', 'dist/**'] },
+  { 
+    ignores: ['node_modules/**', 'dist/**', '__tests__/**', '*.test.ts'] 
+  },
 ];
 

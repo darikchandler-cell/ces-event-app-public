@@ -4,13 +4,6 @@ import jwt from 'jsonwebtoken';
 import { getJwtSecret } from '../utils/auth';
 import { setCorsHeaders, handleCorsPreflight } from '../utils/cors';
 
-interface EventFilters {
-  startDate?: string;
-  endDate?: string;
-  zone?: string;
-  search?: string;
-}
-
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Set CORS headers for all requests
   setCorsHeaders(req, res);
