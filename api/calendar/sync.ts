@@ -82,7 +82,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // Fetch events from calendar
     const now = new Date();
     const futureDate = new Date();
-    futureDate.setDate(futureDate.getDate() + 30); // Get events for next 30 days
+    // Extend to 90 days to capture all CES events (hundreds of events)
+    futureDate.setDate(futureDate.getDate() + 90); // Get events for next 90 days
 
     let response;
     try {

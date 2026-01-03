@@ -88,7 +88,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       paramCount += 3;
     }
 
+    // Pagination support
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 500; // Increased default limit to 500
+    const offset = (page - 1) * limit;
+
     const whereClause = filters.length > 0 ? `WHERE ${filters.join(' AND ')}` : '';
+    
+    // Get total count for pagination (using same params as main query)
+    const countQuery = `SELECT COUNT(*) as total FROM events ${whereClause}`;
+    const countResult = await query<{ total: string }>(countQuery, params);
+    const total = parseInt(countResult[0]?.total || '0');
+
+    // Add pagination parameters
+    const limitParam = paramCount;
+    const offsetParam = paramCount + 1;
+    const queryParams = [...params, limit, offset];
+
     const queryString = `
       SELECT 
         id, google_event_id, title, location, address, 
@@ -96,10 +112,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       FROM events
       ${whereClause}
       ORDER BY start_time ASC
-      LIMIT 100
+      LIMIT $${limitParam} OFFSET $${offsetParam}
     `;
 
-    const events = await query(queryString, params);
+    const events = await query(queryString, queryParams);
 
     return res.status(200).json({
       events: events.map((event) => ({
@@ -117,6 +133,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         starred: starredEventIds.includes(event.id),
       })),
       count: events.length,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
     });
   } catch (error) {
     console.error('Get events error:', error);
