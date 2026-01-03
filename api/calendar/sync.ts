@@ -103,11 +103,37 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     } catch (googleError: any) {
       console.error('Google Calendar API error:', googleError);
       const errorMsg = googleError?.message || String(googleError);
-      if (errorMsg.includes('not found') || errorMsg.includes('404')) {
-        return res.status(500).json({ error: 'Calendar not found. Please check the calendar ID.' });
+      const errorCode = googleError?.code;
+      const statusCode = googleError?.response?.status;
+      
+      // Log detailed error information
+      if (googleError?.response?.data) {
+        console.error('Google API error details:', JSON.stringify(googleError.response.data, null, 2));
       }
-      if (errorMsg.includes('permission') || errorMsg.includes('403')) {
-        return res.status(500).json({ error: 'Permission denied. Service account needs access to the calendar.' });
+      
+      if (errorMsg.includes('not found') || errorMsg.includes('404') || statusCode === 404 || errorCode === 404) {
+        return res.status(500).json({ 
+          error: 'Calendar not found. Please check the calendar ID.',
+          details: {
+            calendarId: calendarId,
+            serviceAccountEmail: serviceAccount.client_email,
+            message: errorMsg,
+            code: errorCode,
+            status: statusCode,
+            suggestion: 'Verify the calendar is shared with the service account and the calendar ID is correct.'
+          }
+        });
+      }
+      if (errorMsg.includes('permission') || errorMsg.includes('403') || statusCode === 403 || errorCode === 403) {
+        return res.status(500).json({ 
+          error: 'Permission denied. Service account needs access to the calendar.',
+          details: {
+            calendarId: calendarId,
+            serviceAccountEmail: serviceAccount.client_email,
+            message: errorMsg,
+            suggestion: 'Share the calendar with ' + serviceAccount.client_email + ' with "See all event details" permission.'
+          }
+        });
       }
       throw googleError;
     }
@@ -291,6 +317,40 @@ function determineStripZone(location: string): string {
     locationLower.includes('tropicana')
   ) {
     return 'south';
+  }
+
+  // Convention Center area
+  if (
+    locationLower.includes('convention center') ||
+    locationLower.includes('convention') ||
+    locationLower.includes('lvcc') ||
+    locationLower.includes('sands expo') ||
+    locationLower.includes('westgate') ||
+    locationLower.includes('sahara')
+  ) {
+    return 'convention';
+  }
+
+  // Downtown/Fremont area
+  if (
+    locationLower.includes('downtown') ||
+    locationLower.includes('fremont') ||
+    locationLower.includes('fremont street') ||
+    locationLower.includes('arts district') ||
+    locationLower.includes('container park')
+  ) {
+    return 'downtown';
+  }
+
+  // Airport area
+  if (
+    locationLower.includes('airport') ||
+    locationLower.includes('mccarran') ||
+    locationLower.includes('harry reid') ||
+    locationLower.includes('south point') ||
+    locationLower.includes('southpoint')
+  ) {
+    return 'airport';
   }
 
   // Check coordinates if available (you can enhance this)
