@@ -175,7 +175,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   } catch (error: any) {
     console.error('Calendar sync error:', error);
+    console.error('Error stack:', error?.stack);
+    console.error('Error name:', error?.name);
+    console.error('Error code:', error?.code);
     const errorMessage = error?.message || String(error);
+    
+    // Log full error details for debugging
+    if (error?.response) {
+      console.error('Google API response error:', error.response.data);
+      console.error('Google API status:', error.response.status);
+      console.error('Google API headers:', error.response.headers);
+    }
     
     // Return more specific error messages
     if (errorMessage.includes('Invalid Google Calendar service account') || errorMessage.includes('service account')) {
@@ -184,16 +194,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (errorMessage.includes('calendar') && errorMessage.includes('not found')) {
       return res.status(500).json({ error: 'Google Calendar not found. Please check the calendar ID.' });
     }
-    if (errorMessage.includes('permission') || errorMessage.includes('access')) {
+    if (errorMessage.includes('permission') || errorMessage.includes('access') || errorMessage.includes('403')) {
       return res.status(500).json({ error: 'Permission denied. Service account needs access to the calendar.' });
     }
-    if (errorMessage.includes('authentication') || errorMessage.includes('credentials')) {
+    if (errorMessage.includes('authentication') || errorMessage.includes('credentials') || errorMessage.includes('401')) {
       return res.status(500).json({ error: 'Google Calendar authentication failed. Check service account credentials.' });
     }
     
     return res.status(500).json({ 
       error: 'Failed to sync calendar',
-      details: process.env.NODE_ENV === 'development' ? errorMessage : undefined
+      details: errorMessage,
+      code: error?.code,
+      name: error?.name
     });
   }
 }

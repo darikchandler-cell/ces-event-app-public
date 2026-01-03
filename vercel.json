@@ -1,5 +1,7 @@
 {
+  "version": 2,
   "buildCommand": "cd api && npx tsc --noEmit",
-  "installCommand": "cd api && npm install"
+  "installCommand": "cd api && npm install",
+  "outputDirectory": "public"
 }
 
