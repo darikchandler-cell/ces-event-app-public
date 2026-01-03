@@ -33,6 +33,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       [decoded.userId]
     );
     const skippedEventIds = skippedEvents.map((e) => e.event_id);
+    console.log(`[events.ts] User ${decoded.userId} has ${skippedEventIds.length} skipped events`);
 
     // Get user's starred events
     const starredEvents = await query<{ event_id: string }>(
@@ -75,8 +76,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // Search filter
     if (req.query.search) {
+      // #region agent log
+      fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'calendar/events.ts:77',message:'Search input check',data:{searchLength:req.query.search?.length,searchType:typeof req.query.search},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix',hypothesisId:'B'})}).catch(()=>{});
+      // #endregion
+      const searchStr = String(req.query.search);
+      if (searchStr.length > 200) {
+        return res.status(400).json({ error: 'Search term must be 200 characters or less' });
+      }
       filters.push(`(title ILIKE $${paramCount} OR location ILIKE $${paramCount + 1} OR description ILIKE $${paramCount + 2})`);
-      const searchTerm = `%${req.query.search}%`;
+      const searchTerm = `%${searchStr}%`;
       params.push(searchTerm, searchTerm, searchTerm);
       paramCount += 3;
     }
@@ -92,6 +100,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const countQuery = `SELECT COUNT(*) as total FROM events ${whereClause}`;
     const countResult = await query<{ total: string }>(countQuery, params);
     const total = parseInt(countResult[0]?.total || '0');
+    console.log(`[events.ts] Query filters: ${filters.length > 0 ? filters.join(', ') : 'none'}, Total events matching: ${total}`);
 
     // Add pagination parameters
     const limitParam = paramCount;
@@ -109,6 +118,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     `;
 
     const events = await query(queryString, queryParams);
+    console.log(`[events.ts] Returning ${events.length} events (limit: ${limit}, offset: ${offset}, total: ${total})`);
 
     return res.status(200).json({
       events: events.map((event) => ({
