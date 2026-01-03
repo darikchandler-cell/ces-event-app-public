@@ -1,7 +1,18 @@
 {
   "version": 2,
-  "buildCommand": "cd api && npx tsc --noEmit",
-  "installCommand": "cd api && npm install",
+  "buildCommand": "cd api && npm install && npx tsc --noEmit && cd ../mobile && npm install && npx expo export:web --output-dir ../public",
+  "installCommand": "cd mobile && npm install && cd ../api && npm install",
+  "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/$1"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ],
   "crons": [
     {
       "path": "/api/calendar/sync",

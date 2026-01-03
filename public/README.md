@@ -1,1 +1,1 @@
-# Public directory for Vercel
+# Public directory for web app
