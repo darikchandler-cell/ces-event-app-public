@@ -57,10 +57,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(500).json({ error: 'Invalid Google Calendar service account configuration' });
     }
     let calendarId = process.env.GOOGLE_CALENDAR_ID;
+    const originalCalendarId = calendarId;
     
     // Remove any whitespace/newlines from calendar ID
     if (calendarId) {
       calendarId = calendarId.trim();
+    }
+
+    // Log for debugging
+    if (originalCalendarId !== calendarId) {
+      console.log('Calendar ID had whitespace - trimmed:', {
+        original: `"${originalCalendarId}"`,
+        trimmed: `"${calendarId}"`,
+        originalLength: originalCalendarId?.length || 0,
+        trimmedLength: calendarId?.length || 0,
+      });
     }
 
     if (!serviceAccount.client_email || !calendarId) {
