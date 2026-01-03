@@ -121,7 +121,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(500).json({ 
           error: 'Calendar not found. Please check the calendar ID.',
           details: {
-            calendarId: calendarId,
+            calendarId: calendarId.trim(), // Show trimmed version in error
+            calendarIdLength: calendarId?.length || 0,
             serviceAccountEmail: serviceAccount.client_email,
             message: errorMsg,
             code: errorCode,
