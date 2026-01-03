@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "buildCommand": "cd api && npm install && npx tsc --noEmit --skipLibCheck && cd ../mobile && npm install && npx expo export --platform web && mkdir -p ../public && cp -r dist/* ../public/",
-  "installCommand": "cd mobile && npm install && cd ../api && npm install",
+  "buildCommand": "cd api && npm install && npx tsc --noEmit --skipLibCheck && cd ../figma-export && npm install && npm run build && mkdir -p ../public && cp -r dist/* ../public/",
+  "installCommand": "cd figma-export && npm install && cd ../api && npm install",
   "outputDirectory": "public",
   "rewrites": [
     {
