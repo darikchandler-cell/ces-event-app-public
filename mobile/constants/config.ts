@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 
 export const config = {
-  apiUrl: process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000/api',
+  apiUrl: process.env.EXPO_PUBLIC_API_URL || 'https://ces-event-app-makersdarik.vercel.app/api',
   googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || '',
   googlePlacesApiKey: process.env.EXPO_PUBLIC_GOOGLE_PLACES_API_KEY || '',
   googleAnalyticsId: process.env.EXPO_PUBLIC_GOOGLE_ANALYTICS_ID || '',
