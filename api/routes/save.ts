@@ -3,19 +3,21 @@ import { query, queryOne } from '../utils/db';
 import jwt from 'jsonwebtoken';
 import { getJwtSecret } from '../utils/auth';
 import { handleError } from '../utils/error-handler';
+import { setCorsHeaders, handleCorsPreflight } from '../utils/cors';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  // #region agent log
+  fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'routes/save.ts:7',message:'Handler entry',data:{method:req.method,hasOrigin:!!req.headers.origin,origin:req.headers.origin},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix',hypothesisId:'A'})}).catch(()=>{});
+  // #endregion
   // Set CORS headers for all requests
-  const origin = req.headers.origin || '*';
-  res.setHeader('Access-Control-Allow-Origin', origin);
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Max-Age', '86400'); // 24 hours
+  setCorsHeaders(req, res);
+  // #region agent log
+  fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'routes/save.ts:10',message:'CORS config check',data:{origin:req.headers.origin,usingCorsUtility:true},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix',hypothesisId:'A'})}).catch(()=>{});
+  // #endregion
 
   // Handle CORS preflight
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+  if (handleCorsPreflight(req, res)) {
+    return;
   }
 
   if (req.method !== 'POST') {
@@ -30,11 +32,35 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const token = authHeader.substring(7);
     const decoded = jwt.verify(token, getJwtSecret()) as { userId: string };
+    // #region agent log
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'routes/save.ts:32',message:'Auth verified',data:{userId:decoded.userId},timestamp:Date.now(),sessionId:'debug-session',runId:'audit-run',hypothesisId:'D'})}).catch(()=>{});
+    // #endregion
 
     const { name, eventIds, optimizedOrder } = req.body;
+    // #region agent log
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'routes/save.ts:35',message:'Input validation check',data:{nameLength:name?.length,nameType:typeof name,eventIdsLength:eventIds?.length,eventIdsIsArray:Array.isArray(eventIds),optimizedOrderLength:optimizedOrder?.length},timestamp:Date.now(),sessionId:'debug-session',runId:'audit-run',hypothesisId:'B'})}).catch(()=>{});
+    // #endregion
 
     if (!name || !eventIds || !Array.isArray(eventIds)) {
       return res.status(400).json({ error: 'Name and event IDs are required' });
+    }
+
+    // Validate input lengths and sizes
+    if (typeof name !== 'string' || name.length === 0 || name.length > 255) {
+      return res.status(400).json({ error: 'Name must be a string between 1 and 255 characters' });
+    }
+
+    if (eventIds.length === 0) {
+      return res.status(400).json({ error: 'At least one event ID is required' });
+    }
+
+    if (eventIds.length > 100) {
+      return res.status(400).json({ error: 'Maximum 100 event IDs allowed' });
+    }
+
+    // Validate event IDs are strings/UUIDs
+    if (!eventIds.every((id: any) => typeof id === 'string' && id.length > 0)) {
+      return res.status(400).json({ error: 'All event IDs must be non-empty strings' });
     }
 
     // Deactivate existing routes with same name

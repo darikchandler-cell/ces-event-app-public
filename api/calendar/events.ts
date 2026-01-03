@@ -47,26 +47,37 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const params: any[] = [];
     let paramCount = 1;
 
-    // Filter out skipped events
-    // TEMPORARILY DISABLED: User reports seeing only 12 events when there should be 163
-    // If skippedEventIds.length > 0, log it but don't filter for now
-    if (skippedEventIds.length > 0) {
-      console.log(`[events.ts] WARNING: User has ${skippedEventIds.length} skipped events, but filtering is temporarily disabled for debugging`);
-      // filters.push(`id != ALL($${paramCount}::uuid[])`);
-      // params.push(skippedEventIds);
-      // paramCount++;
+    // Filter out skipped events (unless includeSkipped is true)
+    const includeSkipped = req.query.includeSkipped === 'true';
+    if (skippedEventIds.length > 0 && !includeSkipped) {
+      filters.push(`id != ALL($${paramCount}::uuid[])`);
+      params.push(skippedEventIds);
+      paramCount++;
+    }
+    if (includeSkipped && skippedEventIds.length > 0) {
+      console.log(`[events.ts] Including ${skippedEventIds.length} skipped events as requested`);
     }
 
     // Date filters
     if (req.query.startDate) {
+      const startDateStr = String(req.query.startDate);
+      const startDate = new Date(startDateStr);
+      if (isNaN(startDate.getTime())) {
+        return res.status(400).json({ error: 'Invalid startDate format. Use ISO 8601 format.' });
+      }
       filters.push(`start_time >= $${paramCount}`);
-      params.push(new Date(req.query.startDate as string));
+      params.push(startDate);
       paramCount++;
     }
 
     if (req.query.endDate) {
+      const endDateStr = String(req.query.endDate);
+      const endDate = new Date(endDateStr);
+      if (isNaN(endDate.getTime())) {
+        return res.status(400).json({ error: 'Invalid endDate format. Use ISO 8601 format.' });
+      }
       filters.push(`start_time <= $${paramCount}`);
-      params.push(new Date(req.query.endDate as string));
+      params.push(endDate);
       paramCount++;
     }
 
@@ -93,8 +104,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     // Pagination support
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 500; // Increased default limit to 500
+    const pageRaw = req.query.page ? parseInt(req.query.page as string) : 1;
+    const limitRaw = req.query.limit ? parseInt(req.query.limit as string) : 500;
+    
+    // Validate pagination parameters
+    if (isNaN(pageRaw) || pageRaw < 1) {
+      return res.status(400).json({ error: 'Page must be a positive integer' });
+    }
+    if (isNaN(limitRaw) || limitRaw < 1 || limitRaw > 500) {
+      return res.status(400).json({ error: 'Limit must be between 1 and 500' });
+    }
+    
+    const page = pageRaw;
+    const limit = limitRaw;
     const offset = (page - 1) * limit;
 
     const whereClause = filters.length > 0 ? `WHERE ${filters.join(' AND ')}` : '';

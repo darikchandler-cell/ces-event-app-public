@@ -3,19 +3,15 @@ import { query, queryOne } from '../utils/db';
 import jwt from 'jsonwebtoken';
 import { Client } from '@googlemaps/google-maps-services-js';
 import { getJwtSecret } from '../utils/auth';
+import { setCorsHeaders, handleCorsPreflight } from '../utils/cors';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Set CORS headers for all requests
-  const origin = req.headers.origin || '*';
-  res.setHeader('Access-Control-Allow-Origin', origin);
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Max-Age', '86400'); // 24 hours
+  setCorsHeaders(req, res);
 
   // Handle CORS preflight
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+  if (handleCorsPreflight(req, res)) {
+    return;
   }
 
   if (req.method !== 'POST') {
@@ -32,11 +28,49 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const token = authHeader.substring(7);
     const decoded = jwt.verify(token, getJwtSecret()) as { userId: string };
 
-    const { eventIds, currentLocation } = req.body;
+    const { eventIds, currentLocation, prioritizeStarred = true, minStayMinutes = 15 } = req.body;
+
+    // Validate minStayMinutes if provided
+    if (minStayMinutes !== undefined) {
+      const minStay = typeof minStayMinutes === 'number' ? minStayMinutes : parseInt(String(minStayMinutes));
+      if (isNaN(minStay) || minStay < 0 || minStay > 1440) {
+        return res.status(400).json({ error: 'minStayMinutes must be between 0 and 1440 (24 hours)' });
+      }
+    }
+    // #region agent log
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'routes/optimize.ts:35',message:'Optimize input check',data:{eventIdsLength:eventIds?.length,eventIdsIsArray:Array.isArray(eventIds),hasCurrentLocation:!!currentLocation,currentLocationLat:currentLocation?.lat,currentLocationLng:currentLocation?.lng},timestamp:Date.now(),sessionId:'debug-session',runId:'audit-run',hypothesisId:'B'})}).catch(()=>{});
+    // #endregion
 
     if (!eventIds || !Array.isArray(eventIds) || eventIds.length === 0) {
       return res.status(400).json({ error: 'Event IDs array is required' });
     }
+
+    // Validate array size
+    if (eventIds.length > 100) {
+      return res.status(400).json({ error: 'Maximum 100 event IDs allowed' });
+    }
+
+    // Validate event IDs are strings
+    if (!eventIds.every((id: any) => typeof id === 'string' && id.length > 0)) {
+      return res.status(400).json({ error: 'All event IDs must be non-empty strings' });
+    }
+
+    // Validate currentLocation coordinates if provided
+    if (currentLocation) {
+      const lat = typeof currentLocation.lat === 'number' ? currentLocation.lat : parseFloat(currentLocation.lat);
+      const lng = typeof currentLocation.lng === 'number' ? currentLocation.lng : parseFloat(currentLocation.lng);
+      
+      if (isNaN(lat) || isNaN(lng)) {
+        return res.status(400).json({ error: 'Invalid current location coordinates' });
+      }
+      
+      if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+        return res.status(400).json({ error: 'Current location coordinates out of valid range' });
+      }
+    }
+    // #region agent log
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'routes/optimize.ts:38',message:'EventIds validation passed',data:{eventIdsLength:eventIds.length,eventIdsMaxLength:eventIds.length>100},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix',hypothesisId:'B'})}).catch(()=>{});
+    // #endregion
 
     // Get user's skipped events
     const skippedEvents = await query<{ event_id: string }>(
@@ -59,9 +93,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: 'No valid events to optimize' });
     }
 
-    // Get events from database
+    // Get events from database (include end_time for minimum stay validation)
     const events = await query(
-      `SELECT id, title, location, lat, lng, start_time 
+      `SELECT id, title, location, lat, lng, start_time, end_time 
        FROM events 
        WHERE id = ANY($1::uuid[])`,
       [validEventIds]
@@ -72,7 +106,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     // Optimize route using nearest neighbor algorithm with traffic
-    const optimizedRoute = await optimizeRoute(events, currentLocation);
+    const optimizedRoute = await optimizeRoute(
+      events, 
+      currentLocation, 
+      starredEventIds, 
+      prioritizeStarred, 
+      minStayMinutes
+    );
 
     // Save route to database
     const routeId = await saveRoute(decoded.userId, validEventIds, optimizedRoute);
@@ -97,7 +137,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 }
 
-async function optimizeRoute(events: any[], currentLocation?: { lat: number; lng: number }) {
+async function optimizeRoute(
+  events: any[], 
+  currentLocation?: { lat: number; lng: number },
+  starredEventIds: string[] = [],
+  prioritizeStarred: boolean = true,
+  minStayMinutes: number = 15
+) {
   const client = new Client({});
   const apiKey = process.env.GOOGLE_MAPS_API_KEY || '';
 
@@ -106,13 +152,33 @@ async function optimizeRoute(events: any[], currentLocation?: { lat: number; lng
     throw new Error('No events provided for optimization');
   }
 
-  // Validate event coordinates
-  const validEvents = events.filter((e: any) => 
-    e && e.lat && e.lng && !isNaN(parseFloat(e.lat)) && !isNaN(parseFloat(e.lng))
-  );
+  // Validate event coordinates and add starred status
+  let validEvents = events
+    .filter((e: any) => 
+      e && e.lat && e.lng && !isNaN(parseFloat(e.lat)) && !isNaN(parseFloat(e.lng))
+    )
+    .map((e: any) => ({
+      ...e,
+      starred: starredEventIds.includes(e.id),
+    }));
 
   if (validEvents.length === 0) {
     throw new Error('No events with valid coordinates');
+  }
+
+  // Prioritize starred events if enabled
+  if (prioritizeStarred) {
+    const starred = validEvents.filter((e: any) => e.starred);
+    const nonStarred = validEvents.filter((e: any) => !e.starred);
+    // Sort by start time within each group
+    const sortByStartTime = (a: any, b: any) => 
+      new Date(a.start_time).getTime() - new Date(b.start_time).getTime();
+    validEvents = [...starred.sort(sortByStartTime), ...nonStarred.sort(sortByStartTime)];
+  } else {
+    // Just sort by start time
+    validEvents.sort((a: any, b: any) => 
+      new Date(a.start_time).getTime() - new Date(b.start_time).getTime()
+    );
   }
 
   // Simple nearest neighbor algorithm
@@ -122,10 +188,14 @@ async function optimizeRoute(events: any[], currentLocation?: { lat: number; lng
     lat: parseFloat(firstEvent.lat), 
     lng: parseFloat(firstEvent.lng) 
   };
+  // #region agent log
+  fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'routes/optimize.ts:121',message:'Start point coordinate check',data:{startLat:startPoint.lat,startLng:startPoint.lng,latInRange:startPoint.lat>=-90&&startPoint.lat<=90,lngInRange:startPoint.lng>=-180&&startPoint.lng<=180},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix',hypothesisId:'E'})}).catch(()=>{});
+  // #endregion
   const remaining = [...validEvents];
   const order: string[] = [];
   let totalTime = 0;
   let totalDistance = 0;
+  let lastEventEnd: Date | null = null;
 
   let current = startPoint;
 
@@ -202,8 +272,45 @@ async function optimizeRoute(events: any[], currentLocation?: { lat: number; lng
     }
 
     if (nearest && nearest.id) {
+      // Validate minimum stay requirement
+      const eventStart = new Date(nearest.start_time);
+      const eventEnd = new Date(nearest.end_time);
+      const now = new Date();
+      
+      // Calculate arrival time
+      let arrivalTime: Date;
+      if (order.length === 0) {
+        // First event - arrive at start time or now (whichever is later)
+        arrivalTime = eventStart > now ? eventStart : now;
+      } else {
+        // Subsequent events - arrive after travel time from previous event
+        arrivalTime = lastEventEnd 
+          ? new Date(lastEventEnd.getTime() + travelTime * 60 * 1000)
+          : eventStart;
+      }
+
+      // Check if we can arrive before event ends
+      if (arrivalTime > eventEnd) {
+        // Skip this event - can't make it in time
+        remaining.splice(nearestIndex, 1);
+        continue;
+      }
+
+      // Calculate available time at event
+      const actualStart = arrivalTime > eventStart ? arrivalTime : eventStart;
+      const availableTime = (eventEnd.getTime() - actualStart.getTime()) / (1000 * 60); // minutes
+
+      // Check minimum stay requirement
+      if (availableTime < minStayMinutes) {
+        // Skip this event - doesn't meet minimum stay requirement
+        remaining.splice(nearestIndex, 1);
+        continue;
+      }
+
+      // Event is valid - add to route
       order.push(nearest.id);
       totalTime += travelTime;
+      lastEventEnd = eventEnd;
       const nearestLat = parseFloat(nearest.lat);
       const nearestLng = parseFloat(nearest.lng);
       if (!isNaN(nearestLat) && !isNaN(nearestLng)) {

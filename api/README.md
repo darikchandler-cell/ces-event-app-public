@@ -71,6 +71,7 @@ vercel deploy --prod
 - `POST /api/auth/register` - Register new user
 - `POST /api/auth/login` - Sign in user
 - `GET /api/auth/verify` - Verify JWT token
+- `POST /api/auth/refresh` - Refresh access token using refresh token
 
 ### Calendar (to be implemented)
 - `GET /api/calendar/events` - Get events

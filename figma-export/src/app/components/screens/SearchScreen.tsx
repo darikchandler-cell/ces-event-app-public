@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Search, X, Filter } from 'lucide-react';
 import { MobileLayout } from '../MobileLayout';
 import { EventCard } from '../EventCard';
-import { Event, StripZone } from '../../data/mockData';
+import { Event, StripZone, zoneNames, zoneColors } from '../../data/mockData';
 import { isToday, isTomorrow } from 'date-fns';
 
 interface SearchScreenProps {
@@ -139,30 +139,15 @@ export function SearchScreen({
 
           {/* Zone Filters */}
           <div className="flex flex-wrap gap-2">
-            <FilterChip
-              label="North Strip"
-              active={selectedZones.includes('north')}
-              onClick={() => toggleZone('north')}
-              color="#E63946"
-            />
-            <FilterChip
-              label="Central Strip"
-              active={selectedZones.includes('central')}
-              onClick={() => toggleZone('central')}
-              color="#457B9D"
-            />
-            <FilterChip
-              label="South Strip"
-              active={selectedZones.includes('south')}
-              onClick={() => toggleZone('south')}
-              color="#2A9D8F"
-            />
-            <FilterChip
-              label="Off-Strip"
-              active={selectedZones.includes('off-strip')}
-              onClick={() => toggleZone('off-strip')}
-              color="#6C757D"
-            />
+            {(Object.keys(zoneNames) as StripZone[]).map((zone) => (
+              <FilterChip
+                key={zone}
+                label={zoneNames[zone]}
+                active={selectedZones.includes(zone)}
+                onClick={() => toggleZone(zone)}
+                color={zoneColors[zone]}
+              />
+            ))}
           </div>
         </div>
 

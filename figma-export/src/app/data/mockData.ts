@@ -1,6 +1,6 @@
 // Mock data for CES Event Navigator
 
-export type StripZone = 'north' | 'central' | 'south' | 'off-strip';
+export type StripZone = 'north' | 'central' | 'south' | 'convention' | 'downtown' | 'airport' | 'off-strip';
 
 export interface Event {
   id: string;
@@ -26,18 +26,37 @@ export interface UserRoute {
 }
 
 export const zoneColors = {
-  north: '#ef4444',     // Red for North Strip
-  central: '#3b82f6',   // Blue for Central Strip
-  south: '#10b981',     // Green for South Strip
-  'off-strip': '#6b7280' // Gray for Off-Strip
+  north: '#ef4444',        // Red - Primary danger color
+  central: '#3b82f6',      // Blue - Primary color
+  south: '#10b981',        // Green - Secondary/success color
+  convention: '#8b5cf6',   // Purple - Chart color
+  downtown: '#f59e0b',     // Amber - Warning color
+  airport: '#06b6d4',      // Cyan - Info/teal variant
+  'off-strip': '#6b7280'   // Gray - Neutral
 };
 
 export const zoneNames = {
   north: 'North Strip',
   central: 'Central Strip',
   south: 'South Strip',
+  convention: 'Convention Center',
+  downtown: 'Downtown',
+  airport: 'Airport Area',
   'off-strip': 'Off-Strip'
 };
+
+/**
+ * Gets the display name for a zone, with special handling for LVCC
+ */
+export function getZoneDisplayName(zone: StripZone, location?: string): string {
+  if (zone === 'convention' && location) {
+    const locationLower = location.toLowerCase();
+    if (locationLower.includes('lvcc') || locationLower.includes('las vegas convention center')) {
+      return 'LVCC';
+    }
+  }
+  return zoneNames[zone] || zoneNames['off-strip'];
+}
 
 // Mock events for CES
 export const mockEvents: Event[] = [
@@ -120,7 +139,7 @@ export const mockEvents: Event[] = [
     address: '3150 Paradise Rd, Las Vegas, NV 89109',
     startTime: new Date(Date.now() + 7 * 60 * 60 * 1000),
     endTime: new Date(Date.now() + 9 * 60 * 60 * 1000),
-    zone: 'off-strip',
+    zone: 'convention',
     description: 'Watch emerging startups pitch their innovative ideas to investors and industry leaders.',
     lat: 36.1323,
     lng: -115.1538
@@ -160,6 +179,30 @@ export const mockEvents: Event[] = [
     description: 'Explore the future of blockchain technology and cryptocurrency innovations.',
     lat: 36.1097,
     lng: -115.1739
+  },
+  {
+    id: '11',
+    title: 'Keynote Address: Future of Tech',
+    location: 'Allegiant Stadium',
+    address: '3333 Al Davis Way, Las Vegas, NV 89118',
+    startTime: new Date(Date.now() + 8 * 60 * 60 * 1000),
+    endTime: new Date(Date.now() + 10 * 60 * 60 * 1000),
+    zone: 'airport',
+    description: 'Join industry leaders for the opening keynote address discussing the future of technology.',
+    lat: 36.0908,
+    lng: -115.1836
+  },
+  {
+    id: '12',
+    title: 'Entertainment Tech Showcase',
+    location: 'T-Mobile Arena',
+    address: '3780 S Las Vegas Blvd, Las Vegas, NV 89109',
+    startTime: new Date(Date.now() + 12 * 60 * 60 * 1000),
+    endTime: new Date(Date.now() + 14 * 60 * 60 * 1000),
+    zone: 'south',
+    description: 'Experience the latest in entertainment technology, from immersive audio to next-gen displays.',
+    lat: 36.1027,
+    lng: -115.1789
   }
 ];
 
@@ -168,5 +211,5 @@ export const parkingLocations = [
   { id: 'p2', name: 'Venetian Parking', lat: 36.1219, lng: -115.1702, zone: 'north' },
   { id: 'p3', name: 'Caesars Parking', lat: 36.1168, lng: -115.1753, zone: 'central' },
   { id: 'p4', name: 'MGM Parking', lat: 36.1018, lng: -115.1705, zone: 'south' },
-  { id: 'p5', name: 'LVCC Parking', lat: 36.1330, lng: -115.1545, zone: 'off-strip' }
+  { id: 'p5', name: 'LVCC Parking', lat: 36.1330, lng: -115.1545, zone: 'convention' }
 ];

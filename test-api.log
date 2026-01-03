@@ -1,0 +1,12 @@
+Vercel CLI 48.5.0
+Retrieving project…
+> NOTE: Requested port 3000 is already in use
+> Creating initial build
+Running "npm run build"
+
+> ces-event-api@1.0.0 build
+> echo 'No build step required for serverless functions'
+
+No build step required for serverless functions
+Error: No Output Directory named "public" found after the Build completed. Configure the Output Directory in your Project Settings. Alternatively, configure vercel.json#outputDirectory.
+Learn More: https://vercel.link/missing-public-directory

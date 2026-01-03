@@ -1,27 +1,108 @@
 import { useState } from 'react';
 import { ArrowLeft, Loader2, Mail } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface EmailRegistrationScreenProps {
   onSubmit: (email: string) => void;
   onBack: () => void;
+  accessCode: string;
 }
 
-export function EmailRegistrationScreen({ onSubmit, onBack }: EmailRegistrationScreenProps) {
+export function EmailRegistrationScreen({ onSubmit, onBack, accessCode }: EmailRegistrationScreenProps) {
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    // Simulate registration delay
-    setTimeout(() => {
-      setIsLoading(false);
-      onSubmit(email);
-    }, 1000);
-  };
+  const [error, setError] = useState('');
 
   const isValidEmail = (email: string) => {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!email.trim()) {
+      setError('Please enter your email');
+      return;
+    }
+
+    if (!isValidEmail(email)) {
+      setError('Please enter a valid email address');
+      return;
+    }
+
+    setIsLoading(true);
+    setError('');
+
+    try {
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+      
+      // Try to register first
+      const registerResponse = await fetch(`${apiUrl}/auth/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: email.toLowerCase(),
+          accessCode: accessCode,
+        }),
+      });
+
+      if (registerResponse.ok) {
+        // Registration successful
+        const data = await registerResponse.json();
+        // Store tokens
+        if (data.token) {
+          localStorage.setItem('authToken', data.token);
+        }
+        if (data.refreshToken) {
+          localStorage.setItem('refreshToken', data.refreshToken);
+        }
+        toast.success('Account created successfully!');
+        onSubmit(email);
+        return;
+      }
+
+      // If email already exists (409), try to login
+      if (registerResponse.status === 409) {
+        const loginResponse = await fetch(`${apiUrl}/auth/login`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email: email.toLowerCase(),
+          }),
+        });
+
+        if (loginResponse.ok) {
+          // Login successful
+          const data = await loginResponse.json();
+          // Store tokens
+          if (data.token) {
+            localStorage.setItem('authToken', data.token);
+          }
+          if (data.refreshToken) {
+            localStorage.setItem('refreshToken', data.refreshToken);
+          }
+          toast.success('Welcome back!');
+          onSubmit(email);
+          return;
+        } else {
+          const errorData = await loginResponse.json().catch(() => ({ error: 'Login failed' }));
+          setError(errorData.error || 'Login failed. Please try again.');
+        }
+      } else {
+        // Registration failed for other reasons
+        const errorData = await registerResponse.json().catch(() => ({ error: 'Registration failed' }));
+        setError(errorData.error || 'Registration failed. Please try again.');
+      }
+    } catch (err: any) {
+      console.error('Error:', err);
+      setError(err.message || 'An error occurred. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -40,7 +121,7 @@ export function EmailRegistrationScreen({ onSubmit, onBack }: EmailRegistrationS
       <div className="flex-1 p-6 flex flex-col justify-center">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-            Create Account
+            Continue
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
             Enter your email to access your personalized event schedule
@@ -58,18 +139,18 @@ export function EmailRegistrationScreen({ onSubmit, onBack }: EmailRegistrationS
                 type="email"
                 id="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setError('');
+                }}
                 placeholder="your.email@example.com"
                 className="w-full pl-11 pr-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-[#1a1a24] text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent transition-all"
                 required
               />
             </div>
-          </div>
-
-          <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700/50 rounded-lg p-4">
-            <p className="text-sm text-blue-800 dark:text-blue-200">
-              We'll only use your email for account management and event notifications. Your data is secure and private.
-            </p>
+            {error && (
+              <p className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</p>
+            )}
           </div>
 
           <button
@@ -80,22 +161,13 @@ export function EmailRegistrationScreen({ onSubmit, onBack }: EmailRegistrationS
             {isLoading ? (
               <>
                 <Loader2 className="w-5 h-5 animate-spin" />
-                Creating Account...
+                Continuing...
               </>
             ) : (
-              'Create Account'
+              'Continue'
             )}
           </button>
         </form>
-
-        <div className="mt-8 text-center">
-          <p className="text-sm text-gray-600 dark:text-gray-400">
-            Already have an account?{' '}
-            <a href="#" className="text-blue-600 dark:text-blue-400 font-medium hover:underline">
-              Sign In
-            </a>
-          </p>
-        </div>
       </div>
     </div>
   );

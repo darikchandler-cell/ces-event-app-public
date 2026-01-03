@@ -1,15 +1,21 @@
 // Las Vegas Strip Zone Colors (matching Figma design)
 export const zoneColors = {
-  north: '#ef4444',      // Red for North Strip (Figma: #ef4444)
-  central: '#3b82f6',    // Blue for Central Strip (Figma: #3b82f6)
-  south: '#10b981',      // Green for South Strip (Figma: #10b981)
-  'off-strip': '#6b7280' // Gray for Off-Strip (Figma: #6b7280)
+  north: '#ef4444',        // Red - Primary danger color
+  central: '#3b82f6',      // Blue - Primary color
+  south: '#10b981',        // Green - Secondary/success color
+  convention: '#8b5cf6',   // Purple - Chart color
+  downtown: '#f59e0b',     // Amber - Warning color
+  airport: '#06b6d4',      // Cyan - Info/teal variant
+  'off-strip': '#6b7280'   // Gray - Neutral
 };
 
 export const zoneNames: Record<string, string> = {
   north: 'North Strip',
   central: 'Central Strip',
   south: 'South Strip',
+  convention: 'Convention Center',
+  downtown: 'Downtown',
+  airport: 'Airport Area',
   'off-strip': 'Off-Strip'
 };
 

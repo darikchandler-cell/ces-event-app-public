@@ -2,19 +2,15 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { query } from '../utils/db';
 import jwt from 'jsonwebtoken';
 import { getJwtSecret } from '../utils/auth';
+import { setCorsHeaders, handleCorsPreflight } from '../utils/cors';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Set CORS headers for all requests
-  const origin = req.headers.origin || '*';
-  res.setHeader('Access-Control-Allow-Origin', origin);
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Max-Age', '86400'); // 24 hours
+  setCorsHeaders(req, res);
 
   // Handle CORS preflight
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+  if (handleCorsPreflight(req, res)) {
+    return;
   }
 
   if (req.method !== 'GET') {

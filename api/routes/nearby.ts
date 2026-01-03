@@ -2,19 +2,15 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { query } from '../utils/db';
 import jwt from 'jsonwebtoken';
 import { getJwtSecret } from '../utils/auth';
+import { setCorsHeaders, handleCorsPreflight } from '../utils/cors';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Set CORS headers for all requests
-  const origin = req.headers.origin || '*';
-  res.setHeader('Access-Control-Allow-Origin', origin);
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Max-Age', '86400'); // 24 hours
+  setCorsHeaders(req, res);
 
   // Handle CORS preflight
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+  if (handleCorsPreflight(req, res)) {
+    return;
   }
 
   if (req.method !== 'GET') {
@@ -40,13 +36,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const userLat = parseFloat(lat as string);
     const userLng = parseFloat(lng as string);
     const radiusMiles = parseFloat(radius as string);
+    // #region agent log
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'routes/nearby.ts:40',message:'Coordinate parsing',data:{userLat,userLng,radiusMiles,latValid:!isNaN(userLat),lngValid:!isNaN(userLng)},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix',hypothesisId:'E'})}).catch(()=>{});
+    // #endregion
 
     // Validate coordinates
     if (isNaN(userLat) || isNaN(userLng)) {
       return res.status(400).json({ error: 'Invalid latitude or longitude' });
     }
-    if (isNaN(radiusMiles) || radiusMiles <= 0) {
-      return res.status(400).json({ error: 'Invalid radius' });
+
+    // Validate coordinate ranges
+    if (userLat < -90 || userLat > 90) {
+      return res.status(400).json({ error: 'Latitude must be between -90 and 90' });
+    }
+    if (userLng < -180 || userLng > 180) {
+      return res.status(400).json({ error: 'Longitude must be between -180 and 180' });
+    }
+    // #region agent log
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'routes/nearby.ts:45',message:'Coordinate range check',data:{userLat,userLng,latInRange:userLat>=-90&&userLat<=90,lngInRange:userLng>=-180&&userLng<=180},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix',hypothesisId:'E'})}).catch(()=>{});
+    // #endregion
+    if (isNaN(radiusMiles) || radiusMiles <= 0 || radiusMiles > 100) {
+      return res.status(400).json({ error: 'Radius must be between 0 and 100 miles' });
     }
 
     // Get user's skipped events

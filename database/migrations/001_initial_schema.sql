@@ -47,7 +47,7 @@ CREATE TABLE events (
   start_time TIMESTAMP NOT NULL,
   end_time TIMESTAMP NOT NULL,
   description TEXT,
-  strip_zone VARCHAR(50), -- north, central, south, off_strip
+  strip_zone VARCHAR(50), -- north, central, south, convention, downtown, airport, off-strip
   lat DECIMAL(10, 8),
   lng DECIMAL(11, 8),
   parking_location_id VARCHAR(255),

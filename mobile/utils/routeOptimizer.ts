@@ -29,16 +29,14 @@ export function detectConflicts(events: Event[]): ConflictEvent[] {
         );
         const travelTime = distance * 2; // Estimate: 2 minutes per mile
 
-        // Only flag as conflict if they're far apart (opposite ends of strip)
-        if (distance > 3) {
-          conflicts.push({
-            event1,
-            event2,
-            overlapMinutes: overlap,
-            travelTime,
-            distance,
-          });
-        }
+        // Show warning for all overlaps (informational only)
+        conflicts.push({
+          event1,
+          event2,
+          overlapMinutes: overlap,
+          travelTime,
+          distance,
+        });
       }
     }
   }

@@ -14,6 +14,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { format, formatDistanceToNow } from 'date-fns';
+import * as Location from 'expo-location';
 
 // Conditionally import react-native-maps only on native platforms
 let MapView: any;
@@ -49,6 +50,8 @@ export default function EventDetailScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [isInRoute, setIsInRoute] = useState(false);
   const [isStarred, setIsStarred] = useState(event?.starred || false);
+  const [distance, setDistance] = useState<{ miles: number; driveTime: number; walkTime: number } | null>(null);
+  const [isLoadingDistance, setIsLoadingDistance] = useState(false);
 
   const isDark = theme.colors.background === '#111827' || (theme.mode === 'auto' && systemColorScheme === 'dark');
   const dynamicStyles = getDynamicStyles(isDark);
@@ -57,8 +60,53 @@ export default function EventDetailScreen() {
     if (event) {
       checkRouteStatus();
       setIsStarred(event.starred || false);
+      getCurrentLocationAndDistance();
     }
   }, [event]);
+
+  // Calculate distance using Haversine formula
+  const calculateDistance = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
+    const R = 3959; // Earth's radius in miles
+    const dLat = ((lat2 - lat1) * Math.PI) / 180;
+    const dLng = ((lng2 - lng1) * Math.PI) / 180;
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos((lat1 * Math.PI) / 180) *
+        Math.cos((lat2 * Math.PI) / 180) *
+        Math.sin(dLng / 2) *
+        Math.sin(dLng / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  };
+
+  const getCurrentLocationAndDistance = async () => {
+    if (!event?.lat || !event?.lng || isNaN(event.lat) || isNaN(event.lng)) {
+      return;
+    }
+
+    setIsLoadingDistance(true);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        setIsLoadingDistance(false);
+        return;
+      }
+
+      const location = await Location.getCurrentPositionAsync({});
+      const userLat = location.coords.latitude;
+      const userLng = location.coords.longitude;
+
+      const miles = calculateDistance(userLat, userLng, event.lat, event.lng);
+      const driveTime = Math.round(miles * 3); // ~3 minutes per mile driving
+      const walkTime = Math.round(miles * 20); // ~20 minutes per mile walking
+
+      setDistance({ miles, driveTime, walkTime });
+    } catch (error) {
+      console.error('Error getting location:', error);
+    } finally {
+      setIsLoadingDistance(false);
+    }
+  };
 
   const checkRouteStatus = async () => {
     // Check if event is in route
@@ -138,7 +186,17 @@ export default function EventDetailScreen() {
   }
 
   const zoneColor = zoneColors[event.zone] || zoneColors['off-strip'];
-  const zoneName = zoneNames[event.zone] || 'Off-Strip';
+  // Special handling for LVCC - show "LVCC" instead of "Convention Center"
+  const getZoneDisplayName = (zone: string, location?: string): string => {
+    if (zone === 'convention' && location) {
+      const locationLower = location.toLowerCase();
+      if (locationLower.includes('lvcc') || locationLower.includes('las vegas convention center')) {
+        return 'LVCC';
+      }
+    }
+    return zoneNames[zone] || 'Off-Strip';
+  };
+  const zoneName = getZoneDisplayName(event.zone, event.location);
 
   const mapRegion = event.lat && event.lng
     ? {
@@ -228,6 +286,33 @@ export default function EventDetailScreen() {
               </View>
             </View>
           </View>
+
+          {/* Distance Info - Above Directions Button */}
+          {distance && !isLoadingDistance && (
+            <View style={styles.distanceContainer}>
+              <View style={styles.distanceRow}>
+                <Ionicons name="car-outline" size={18} color="#6b7280" />
+                <Text style={[styles.distanceText, dynamicStyles.distanceText]}>
+                  {distance.miles.toFixed(1)} mi • {distance.driveTime} min drive
+                </Text>
+              </View>
+              <View style={styles.distanceRow}>
+                <Ionicons name="walk-outline" size={18} color="#6b7280" />
+                <Text style={[styles.distanceText, dynamicStyles.distanceText]}>
+                  {distance.miles.toFixed(1)} mi • {distance.walkTime} min walk
+                </Text>
+              </View>
+            </View>
+          )}
+
+          {isLoadingDistance && (
+            <View style={styles.distanceContainer}>
+              <ActivityIndicator size="small" color="#6b7280" />
+              <Text style={[styles.distanceText, dynamicStyles.distanceText, { marginLeft: 8 }]}>
+                Calculating distance...
+              </Text>
+            </View>
+          )}
 
           {/* Get Directions Button - Matching Figma */}
           <TouchableOpacity
@@ -362,6 +447,12 @@ function getDynamicStyles(isDark: boolean) {
     skipButton: {
       borderColor: isDark ? '#7f1d1d' : '#ef4444',
     },
+    distanceContainer: {
+      backgroundColor: isDark ? '#1f2937' : '#f3f4f6',
+    },
+    distanceText: {
+      color: isDark ? '#9ca3af' : '#4b5563',
+    },
   };
 }
 
@@ -479,6 +570,23 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#2563eb',
     marginTop: 4,
+  },
+  distanceContainer: {
+    marginBottom: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    backgroundColor: '#f3f4f6',
+    borderRadius: 8,
+    gap: 8,
+  },
+  distanceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  distanceText: {
+    fontSize: 14,
+    color: '#4b5563',
   },
   directionsButton: {
     flexDirection: 'row',

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -22,6 +22,7 @@ import { apiService } from '../../services/api';
 import { useAnalytics } from '../../hooks/useAnalytics';
 import { analytics } from '../../services/analytics';
 import { MainTabParamList, RootStackParamList } from '../../types/navigation';
+import { getRecentSearches, saveRecentSearch } from '../../utils/recentSearches';
 
 type TabNavigationProp = BottomTabNavigationProp<MainTabParamList>;
 type StackNavProp = StackNavigationProp<RootStackParamList>;
@@ -32,13 +33,104 @@ export default function EventsListScreen() {
   useAnalytics('EventsList');
   const [searchQuery, setSearchQuery] = useState('');
   const [showStarredOnly, setShowStarredOnly] = useState(false);
+  const [showSkippedEvents, setShowSkippedEvents] = useState(false);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [autocompleteSuggestions, setAutocompleteSuggestions] = useState<string[]>([]);
+  const searchInputRef = useRef<TextInput>(null);
   
   const { events, isLoading, isRefreshing, error, lastSync, isOffline, refresh } = useEvents({
     autoSync: true,
     filters: {
       search: searchQuery || undefined,
+      includeSkipped: showSkippedEvents,
     },
   });
+
+  // Load recent searches on mount
+  useEffect(() => {
+    loadRecentSearches();
+  }, []);
+
+  // Generate autocomplete suggestions based on events
+  useEffect(() => {
+    if (searchQuery.trim().length > 0 && isSearchFocused) {
+      const query = searchQuery.toLowerCase().trim();
+      const suggestions = new Set<string>();
+      
+      events.forEach(event => {
+        // Match title
+        if (event.title.toLowerCase().includes(query)) {
+          suggestions.add(event.title);
+        }
+        // Match location
+        if (event.location.toLowerCase().includes(query)) {
+          suggestions.add(event.location);
+        }
+        // Match description keywords
+        if (event.description && event.description.toLowerCase().includes(query)) {
+          // Extract relevant words from description
+          const words = event.description.toLowerCase().split(/\s+/);
+          words.forEach(word => {
+            if (word.includes(query) && word.length > query.length) {
+              suggestions.add(word);
+            }
+          });
+        }
+      });
+      
+      // Convert to array and limit to 5
+      const suggestionsArray = Array.from(suggestions).slice(0, 5);
+      setAutocompleteSuggestions(suggestionsArray);
+    } else {
+      setAutocompleteSuggestions([]);
+    }
+  }, [searchQuery, events, isSearchFocused]);
+
+  const loadRecentSearches = async () => {
+    const searches = await getRecentSearches();
+    setRecentSearches(searches);
+  };
+
+  const handleSearchChange = (text: string) => {
+    setSearchQuery(text);
+  };
+
+  const handleSearchFocus = () => {
+    setIsSearchFocused(true);
+    loadRecentSearches();
+  };
+
+  const handleSearchBlur = () => {
+    // Close dropdown when input loses focus
+    // The onPressIn handlers on suggestions will refocus to prevent premature closing
+    setIsSearchFocused(false);
+  };
+
+  const handleSelectSuggestion = async (suggestion: string) => {
+    setSearchQuery(suggestion);
+    setIsSearchFocused(false);
+    searchInputRef.current?.blur();
+    await saveRecentSearch(suggestion);
+    loadRecentSearches();
+  };
+
+  const handleSelectRecentSearch = async (query: string) => {
+    setSearchQuery(query);
+    setIsSearchFocused(false);
+    searchInputRef.current?.blur();
+    await saveRecentSearch(query);
+    loadRecentSearches();
+  };
+
+  const handleSearchSubmit = async () => {
+    if (searchQuery.trim().length > 0) {
+      await saveRecentSearch(searchQuery);
+      loadRecentSearches();
+      setIsSearchFocused(false);
+      searchInputRef.current?.blur();
+    }
+  };
 
   const filteredEvents = showStarredOnly 
     ? events.filter(event => event.starred) 
@@ -90,19 +182,79 @@ export default function EventsListScreen() {
       </View>
       
       {/* Search Bar */}
-      <View style={styles.searchBar}>
-        <Ionicons name="search-outline" size={20} color="#6b7280" style={styles.searchIcon} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search events..."
-          placeholderTextColor="#9ca3af"
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-        />
-        {searchQuery.length > 0 && (
-          <TouchableOpacity onPress={() => setSearchQuery('')} style={styles.clearButton}>
-            <Ionicons name="close-circle" size={20} color="#6b7280" />
-          </TouchableOpacity>
+      <View style={styles.searchBarContainer}>
+        <View style={styles.searchBar}>
+          <Ionicons name="search-outline" size={20} color="#6b7280" style={styles.searchIcon} />
+          <TextInput
+            ref={searchInputRef}
+            style={styles.searchInput}
+            placeholder="Search events..."
+            placeholderTextColor="#9ca3af"
+            value={searchQuery}
+            onChangeText={handleSearchChange}
+            onFocus={handleSearchFocus}
+            onBlur={handleSearchBlur}
+            onSubmitEditing={handleSearchSubmit}
+            returnKeyType="search"
+          />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity onPress={() => setSearchQuery('')} style={styles.clearButton}>
+              <Ionicons name="close-circle" size={20} color="#6b7280" />
+            </TouchableOpacity>
+          )}
+        </View>
+        
+        {/* Recent Searches / Autocomplete Dropdown */}
+        {isSearchFocused && (
+          <View style={styles.suggestionsContainer}>
+            {searchQuery.trim().length === 0 ? (
+              // Show recent searches when no query
+              recentSearches.length > 0 ? (
+                <View style={styles.suggestionsList}>
+                  <View style={styles.suggestionsHeader}>
+                    <Text style={styles.suggestionsHeaderText}>Recent Searches</Text>
+                  </View>
+                  {recentSearches.map((query, index) => (
+                    <TouchableOpacity
+                      key={index}
+                      style={styles.suggestionItem}
+                      onPressIn={() => {
+                        // Prevent blur when pressing
+                        searchInputRef.current?.focus();
+                      }}
+                      onPress={() => handleSelectRecentSearch(query)}
+                    >
+                      <Ionicons name="time-outline" size={18} color="#6b7280" style={styles.suggestionIcon} />
+                      <Text style={styles.suggestionText}>{query}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              ) : null
+            ) : (
+              // Show autocomplete suggestions when typing
+              autocompleteSuggestions.length > 0 && (
+                <View style={styles.suggestionsList}>
+                  <View style={styles.suggestionsHeader}>
+                    <Text style={styles.suggestionsHeaderText}>Suggestions</Text>
+                  </View>
+                  {autocompleteSuggestions.map((suggestion, index) => (
+                    <TouchableOpacity
+                      key={index}
+                      style={styles.suggestionItem}
+                      onPressIn={() => {
+                        // Prevent blur when pressing
+                        searchInputRef.current?.focus();
+                      }}
+                      onPress={() => handleSelectSuggestion(suggestion)}
+                    >
+                      <Ionicons name="search-outline" size={18} color="#6b7280" style={styles.suggestionIcon} />
+                      <Text style={styles.suggestionText}>{suggestion}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )
+            )}
+          </View>
         )}
       </View>
       
@@ -118,6 +270,21 @@ export default function EventsListScreen() {
         />
         <Text style={[styles.starFilterText, showStarredOnly && styles.starFilterTextActive]}>
           Priority
+        </Text>
+      </TouchableOpacity>
+
+      {/* Show Skipped Events Toggle */}
+      <TouchableOpacity
+        style={[styles.starFilterButton, showSkippedEvents && styles.starFilterButtonActive]}
+        onPress={() => setShowSkippedEvents(!showSkippedEvents)}
+      >
+        <Ionicons 
+          name={showSkippedEvents ? "eye" : "eye-off-outline"} 
+          size={18} 
+          color={showSkippedEvents ? "#3b82f6" : "#6b7280"} 
+        />
+        <Text style={[styles.starFilterText, showSkippedEvents && styles.starFilterTextActive]}>
+          Skipped
         </Text>
       </TouchableOpacity>
     </View>
@@ -254,6 +421,10 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
+  searchBarContainer: {
+    flex: 1,
+    position: 'relative',
+  },
   searchBar: {
     flex: 1,
     flexDirection: 'row',
@@ -377,6 +548,56 @@ const styles = StyleSheet.create({
   errorText: {
     color: '#dc2626',
     fontSize: 14,
+  },
+  suggestionsContainer: {
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
+    marginTop: 4,
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 5,
+    zIndex: 1000,
+    maxHeight: 300,
+  },
+  suggestionsList: {
+    paddingVertical: 4,
+  },
+  suggestionsHeader: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f3f4f6',
+  },
+  suggestionsHeaderText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#6b7280',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  suggestionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f9fafb',
+  },
+  suggestionIcon: {
+    marginRight: 12,
+  },
+  suggestionText: {
+    flex: 1,
+    fontSize: 15,
+    color: '#111827',
   },
 });
 

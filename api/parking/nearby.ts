@@ -1,18 +1,14 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { Client } from '@googlemaps/google-maps-services-js';
+import { setCorsHeaders, handleCorsPreflight } from '../utils/cors';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Set CORS headers for all requests
-  const origin = req.headers.origin || '*';
-  res.setHeader('Access-Control-Allow-Origin', origin);
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Max-Age', '86400'); // 24 hours
+  setCorsHeaders(req, res);
 
   // Handle CORS preflight
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+  if (handleCorsPreflight(req, res)) {
+    return;
   }
 
   if (req.method !== 'GET') {
@@ -26,6 +22,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: 'Latitude and longitude are required' });
     }
 
+    const userLat = parseFloat(lat as string);
+    const userLng = parseFloat(lng as string);
+    const radiusMeters = parseInt(radius as string);
+
+    // Validate coordinates
+    if (isNaN(userLat) || isNaN(userLng)) {
+      return res.status(400).json({ error: 'Invalid latitude or longitude' });
+    }
+
+    if (userLat < -90 || userLat > 90) {
+      return res.status(400).json({ error: 'Latitude must be between -90 and 90' });
+    }
+    if (userLng < -180 || userLng > 180) {
+      return res.status(400).json({ error: 'Longitude must be between -180 and 180' });
+    }
+
+    // Validate radius (Google Places API max is 50000 meters)
+    if (isNaN(radiusMeters) || radiusMeters <= 0 || radiusMeters > 50000) {
+      return res.status(400).json({ error: 'Radius must be between 1 and 50000 meters' });
+    }
+
     const client = new Client({});
     const apiKey = process.env.GOOGLE_PLACES_API_KEY || process.env.GOOGLE_MAPS_API_KEY || '';
 
@@ -36,8 +53,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // Search for parking near location
     const response = await client.placesNearby({
       params: {
-        location: { lat: parseFloat(lat as string), lng: parseFloat(lng as string) },
-        radius: parseInt(radius as string),
+        location: { lat: userLat, lng: userLng },
+        radius: radiusMeters,
         type: 'parking',
         key: apiKey,
       },

@@ -31,7 +31,17 @@ export default function EventCard({
   showActions = false,
 }: EventCardProps) {
   const zoneColor = zoneColors[event.zone] || zoneColors['off-strip'];
-  const zoneName = zoneNames[event.zone] || 'Off-Strip';
+  // Special handling for LVCC - show "LVCC" instead of "Convention Center"
+  const getZoneDisplayName = (zone: string, location?: string): string => {
+    if (zone === 'convention' && location) {
+      const locationLower = location.toLowerCase();
+      if (locationLower.includes('lvcc') || locationLower.includes('las vegas convention center')) {
+        return 'LVCC';
+      }
+    }
+    return zoneNames[zone] || 'Off-Strip';
+  };
+  const zoneName = getZoneDisplayName(event.zone, event.location);
   const translateX = React.useRef(new Animated.Value(0)).current;
   const [swipeDirection, setSwipeDirection] = React.useState<'left' | 'right' | null>(null);
 

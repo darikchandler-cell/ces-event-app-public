@@ -17,6 +17,7 @@ interface UseEventsOptions {
     endDate?: string;
     zone?: string;
     search?: string;
+    includeSkipped?: boolean;
   };
 }
 

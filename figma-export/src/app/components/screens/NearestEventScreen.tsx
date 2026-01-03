@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Navigation, MapPin, Clock, Locate } from 'lucide-react';
 import { MobileLayout } from '../MobileLayout';
-import { Event, zoneColors, zoneNames } from '../../data/mockData';
+import { Event, zoneColors, zoneNames, getZoneDisplayName } from '../../data/mockData';
 import { formatDistanceToNow, format } from 'date-fns';
 
 interface NearestEventScreenProps {
@@ -166,7 +166,7 @@ export function NearestEventScreen({
                             style={{ backgroundColor: zoneColors[event.zone] }}
                           />
                           <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                            {zoneNames[event.zone]}
+                            {getZoneDisplayName(event.zone, event.location)}
                           </span>
                         </div>
                         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">

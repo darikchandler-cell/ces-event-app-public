@@ -5,6 +5,8 @@ import { EventCard } from '../EventCard';
 import { Event } from '../../data/mockData';
 import { format } from 'date-fns';
 import { ThemeToggle } from '../ThemeToggle';
+import { AddEventButton } from '../AddEventButton';
+import { AddEventModal } from '../AddEventModal';
 
 interface EventsListScreenProps {
   events: Event[];
@@ -40,6 +42,7 @@ export function EventsListScreen({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showStarredOnly, setShowStarredOnly] = useState(false);
+  const [showAddEventModal, setShowAddEventModal] = useState(false);
 
   const handleRefresh = () => {
     setIsRefreshing(true);
@@ -73,6 +76,7 @@ export function EventsListScreen({
       searchPlaceholder="Search events..."
       headerActions={
         <div className="flex items-center gap-2">
+          <AddEventButton onClick={() => setShowAddEventModal(true)} />
           <ThemeToggle />
         </div>
       }
@@ -95,8 +99,8 @@ export function EventsListScreen({
 
         {/* Pull to Refresh Indicator */}
         <div className="flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+          <div className="flex items-center gap-2">
+            <p className="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap min-w-[85px]">
               {filteredEvents.length} {showStarredOnly ? 'priority' : searchQuery ? 'results' : 'events'}
             </p>
             <button
@@ -118,9 +122,9 @@ export function EventsListScreen({
             onClick={handleRefresh}
             disabled={isRefreshing}
             className="flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors disabled:opacity-50"
+            title={isRefreshing ? 'Refreshing...' : 'Refresh'}
           >
             <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-            {isRefreshing ? 'Refreshing...' : 'Refresh'}
           </button>
         </div>
 
@@ -165,6 +169,16 @@ export function EventsListScreen({
           </div>
         )}
       </div>
+      
+      {/* Add Event Modal */}
+      <AddEventModal
+        isOpen={showAddEventModal}
+        onClose={() => setShowAddEventModal(false)}
+        onSuccess={() => {
+          // Refresh events list after successful creation
+          handleRefresh();
+        }}
+      />
     </MobileLayout>
   );
 }

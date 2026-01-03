@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Bell, Clock, Check } from 'lucide-react';
 import { MobileLayout } from '../MobileLayout';
 import { Event } from '../../data/mockData';
@@ -19,6 +20,27 @@ export function NotificationsScreen({
   currentTab,
   onTabChange
 }: NotificationsScreenProps) {
+  const [notificationTimings, setNotificationTimings] = useState<number[]>([30]); // Default 30 minutes
+  const timingOptions = [
+    { value: 0, label: '1m' },
+    { value: 15, label: '15m' },
+    { value: 30, label: '30m' },
+    { value: 45, label: '45m' },
+    { value: 60, label: '60m' }
+  ];
+
+  const toggleTiming = (minutes: number) => {
+    setNotificationTimings(prev => {
+      if (prev.includes(minutes)) {
+        // Don't allow deselecting if it's the last one
+        if (prev.length === 1) return prev;
+        return prev.filter(t => t !== minutes);
+      } else {
+        return [...prev, minutes].sort((a, b) => a - b);
+      }
+    });
+  };
+
   const upcomingEvents = events
     .filter(e => routeEvents.includes(e.id) && isFuture(e.startTime))
     .sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
@@ -35,19 +57,36 @@ export function NotificationsScreen({
       showHeader={true}
     >
       <div className="p-4 space-y-6">
-        {/* Info Banner */}
-        <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-          <div className="flex items-start gap-3">
-            <Bell className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
-                Get notified before events start
-              </p>
-              <p className="text-xs text-blue-600 dark:text-blue-300 mt-1">
-                You'll receive notifications 30 minutes before each event in your route
-              </p>
-            </div>
+        {/* Notification Timing Settings */}
+        <div className="bg-white dark:bg-[#1a1a24] rounded-lg border border-gray-200 dark:border-gray-800 p-4">
+          <div className="flex items-center gap-3 mb-3">
+            <Bell className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+            <span className="font-medium text-gray-900 dark:text-white">
+              Notify me
+            </span>
           </div>
+          <div className="flex items-center gap-2 mb-2">
+            {timingOptions.map((option) => (
+              <button
+                key={option.value}
+                onClick={() => toggleTiming(option.value)}
+                className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  notificationTimings.includes(option.value)
+                    ? 'bg-blue-600 text-white dark:bg-blue-500'
+                    : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-gray-500 dark:text-gray-400 text-center">
+            {notificationTimings.length === 1 && notificationTimings[0] === 0
+              ? 'when each event starts'
+              : notificationTimings.length === 1 && notificationTimings[0] > 0
+              ? `${notificationTimings[0]} minutes before each event starts`
+              : 'before each event starts'}
+          </p>
         </div>
 
         {/* Upcoming Notifications */}
@@ -67,8 +106,20 @@ export function NotificationsScreen({
           ) : (
             <div className="space-y-3">
               {upcomingEvents.map((event) => {
-                const notificationTime = new Date(event.startTime.getTime() - 30 * 60 * 1000);
-                const isNotificationSoon = notificationTime.getTime() - Date.now() < 60 * 60 * 1000;
+                // Get all notification times for this event based on selected timings
+                const notificationTimes = notificationTimings.map(timing => {
+                  if (timing === 0) {
+                    return { time: event.startTime, minutes: 0 };
+                  }
+                  return {
+                    time: new Date(event.startTime.getTime() - timing * 60 * 1000),
+                    minutes: timing
+                  };
+                }).filter(nt => nt.time.getTime() > Date.now()) // Only show future notifications
+                  .sort((a, b) => a.time.getTime() - b.time.getTime());
+
+                const nextNotification = notificationTimes[0];
+                const isNotificationSoon = nextNotification && (nextNotification.time.getTime() - Date.now() < 60 * 60 * 1000);
                 
                 return (
                   <div
@@ -95,16 +146,30 @@ export function NotificationsScreen({
                         <p className="font-medium text-gray-900 dark:text-white">
                           {event.title}
                         </p>
-                        <div className="flex items-center gap-2 mt-1">
-                          <Clock className="w-4 h-4 text-gray-400" />
-                          <span className={`text-sm ${
-                            isNotificationSoon
-                              ? 'text-orange-600 dark:text-orange-400 font-medium'
-                              : 'text-gray-600 dark:text-gray-400'
-                          }`}>
-                            Notification {formatDistanceToNow(notificationTime, { addSuffix: true })}
-                          </span>
-                        </div>
+                        {nextNotification ? (
+                          <div className="flex items-center gap-2 mt-1">
+                            <Clock className="w-4 h-4 text-gray-400" />
+                            <span className={`text-sm ${
+                              isNotificationSoon
+                                ? 'text-orange-600 dark:text-orange-400 font-medium'
+                                : 'text-gray-600 dark:text-gray-400'
+                            }`}>
+                              {nextNotification.minutes === 0 
+                                ? `Starts ${formatDistanceToNow(nextNotification.time, { addSuffix: true })}`
+                                : `Notification ${formatDistanceToNow(nextNotification.time, { addSuffix: true })}`
+                              }
+                            </span>
+                          </div>
+                        ) : (
+                          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                            All notifications have passed
+                          </p>
+                        )}
+                        {notificationTimes.length > 1 && (
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            {notificationTimes.length} notifications scheduled
+                          </p>
+                        )}
                         <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                           Event starts at {format(event.startTime, 'h:mm a')}
                         </p>

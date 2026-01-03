@@ -1,4 +1,4 @@
-export type StripZone = 'north' | 'central' | 'south' | 'off-strip';
+export type StripZone = 'north' | 'central' | 'south' | 'convention' | 'downtown' | 'airport' | 'off-strip';
 
 export interface Event {
   id: string;

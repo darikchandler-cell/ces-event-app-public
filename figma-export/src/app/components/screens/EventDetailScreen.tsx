@@ -1,7 +1,9 @@
-import { MapPin, Clock, Navigation, Calendar, Share2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { MapPin, Clock, Navigation, Share2, Car, User } from 'lucide-react';
 import { MobileLayout } from '../MobileLayout';
-import { Event, zoneColors, zoneNames } from '../../data/mockData';
+import { Event, zoneColors, zoneNames, getZoneDisplayName } from '../../data/mockData';
 import { format, formatDistanceToNow } from 'date-fns';
+import { EventMap } from '../EventMap';
 
 interface EventDetailScreenProps {
   event: Event;
@@ -18,6 +20,108 @@ export function EventDetailScreen({
   onAddToRoute,
   isInRoute
 }: EventDetailScreenProps) {
+  const [distance, setDistance] = useState<{ miles: number; driveTime: number; walkTime: number } | null>(null);
+  const [isLoadingDistance, setIsLoadingDistance] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+
+  // Calculate distance using Haversine formula
+  const calculateDistance = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
+    const R = 3959; // Earth's radius in miles
+    const dLat = ((lat2 - lat1) * Math.PI) / 180;
+    const dLng = ((lng2 - lng1) * Math.PI) / 180;
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos((lat1 * Math.PI) / 180) *
+        Math.cos((lat2 * Math.PI) / 180) *
+        Math.sin(dLng / 2) *
+        Math.sin(dLng / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  };
+
+  useEffect(() => {
+    if (!event?.lat || !event?.lng || isNaN(event.lat) || isNaN(event.lng)) {
+      console.log('Event missing coordinates:', { lat: event?.lat, lng: event?.lng });
+      return;
+    }
+
+    setIsLoadingDistance(true);
+    
+    if (!navigator.geolocation) {
+      console.log('Geolocation not available');
+      setIsLoadingDistance(false);
+      return;
+    }
+
+    console.log('Requesting location...');
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        console.log('Location received:', position.coords);
+        const userLat = position.coords.latitude;
+        const userLng = position.coords.longitude;
+
+        const miles = calculateDistance(userLat, userLng, event.lat, event.lng);
+        const driveTime = Math.round(miles * 3); // ~3 minutes per mile driving
+        const walkTime = Math.round(miles * 20); // ~20 minutes per mile walking
+
+        console.log('Distance calculated:', { miles, driveTime, walkTime });
+        setDistance({ miles, driveTime, walkTime });
+        setIsLoadingDistance(false);
+      },
+      (error) => {
+        console.error('Error getting location:', error);
+        let errorMessage = 'Location unavailable';
+        if (error.code === 1) {
+          errorMessage = 'Location permission denied';
+        } else if (error.code === 2) {
+          errorMessage = 'Location unavailable';
+        } else if (error.code === 3) {
+          errorMessage = 'Location request timeout';
+        }
+        setLocationError(errorMessage);
+        setIsLoadingDistance(false);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0
+      }
+    );
+  }, [event]);
+
+  const handleShare = async () => {
+    const shareData = {
+      title: event.title,
+      text: `${event.title}\n${event.location}\n${format(event.startTime, 'EEEE, MMMM d, h:mm a')}`,
+      url: window.location.href,
+    };
+
+    try {
+      // Check if Web Share API is available (works on desktop in modern browsers)
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        // Fallback: Copy to clipboard
+        const textToCopy = `${shareData.title}\n${shareData.text}\n${shareData.url}`;
+        await navigator.clipboard.writeText(textToCopy);
+        alert('Event details copied to clipboard!');
+      }
+    } catch (error: any) {
+      // User cancelled or error occurred
+      if (error.name !== 'AbortError') {
+        console.error('Error sharing event:', error);
+        // Fallback to clipboard if share fails
+        try {
+          const textToCopy = `${shareData.title}\n${shareData.text}\n${shareData.url}`;
+          await navigator.clipboard.writeText(textToCopy);
+          alert('Event details copied to clipboard!');
+        } catch (clipboardError) {
+          console.error('Error copying to clipboard:', clipboardError);
+        }
+      }
+    }
+  };
+
   return (
     <MobileLayout
       showHeader={true}
@@ -26,24 +130,16 @@ export function EventDetailScreen({
       onBack={onBack}
       showTabBar={false}
       headerActions={
-        <button className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors">
+        <button 
+          onClick={handleShare}
+          className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
+          aria-label="Share event"
+        >
           <Share2 className="w-5 h-5 text-gray-700 dark:text-gray-300" />
         </button>
       }
     >
       <div className="pb-24">
-        {/* Hero Section */}
-        <div className="relative h-48 bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
-          <div className="text-center px-4">
-            <div
-              className="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center"
-              style={{ backgroundColor: zoneColors[event.zone] }}
-            >
-              <Calendar className="w-8 h-8 text-white" />
-            </div>
-          </div>
-        </div>
-
         {/* Content */}
         <div className="p-6 space-y-6">
           {/* Title & Zone */}
@@ -54,7 +150,7 @@ export function EventDetailScreen({
                 style={{ backgroundColor: zoneColors[event.zone] }}
               />
               <span className="text-sm font-medium text-gray-600 dark:text-gray-400">
-                {zoneNames[event.zone]}
+                {getZoneDisplayName(event.zone, event.location)}
               </span>
             </div>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
@@ -93,6 +189,41 @@ export function EventDetailScreen({
             </div>
           </div>
 
+          {/* Distance Info - Above Directions Button */}
+          {isLoadingDistance && (
+            <div className="bg-gray-100 dark:bg-gray-800 rounded-lg p-4 flex items-center gap-2">
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-600 dark:border-gray-400"></div>
+              <span className="text-sm text-gray-700 dark:text-gray-300">
+                Calculating distance...
+              </span>
+            </div>
+          )}
+
+          {distance && !isLoadingDistance && (
+            <div className="bg-gray-100 dark:bg-gray-800 rounded-lg p-4 space-y-2">
+              <div className="flex items-center gap-2">
+                <Car className="w-4 h-4 text-gray-600 dark:text-gray-400" />
+                <span className="text-sm text-gray-700 dark:text-gray-300">
+                  {distance.miles.toFixed(1)} mi • {distance.driveTime} min drive
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <User className="w-4 h-4 text-gray-600 dark:text-gray-400" />
+                <span className="text-sm text-gray-700 dark:text-gray-300">
+                  {distance.miles.toFixed(1)} mi • {distance.walkTime} min walk
+                </span>
+              </div>
+            </div>
+          )}
+
+          {locationError && !isLoadingDistance && !distance && (
+            <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-3">
+              <p className="text-xs text-yellow-800 dark:text-yellow-200">
+                {locationError}. Distance calculation unavailable.
+              </p>
+            </div>
+          )}
+
           {/* Get Directions Button */}
           <button className="w-full flex items-center justify-center gap-2 bg-blue-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-blue-700 transition-colors">
             <Navigation className="w-5 h-5" />
@@ -100,19 +231,13 @@ export function EventDetailScreen({
           </button>
 
           {/* Mini Map Preview */}
-          <div className="aspect-video bg-gray-200 dark:bg-gray-700 rounded-lg flex items-center justify-center overflow-hidden">
-            <div className="relative w-full h-full bg-gradient-to-br from-gray-300 to-gray-400 dark:from-gray-600 dark:to-gray-700">
-              <div 
-                className="absolute w-8 h-8 rounded-full flex items-center justify-center transform -translate-x-1/2 -translate-y-1/2"
-                style={{ 
-                  backgroundColor: zoneColors[event.zone],
-                  top: '50%',
-                  left: '50%'
-                }}
-              >
-                <MapPin className="w-5 h-5 text-white" />
-              </div>
-            </div>
+          <div className="aspect-video bg-gray-200 dark:bg-gray-700 rounded-lg overflow-hidden">
+            <EventMap 
+              lat={event.lat} 
+              lng={event.lng} 
+              title={event.title}
+              className="rounded-lg"
+            />
           </div>
 
           {/* Description */}
@@ -127,27 +252,29 @@ export function EventDetailScreen({
         </div>
 
         {/* Fixed Bottom Actions */}
-        <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white dark:bg-[#1a1a24] border-t border-gray-200 dark:border-gray-800 p-4 space-y-3 shadow-lg">
-          {!isInRoute ? (
+        <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white dark:bg-[#1a1a24] border-t border-gray-200 dark:border-gray-800 p-4 shadow-lg">
+          <div className="flex gap-3">
+            {!isInRoute ? (
+              <button
+                onClick={onAddToRoute}
+                className="flex-1 bg-blue-600 text-white py-3 px-4 rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+              >
+                Add to Route
+              </button>
+            ) : (
+              <div className="flex-1 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-3 text-center flex items-center justify-center">
+                <p className="text-sm font-medium text-green-800 dark:text-green-200">
+                  ✓ In route
+                </p>
+              </div>
+            )}
             <button
-              onClick={onAddToRoute}
-              className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+              onClick={onSkip}
+              className="flex-1 border border-red-500 text-red-500 py-3 px-4 rounded-lg font-semibold hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
             >
-              Add to Route
+              Skip Event
             </button>
-          ) : (
-            <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-3 text-center">
-              <p className="text-sm font-medium text-green-800 dark:text-green-200">
-                ✓ Already in your route
-              </p>
-            </div>
-          )}
-          <button
-            onClick={onSkip}
-            className="w-full border border-red-500 text-red-500 py-3 px-4 rounded-lg font-semibold hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-          >
-            Skip Event
-          </button>
+          </div>
         </div>
       </div>
     </MobileLayout>

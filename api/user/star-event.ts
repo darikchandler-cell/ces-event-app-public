@@ -28,8 +28,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const { eventId } = req.body;
 
-    if (!eventId) {
-      return res.status(400).json({ error: 'Event ID is required' });
+    if (!eventId || typeof eventId !== 'string') {
+      return res.status(400).json({ error: 'Event ID is required and must be a string' });
+    }
+
+    // Validate UUID format
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(eventId)) {
+      return res.status(400).json({ error: 'Invalid event ID format' });
     }
 
     // Check if already starred

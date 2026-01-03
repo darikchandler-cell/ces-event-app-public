@@ -1,18 +1,22 @@
-import { useState } from 'react';
-import { Check, AlertTriangle, TrendingUp, Map as MapIcon } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { Check, Map as MapIcon } from 'lucide-react';
 import { MobileLayout } from '../MobileLayout';
 import { EventCard } from '../EventCard';
-import { Event, zoneNames } from '../../data/mockData';
+import { Event, zoneNames, StripZone } from '../../data/mockData';
 import { isSameDay, differenceInMinutes } from 'date-fns';
 import { ThemeToggle } from '../ThemeToggle';
+import { AddEventButton } from '../AddEventButton';
+import { AddEventModal } from '../AddEventModal';
+import { QuickSelectFilterPopup } from '../QuickSelectFilterPopup';
 
 interface RoutePlanningScreenProps {
   events: Event[];
   selectedEvents: string[];
   onToggleEvent: (eventId: string) => void;
+  onSelectAll?: (eventIds: string[]) => void;
+  onDeselectAll?: (eventIds: string[]) => void;
   onOptimizeRoute: () => void;
   onViewOnMap: () => void;
-  onResolveConflicts: (event1: Event, event2: Event) => void;
   currentTab: 'events' | 'map' | 'plan' | 'notifications' | 'settings';
   onTabChange: (tab: 'events' | 'map' | 'plan' | 'notifications' | 'settings') => void;
 }
@@ -21,13 +25,15 @@ export function RoutePlanningScreen({
   events,
   selectedEvents,
   onToggleEvent,
+  onSelectAll,
+  onDeselectAll,
   onOptimizeRoute,
   onViewOnMap,
-  onResolveConflicts,
   currentTab,
   onTabChange
 }: RoutePlanningScreenProps) {
-  const [showQuickSelect, setShowQuickSelect] = useState(false);
+  const [showQuickSelectPopup, setShowQuickSelectPopup] = useState(false);
+  const [displayedEvents, setDisplayedEvents] = useState<Event[]>(events);
 
   const selectedEventObjects = events.filter(e => selectedEvents.includes(e.id));
   
@@ -61,24 +67,26 @@ export function RoutePlanningScreen({
     .filter(([_, events]) => events.length >= 3)
     .map(([key, events]) => ({ zone: events[0].zone, events }));
 
-  const handleQuickSelect = (zone: 'north' | 'central' | 'south' | 'off-strip') => {
-    const zoneEvents = events.filter(e => e.zone === zone);
-    zoneEvents.forEach(e => {
+  const handleApplyFilters = (filtered: Event[]) => {
+    setDisplayedEvents(filtered);
+    // Auto-select all filtered events
+    filtered.forEach(e => {
       if (!selectedEvents.includes(e.id)) {
         onToggleEvent(e.id);
       }
     });
   };
 
-  const handleSelectToday = () => {
-    const today = new Date();
-    const todayEvents = events.filter(e => isSameDay(e.startTime, today));
-    todayEvents.forEach(e => {
-      if (!selectedEvents.includes(e.id)) {
-        onToggleEvent(e.id);
-      }
-    });
-  };
+  // Reset displayed events when events prop changes
+  useEffect(() => {
+    setDisplayedEvents(events);
+  }, [events]);
+
+  // Check if all displayed events are selected
+  const allDisplayedSelected = useMemo(() => {
+    if (displayedEvents.length === 0) return false;
+    return displayedEvents.every(e => selectedEvents.includes(e.id));
+  }, [displayedEvents, selectedEvents]);
 
   return (
     <MobileLayout
@@ -86,45 +94,28 @@ export function RoutePlanningScreen({
       onTabChange={onTabChange}
       headerTitle="Plan Your Route"
       showHeader={true}
-      headerActions={<ThemeToggle />}
+      headerActions={
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+        </div>
+      }
     >
       <div className="p-4 space-y-4 pb-24">
         {/* Quick Select Actions */}
-        <div>
+        <div className="flex items-center justify-between">
           <button
-            onClick={() => setShowQuickSelect(!showQuickSelect)}
+            onClick={() => setShowQuickSelectPopup(true)}
             className="text-sm text-blue-600 dark:text-blue-400 font-medium hover:underline"
           >
-            {showQuickSelect ? 'Hide Quick Select' : 'Show Quick Select'}
+            Show Quick Select
           </button>
-          
-          {showQuickSelect && (
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <button
-                onClick={() => handleQuickSelect('north')}
-                className="px-3 py-2 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 rounded-lg text-sm font-medium hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
-              >
-                North Strip
-              </button>
-              <button
-                onClick={() => handleQuickSelect('central')}
-                className="px-3 py-2 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 rounded-lg text-sm font-medium hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
-              >
-                Central Strip
-              </button>
-              <button
-                onClick={() => handleQuickSelect('south')}
-                className="px-3 py-2 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 rounded-lg text-sm font-medium hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors"
-              >
-                South Strip
-              </button>
-              <button
-                onClick={handleSelectToday}
-                className="px-3 py-2 bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300 rounded-lg text-sm font-medium hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors"
-              >
-                Today's Events
-              </button>
-            </div>
+          {displayedEvents.length !== events.length && (
+            <button
+              onClick={() => setDisplayedEvents(events)}
+              className="text-sm text-gray-600 dark:text-gray-400 font-medium hover:underline"
+            >
+              Show All Events
+            </button>
           )}
         </div>
 
@@ -133,65 +124,88 @@ export function RoutePlanningScreen({
           <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
             {selectedEvents.length} {selectedEvents.length === 1 ? 'event' : 'events'} selected
           </p>
+          <div className="flex items-center gap-3">
+            {displayedEvents.length > 0 && (
+              <>
+                {allDisplayedSelected ? (
+                  <button
+                    onClick={() => {
+                      // Deselect all displayed events
+                      const eventIdsToDeselect = displayedEvents
+                        .filter(event => selectedEvents.includes(event.id))
+                        .map(event => event.id);
+                      
+                      if (onDeselectAll && eventIdsToDeselect.length > 0) {
+                        onDeselectAll(eventIdsToDeselect);
+                      } else {
+                        // Fallback to individual toggles if bulk function not provided
+                        eventIdsToDeselect.forEach(eventId => {
+                          onToggleEvent(eventId);
+                        });
+                      }
+                    }}
+                    className="text-sm text-red-600 dark:text-red-400 font-medium hover:underline"
+                  >
+                    Deselect All
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => {
+                      // Select all displayed events
+                      const eventIdsToSelect = displayedEvents
+                        .filter(event => !selectedEvents.includes(event.id))
+                        .map(event => event.id);
+                      
+                      if (onSelectAll && eventIdsToSelect.length > 0) {
+                        onSelectAll(eventIdsToSelect);
+                      } else {
+                        // Fallback to individual toggles if bulk function not provided
+                        eventIdsToSelect.forEach(eventId => {
+                          onToggleEvent(eventId);
+                        });
+                      }
+                    }}
+                    className="text-sm text-blue-600 dark:text-blue-400 font-medium hover:underline"
+                  >
+                    Select All
+                  </button>
+                )}
+              </>
+            )}
+          </div>
         </div>
 
-        {/* Conflict Warning */}
-        {conflicts.length > 0 && (
-          <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-red-800 dark:text-red-200">
-                  ⚠️ {conflicts.length} event {conflicts.length === 1 ? 'conflict' : 'conflicts'} detected
-                </p>
-                <p className="text-xs text-red-600 dark:text-red-300 mt-1">
-                  Some events have overlapping times
-                </p>
-                <button
-                  onClick={() => onResolveConflicts(conflicts[0][0], conflicts[0][1])}
-                  className="mt-2 text-sm text-red-700 dark:text-red-300 font-medium hover:underline"
-                >
-                  Resolve Conflicts
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Cluster Suggestion */}
-        {significantClusters.length > 0 && (
-          <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-            <div className="flex items-start gap-3">
-              <TrendingUp className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
-                  💡 {significantClusters[0].events.length} events in {zoneNames[significantClusters[0].zone]} can be grouped together
-                </p>
-                <p className="text-xs text-blue-600 dark:text-blue-300 mt-1">
-                  These events are close to each other and will save travel time
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* Events List with Checkboxes */}
         <div className="space-y-3">
-          <h2 className="font-semibold text-gray-900 dark:text-white">
-            Select Events
-          </h2>
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold text-gray-900 dark:text-white">
+              Select Events
+            </h2>
+            {displayedEvents.length !== events.length && (
+              <span className="text-xs text-gray-500 dark:text-gray-400">
+                Showing {displayedEvents.length} of {events.length}
+              </span>
+            )}
+          </div>
           
-          {events.map((event) => {
+          {displayedEvents.map((event) => {
             const isSelected = selectedEvents.includes(event.id);
             return (
               <div key={event.id} className="relative">
                 <label className="flex items-start gap-3 cursor-pointer">
                   <div className="pt-4">
-                    <div className={`w-5 h-5 border-2 rounded flex items-center justify-center transition-colors ${
-                      isSelected
-                        ? 'bg-blue-600 border-blue-600'
-                        : 'border-gray-300 dark:border-gray-600'
-                    }`}>
+                    <div 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleEvent(event.id);
+                      }}
+                      className={`w-5 h-5 border-2 rounded flex items-center justify-center transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'bg-blue-600 border-blue-600'
+                          : 'border-gray-300 dark:border-gray-600'
+                      }`}
+                    >
                       {isSelected && <Check className="w-3.5 h-3.5 text-white" />}
                     </div>
                   </div>
@@ -254,6 +268,16 @@ export function RoutePlanningScreen({
           </div>
         )}
       </div>
+
+      {/* Quick Select Filter Popup */}
+      {showQuickSelectPopup && (
+        <QuickSelectFilterPopup
+          events={events}
+          onApplyFilters={handleApplyFilters}
+          onClose={() => setShowQuickSelectPopup(false)}
+          selectedEvents={selectedEvents}
+        />
+      )}
     </MobileLayout>
   );
 }

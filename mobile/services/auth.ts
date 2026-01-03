@@ -123,6 +123,36 @@ class AuthService {
       return null;
     }
   }
+
+  async refreshToken(refreshToken: string): Promise<LoginResponse> {
+    try {
+      const response = await fetch(`${config.apiUrl}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      });
+
+      if (!response.ok) {
+        let errorMessage = 'Token refresh failed';
+        try {
+          const error = await response.json();
+          errorMessage = error.message || error.error || errorMessage;
+        } catch {
+          errorMessage = response.statusText || errorMessage;
+        }
+        const error = new Error(errorMessage) as any;
+        error.statusCode = response.status;
+        throw error;
+      }
+
+      return await response.json();
+    } catch (error) {
+      if (error instanceof Error) {
+        throw error;
+      }
+      throw new Error('Network error. Please check your connection and try again.');
+    }
+  }
 }
 
 export const authService = new AuthService();

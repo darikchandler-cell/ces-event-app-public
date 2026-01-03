@@ -1,22 +1,18 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { queryOne } from '../utils/db';
 import accessCodes from '../../config/access-codes.json';
+import { setCorsHeaders, handleCorsPreflight } from '../utils/cors';
 
 // Type assertion for JSON import
 const typedAccessCodes = accessCodes as { activeCodes: string[]; revokedCodes: string[]; notes?: string };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Set CORS headers for all requests
-  const origin = req.headers.origin || '*';
-  res.setHeader('Access-Control-Allow-Origin', origin);
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Max-Age', '86400'); // 24 hours
+  setCorsHeaders(req, res);
 
   // Handle CORS preflight
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+  if (handleCorsPreflight(req, res)) {
+    return;
   }
 
   if (req.method !== 'POST') {

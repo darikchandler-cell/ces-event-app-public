@@ -16,13 +16,15 @@ export function setCorsHeaders(req: VercelRequest, res: VercelResponse): void {
   
   if (origin && allowedOrigins.includes(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
   } else {
+    // Cannot use credentials with wildcard origin per CORS spec
     res.setHeader('Access-Control-Allow-Origin', '*');
+    // Do not set Access-Control-Allow-Credentials when using wildcard
   }
   
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Max-Age', '86400'); // 24 hours
 }
 

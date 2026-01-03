@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, useState, useEffect } from 'react';
 import { Calendar, Map, List, Bell, Settings, ArrowLeft, Search, Camera, X } from 'lucide-react';
 import appLogo from '@/assets/701ba633f5b64b9f3ecc3834da078f839c192663.png';
 
@@ -36,6 +36,8 @@ export function MobileLayout({
   onCameraClick,
   searchPlaceholder = 'Search events...'
 }: MobileLayoutProps) {
+  const [showTechStack, setShowTechStack] = useState(false);
+
   return (
     <div className="h-screen flex flex-col bg-gray-50 dark:bg-[#0a0a0f] max-w-md mx-auto">
       {/* Header */}
@@ -44,9 +46,12 @@ export function MobileLayout({
           {showSearchBar ? (
             <div className="flex items-center gap-2">
               {/* CB Bible Icon on the left */}
-              <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-white dark:bg-white flex items-center justify-center overflow-hidden">
+              <button
+                onClick={() => setShowTechStack(true)}
+                className="flex-shrink-0 h-[38px] w-[38px] rounded-lg bg-white dark:bg-white flex items-center justify-center overflow-hidden hover:opacity-80 transition-opacity cursor-pointer"
+              >
                 <img src={appLogo} alt="CES Navigator Logo" className="w-full h-full object-cover" />
-              </div>
+              </button>
               {/* Camera Icon */}
               {onCameraClick && (
                 <button
@@ -89,9 +94,24 @@ export function MobileLayout({
                     <ArrowLeft className="w-5 h-5 text-gray-700 dark:text-gray-300" />
                   </button>
                 )}
-                <h1 className="text-xl font-semibold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent dark:from-blue-400 dark:to-purple-400">
-                  {headerTitle || 'CES Navigator'}
-                </h1>
+                {/* Show CB icon for all tabs (map, plan, notifications) with white text */}
+                {currentTab === 'map' || currentTab === 'plan' || currentTab === 'notifications' ? (
+                  <>
+                    <button
+                      onClick={() => setShowTechStack(true)}
+                      className="flex-shrink-0 h-[38px] w-[38px] rounded-lg bg-white dark:bg-white flex items-center justify-center overflow-hidden hover:opacity-80 transition-opacity cursor-pointer"
+                    >
+                      <img src={appLogo} alt="CES Navigator Logo" className="w-full h-full object-cover" />
+                    </button>
+                    <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
+                      {headerTitle || 'CES Navigator'}
+                    </h1>
+                  </>
+                ) : (
+                  <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
+                    {headerTitle || 'CES Navigator'}
+                  </h1>
+                )}
               </div>
               {headerActions}
             </div>
@@ -100,7 +120,7 @@ export function MobileLayout({
       )}
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex-1 overflow-y-auto" style={{ scrollbarGutter: 'stable' }}>
         {children}
       </main>
 
@@ -135,6 +155,11 @@ export function MobileLayout({
           </div>
         </nav>
       )}
+
+      {/* Tech Stack Popup */}
+      {showTechStack && (
+        <TechStackPopup onClose={() => setShowTechStack(false)} />
+      )}
     </div>
   );
 }
@@ -168,5 +193,148 @@ function TabButton({ icon: Icon, label, active, onClick, badge }: TabButtonProps
         </span>
       )}
     </button>
+  );
+}
+
+interface TechStackPopupProps {
+  onClose: () => void;
+}
+
+function TechStackPopup({ onClose }: TechStackPopupProps) {
+  const [versionInfo, setVersionInfo] = useState<{
+    version?: string;
+    git?: { shortSha?: string; branch?: string; commitSha?: string };
+    vercel?: { url?: string; deploymentUrl?: string; isVercel?: boolean };
+    environment?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    const loadVersionInfo = async () => {
+      try {
+        // Use the API URL from environment or default to localhost
+        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+        const response = await fetch(`${apiUrl}/version`);
+        if (response.ok) {
+          const data = await response.json();
+          setVersionInfo(data);
+        } else {
+          // Fallback to default version
+          setVersionInfo({ version: '1.0.0' });
+        }
+      } catch (error) {
+        console.error('Error loading version info:', error);
+        // Fallback to default version
+        setVersionInfo({ version: '1.0.0' });
+      }
+    };
+
+    loadVersionInfo();
+  }, []);
+
+  const techStack = {
+    mobile: [
+      'React Native (Expo)',
+      'TypeScript',
+      'React Navigation',
+      'Expo Location',
+      'Expo Notifications',
+      'React Native Maps'
+    ],
+    backend: [
+      'Vercel Serverless Functions',
+      'Neon PostgreSQL',
+      'Google Calendar API',
+      'Google Maps API',
+      'JWT Authentication'
+    ]
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/70 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white dark:bg-[#1a1a24] rounded-2xl shadow-2xl max-w-sm w-full mx-4 max-h-[80vh] overflow-y-auto border border-gray-200 dark:border-gray-800"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="sticky top-0 bg-white dark:bg-[#1a1a24] border-b border-gray-200 dark:border-gray-800 px-6 py-4 flex items-center justify-between rounded-t-2xl">
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white">Tech Stack</h2>
+          <button
+            onClick={onClose}
+            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
+          >
+            <X className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="px-6 py-5 space-y-6">
+          {/* Mobile Section */}
+          <div>
+            <h3 className="text-sm font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wide mb-3">
+              Mobile
+            </h3>
+            <ul className="space-y-2">
+              {techStack.mobile.map((tech, index) => (
+                <li
+                  key={index}
+                  className="flex items-center gap-2 text-gray-700 dark:text-gray-300"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-500 dark:bg-blue-400 flex-shrink-0" />
+                  <span className="text-sm">{tech}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Backend Section */}
+          <div>
+            <h3 className="text-sm font-semibold text-purple-600 dark:text-purple-400 uppercase tracking-wide mb-3">
+              Backend
+            </h3>
+            <ul className="space-y-2">
+              {techStack.backend.map((tech, index) => (
+                <li
+                  key={index}
+                  className="flex items-center gap-2 text-gray-700 dark:text-gray-300"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-purple-500 dark:bg-purple-400 flex-shrink-0" />
+                  <span className="text-sm">{tech}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-[#0a0a0f] rounded-b-2xl">
+          <p className="text-xs text-center text-gray-500 dark:text-gray-400 mb-2">
+            CES Event Navigator
+          </p>
+          {versionInfo && (
+            <div className="space-y-1 text-center">
+              <p className="text-xs text-gray-600 dark:text-gray-400">
+                Version {versionInfo.version || '1.0.0'}
+                {versionInfo.git?.shortSha && (
+                  <span className="ml-1 font-mono">({versionInfo.git.shortSha})</span>
+                )}
+              </p>
+              {versionInfo.git?.branch && (
+                <p className="text-xs text-gray-500 dark:text-gray-500">
+                  Branch: {versionInfo.git.branch}
+                </p>
+              )}
+              {versionInfo.environment && (
+                <p className="text-xs text-gray-500 dark:text-gray-500">
+                  {versionInfo.vercel?.isVercel ? 'Vercel' : 'Local'} • {versionInfo.environment}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

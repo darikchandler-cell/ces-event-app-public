@@ -266,7 +266,15 @@ export default function NearestEventScreen() {
                     ]}
                   />
                   <Text style={[styles.zoneText, dynamicStyles.zoneText]}>
-                    {zoneNames[item.zone] || 'Off-Strip'}
+                    {(() => {
+                      if (item.zone === 'convention' && item.location) {
+                        const locationLower = item.location.toLowerCase();
+                        if (locationLower.includes('lvcc') || locationLower.includes('las vegas convention center')) {
+                          return 'LVCC';
+                        }
+                      }
+                      return zoneNames[item.zone] || 'Off-Strip';
+                    })()}
                   </Text>
                 </View>
                 <Text style={[styles.eventTitle, dynamicStyles.eventTitle]} numberOfLines={2}>

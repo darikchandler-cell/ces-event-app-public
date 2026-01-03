@@ -3,19 +3,15 @@ import { query, queryOne } from '../utils/db';
 import jwt from 'jsonwebtoken';
 import { authService } from './auth-service';
 import { getJwtSecret, getJwtRefreshSecret } from '../utils/auth';
+import { setCorsHeaders, handleCorsPreflight } from '../utils/cors';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Set CORS headers for all requests
-  const origin = req.headers.origin || '*';
-  res.setHeader('Access-Control-Allow-Origin', origin);
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Max-Age', '86400'); // 24 hours
+  setCorsHeaders(req, res);
 
   // Handle CORS preflight
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+  if (handleCorsPreflight(req, res)) {
+    return;
   }
 
   if (req.method !== 'POST') {
@@ -24,16 +20,31 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const { email, accessCode } = req.body;
+    // #region agent log
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'auth/register.ts:26',message:'Registration input check',data:{emailLength:email?.length,accessCodeLength:accessCode?.length,emailType:typeof email,accessCodeType:typeof accessCode},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix',hypothesisId:'B'})}).catch(()=>{});
+    // #endregion
 
     if (!email || !accessCode) {
       return res.status(400).json({ error: 'Email and access code are required' });
     }
 
-    // Validate email format
+    // Validate email format and length
+    if (typeof email !== 'string' || email.length === 0 || email.length > 255) {
+      return res.status(400).json({ error: 'Email must be a string between 1 and 255 characters' });
+    }
+
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
       return res.status(400).json({ error: 'Invalid email format' });
     }
+
+    // Validate access code
+    if (typeof accessCode !== 'string' || accessCode.length === 0 || accessCode.length > 50) {
+      return res.status(400).json({ error: 'Access code must be a string between 1 and 50 characters' });
+    }
+    // #region agent log
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'auth/register.ts:36',message:'Email validation passed',data:{emailLength:email.length,emailMaxLength:email.length>255},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix',hypothesisId:'B'})}).catch(()=>{});
+    // #endregion
 
     // Verify access code
     const codeValid = await authService.verifyCode(accessCode);

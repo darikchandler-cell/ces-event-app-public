@@ -229,12 +229,14 @@ class ApiService {
     zone?: string;
     search?: string;
     limit?: number;
+    includeSkipped?: boolean;
   }): Promise<{ events: Event[]; count: number; total?: number; page?: number; totalPages?: number }> {
     const params = new URLSearchParams();
     if (filters?.startDate) params.append('startDate', filters.startDate);
     if (filters?.endDate) params.append('endDate', filters.endDate);
     if (filters?.zone) params.append('zone', filters.zone);
     if (filters?.search) params.append('search', filters.search);
+    if (filters?.includeSkipped) params.append('includeSkipped', 'true');
     
     // Always request maximum events (500) to get all events
     const limit = filters?.limit || 500;

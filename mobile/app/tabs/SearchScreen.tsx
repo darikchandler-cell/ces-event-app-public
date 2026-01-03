@@ -15,7 +15,7 @@ import { zoneNames, zoneColors } from '../../constants/colors';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useColorScheme } from 'react-native';
 
-const ZONES = ['north', 'central', 'south', 'off-strip'] as const;
+const ZONES = ['north', 'central', 'south', 'convention', 'downtown', 'airport', 'off-strip'] as const;
 const TIME_FILTERS = ['today', 'tomorrow', 'this week'] as const;
 
 export default function SearchScreen() {

@@ -1,0 +1,2 @@
+{"location":"auth/register.ts:26","message":"Registration input check","data":{"emailLength":23,"accessCodeLength":8,"emailType":"string","accessCodeType":"string"},"timestamp":1767460372611,"sessionId":"debug-session","runId":"post-fix","hypothesisId":"B"}
+{"location":"auth/register.ts:36","message":"Email validation passed","data":{"emailLength":23,"emailMaxLength":false},"timestamp":1767460372613,"sessionId":"debug-session","runId":"post-fix","hypothesisId":"B"}

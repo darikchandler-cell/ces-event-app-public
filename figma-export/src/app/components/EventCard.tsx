@@ -1,5 +1,5 @@
 import { MapPin, Clock, Navigation, Star } from 'lucide-react';
-import { Event, zoneColors, zoneNames } from '../data/mockData';
+import { Event, zoneColors, zoneNames, getZoneDisplayName } from '../data/mockData';
 import { formatDistanceToNow, format, isTomorrow, isToday } from 'date-fns';
 
 interface EventCardProps {
@@ -58,13 +58,14 @@ export function EventCard({
         ${isSelected ? 'ring-2 ring-blue-500 dark:ring-blue-400' : ''}
         ${isSkipped ? 'opacity-50' : ''}
         ${compact ? 'p-3' : 'p-4'}
-        transition-all duration-200 shadow-sm hover:shadow-md dark:shadow-gray-900/50 border border-transparent dark:border-gray-800
+        transition-all duration-200 shadow-sm hover:shadow-md dark:shadow-gray-900/50 
+        ${isStarred ? 'border border-amber-400 dark:border-amber-500' : 'border border-transparent dark:border-gray-800'}
       `}
     >
       {/* Zone Color Border */}
       <div
         className="absolute left-0 top-0 bottom-0 w-1 shadow-[2px_0_8px_rgba(0,0,0,0.3)]"
-        style={{ backgroundColor: zoneColors[event.zone] }}
+        style={{ backgroundColor: zoneColors[event.zone] || zoneColors['off-strip'] }}
       />
 
       <div className="pl-3">
@@ -105,10 +106,10 @@ export function EventCard({
             <div className="flex items-center gap-1.5">
               <div
                 className="w-2 h-2 rounded-full"
-                style={{ backgroundColor: zoneColors[event.zone] }}
+                style={{ backgroundColor: zoneColors[event.zone] || zoneColors['off-strip'] }}
               />
               <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                {zoneNames[event.zone]}
+                {getZoneDisplayName(event.zone, event.location)}
               </span>
             </div>
           </div>
