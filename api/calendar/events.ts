@@ -33,7 +33,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       [decoded.userId]
     );
     const skippedEventIds = skippedEvents.map((e) => e.event_id);
-    console.log(`[events.ts] User ${decoded.userId} has ${skippedEventIds.length} skipped events`);
+    console.log(`[events.ts] DIAGNOSTIC: User ${decoded.userId} has ${skippedEventIds.length} skipped events`);
+    console.log(`[events.ts] DIAGNOSTIC: Skipped event IDs (first 5): ${skippedEventIds.slice(0, 5).join(', ')}`);
+    
+    // #region agent log
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'calendar/events.ts:35',message:'Skipped events check',data:{userId:decoded.userId,skippedCount:skippedEventIds.length,skippedIds:skippedEventIds.slice(0,10)},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'A'})}).catch(()=>{});
+    // #endregion
 
     // Get user's starred events
     const starredEvents = await query<{ event_id: string }>(
@@ -47,16 +52,30 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const params: any[] = [];
     let paramCount = 1;
 
-    // Filter out skipped events (unless includeSkipped is true)
-    const includeSkipped = req.query.includeSkipped === 'true';
-    if (skippedEventIds.length > 0 && !includeSkipped) {
+    // CRITICAL FIX: Default to including skipped events (show all events by default)
+    // Only filter out skipped events if explicitly requested via includeSkipped=false
+    // This ensures all 163 events are visible by default
+    const includeSkippedParam = req.query.includeSkipped;
+    // Explicitly check: undefined, 'true', or any truthy value = include skipped events
+    // Only 'false' (as string) = exclude skipped events
+    const includeSkipped = includeSkippedParam === undefined || includeSkippedParam === 'true' || includeSkippedParam === true;
+    const excludeSkipped = includeSkippedParam === 'false' || includeSkippedParam === false;
+    
+    console.log(`[events.ts] ========== CRITICAL FIX LOG ==========`);
+    console.log(`[events.ts] includeSkippedParam="${includeSkippedParam}" (type: ${typeof includeSkippedParam})`);
+    console.log(`[events.ts] includeSkipped=${includeSkipped}, excludeSkipped=${excludeSkipped}`);
+    console.log(`[events.ts] User has ${skippedEventIds.length} skipped events`);
+    console.log(`[events.ts] ======================================`);
+    
+    // ONLY add the filter if explicitly excluding skipped events
+    if (skippedEventIds.length > 0 && excludeSkipped) {
       filters.push(`id != ALL($${paramCount}::uuid[])`);
       params.push(skippedEventIds);
       paramCount++;
-      console.log(`[events.ts] Filtering out ${skippedEventIds.length} skipped events`);
-    }
-    if (includeSkipped && skippedEventIds.length > 0) {
-      console.log(`[events.ts] Including ${skippedEventIds.length} skipped events as requested`);
+      console.log(`[events.ts] ⚠️ FILTERING OUT ${skippedEventIds.length} skipped events (explicitly requested via includeSkipped=false)`);
+    } else {
+      // Default behavior: include all events (including skipped ones)
+      console.log(`[events.ts] ✅ INCLUDING ALL EVENTS (default behavior - showing all ${skippedEventIds.length > 0 ? skippedEventIds.length + ' skipped + ' : ''}events)`);
     }
 
     // Date filters
@@ -131,11 +150,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // Get total events in database (no filters) for comparison
     const dbTotalResult = await query<{ count: string }>('SELECT COUNT(*) as count FROM events');
     const dbTotal = parseInt(dbTotalResult[0]?.count || '0');
-    console.log(`[events.ts] DIAGNOSTIC: Total events in database: ${dbTotal}, Matching filters: ${total}, Limit: ${limit}, Offset: ${offset}, Page: ${page}`);
-    console.log(`[events.ts] DIAGNOSTIC: Filters applied: ${filters.length > 0 ? filters.join(', ') : 'none'}`);
-    console.log(`[events.ts] DIAGNOSTIC: Query params: ${JSON.stringify(req.query)}`);
+    
+    // Calculate how many events are being filtered out
+    const filteredOut = dbTotal - total;
+    console.log(`[events.ts] ========== CRITICAL DIAGNOSTIC ==========`);
+    console.log(`[events.ts] Total events in database: ${dbTotal}`);
+    console.log(`[events.ts] Events matching filters: ${total}`);
+    console.log(`[events.ts] Events filtered out: ${filteredOut}`);
+    console.log(`[events.ts] Skipped events count: ${skippedEventIds.length}`);
+    console.log(`[events.ts] includeSkipped param: "${includeSkippedParam}" (undefined means include by default)`);
+    console.log(`[events.ts] Will include skipped: ${includeSkipped}`);
+    console.log(`[events.ts] Will exclude skipped: ${excludeSkipped}`);
+    console.log(`[events.ts] Filters applied: ${filters.length > 0 ? filters.join(', ') : 'NONE (showing all events)'}`);
+    console.log(`[events.ts] Query params: ${JSON.stringify(req.query)}`);
+    console.log(`[events.ts] ==========================================`);
+    if (filteredOut > 0 && filteredOut === skippedEventIds.length) {
+      console.log(`[events.ts] ⚠️  WARNING: ${filteredOut} events filtered out matches ${skippedEventIds.length} skipped events - skipped filter is active!`);
+    } else if (filteredOut === 0 && skippedEventIds.length > 0) {
+      console.log(`[events.ts] ✅ SUCCESS: All events included despite ${skippedEventIds.length} skipped events`);
+    }
+    
     // #region agent log
-    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'calendar/events.ts:128',message:'Events query - database and filter counts',data:{totalInDatabase:dbTotal,totalMatchingFilters:total,filtersApplied:filters,queryParams:Object.keys(req.query),limit,offset,page},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'B'})}).catch(()=>{});
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'calendar/events.ts:132',message:'Events query - database and filter counts',data:{totalInDatabase:dbTotal,totalMatchingFilters:total,filteredOut,skippedCount:skippedEventIds.length,filtersApplied:filters.length,queryParams:Object.keys(req.query),limit,offset,page,includeSkipped},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'A'})}).catch(()=>{});
     // #endregion
 
     // Add pagination parameters
@@ -155,11 +191,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const events = await query(queryString, queryParams);
     const totalPages = Math.ceil(total / limit);
+    const hasMore = total > offset + events.length;
     console.log(`[events.ts] Returning ${events.length} events (limit: ${limit}, offset: ${offset}, total: ${total}, totalPages: ${totalPages})`);
-    console.log(`[events.ts] DIAGNOSTIC: Query executed - events returned: ${events.length}, total matching: ${total}, page: ${page}, totalPages: ${totalPages}, hasMore: ${total > offset + events.length}`);
+    console.log(`[events.ts] DIAGNOSTIC: Query executed - events returned: ${events.length}, total matching: ${total}, page: ${page}, totalPages: ${totalPages}, hasMore: ${hasMore}`);
     
     // #region agent log
-    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'calendar/events.ts:146',message:'Events query result',data:{eventsReturned:events.length,totalMatching:total,limit,offset,page,totalPages,hasMore:total>offset+events.length},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'D'})}).catch(()=>{});
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'calendar/events.ts:156',message:'Events query executed',data:{eventsReturned:events.length,totalInDatabase:dbTotal,totalMatchingFilters:total,filtersApplied:filters.length,queryParams:Object.keys(req.query),limit,offset,page,totalPages,hasMore,whereClause:whereClause.substring(0,100)},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'D'})}).catch(()=>{});
+    // #endregion
+    
+    // #region agent log
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'calendar/events.ts:159',message:'Events query response payload',data:{responseEventsCount:events.length,responseTotal:total,responsePage:page,responseLimit:limit,responseTotalPages:totalPages,responseHasMore:hasMore,firstEventId:events[0]?.id,lastEventId:events[events.length-1]?.id},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'D'})}).catch(()=>{});
     // #endregion
 
     return res.status(200).json({
@@ -183,6 +224,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       limit,
       totalPages: Math.ceil(total / limit),
       hasMore: total > offset + events.length, // Indicate if there are more events
+      diagnostic: {
+        totalInDatabase: dbTotal,
+        totalMatchingFilters: total,
+        filteredOut: dbTotal - total,
+        skippedEventsCount: skippedEventIds.length,
+        filtersApplied: filters.length,
+        includeSkipped: includeSkipped,
+      },
     });
   } catch (error) {
     console.error('Get events error:', error);
