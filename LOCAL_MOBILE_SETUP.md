@@ -61,3 +61,4 @@ If you want to use a local API instead:
 2. Set env var: `EXPO_PUBLIC_API_URL=http://localhost:3000/api` in `mobile/.env`
 3. Restart Expo
 
+
