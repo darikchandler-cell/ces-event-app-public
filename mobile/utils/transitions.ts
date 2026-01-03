@@ -1,11 +1,11 @@
-import { TransitionSpec, CardStyleInterpolators } from '@react-navigation/stack';
+import { CardStyleInterpolators } from '@react-navigation/stack';
 import { Easing } from 'react-native';
 
 /**
  * Smooth transition configuration for Stack Navigator
  */
-export const smoothTransition: TransitionSpec = {
-  animation: 'timing',
+export const smoothTransition = {
+  animation: 'timing' as const,
   config: {
     duration: 300,
     easing: Easing.bezier(0.4, 0.0, 0.2, 1), // Material Design easing
@@ -41,14 +41,14 @@ export const fadeTransition = {
   cardStyleInterpolator: CardStyleInterpolators.forFadeFromBottomAndroid,
   transitionSpec: {
     open: {
-      animation: 'timing',
+      animation: 'timing' as const,
       config: {
         duration: 250,
         easing: Easing.out(Easing.ease),
       },
     },
     close: {
-      animation: 'timing',
+      animation: 'timing' as const,
       config: {
         duration: 200,
         easing: Easing.in(Easing.ease),
@@ -64,14 +64,14 @@ export const modalTransition = {
   cardStyleInterpolator: CardStyleInterpolators.forModalPresentationIOS,
   transitionSpec: {
     open: {
-      animation: 'timing',
+      animation: 'timing' as const,
       config: {
         duration: 350,
         easing: Easing.bezier(0.4, 0.0, 0.2, 1),
       },
     },
     close: {
-      animation: 'timing',
+      animation: 'timing' as const,
       config: {
         duration: 250,
         easing: Easing.bezier(0.4, 0.0, 0.2, 1),
@@ -86,8 +86,9 @@ export const modalTransition = {
 export const defaultScreenOptions = {
   ...horizontalSlideTransition,
   gestureEnabled: true,
-  gestureDirection: 'horizontal',
+  gestureDirection: 'horizontal' as const,
   cardOverlayEnabled: true,
   cardShadowEnabled: true,
 };
+
 

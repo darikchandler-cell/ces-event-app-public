@@ -15,40 +15,32 @@ ces-event-app/
 
 ## Quick Start
 
-See [SETUP.md](./SETUP.md) for detailed setup instructions.
+### For Local Development
+
+**✅ Verified and Ready!**
+
+**Quick start:**
+```bash
+./start-local.sh
+```
+
+**Or verify first:**
+```bash
+./scripts/verify-local-setup.sh
+./start-local.sh
+```
+
+See [README_LOCAL.md](./README_LOCAL.md) for complete local development guide.
+
+### For Production Setup
+
+See [SETUP.md](./SETUP.md) for detailed production setup instructions.
 
 ### Prerequisites
 
 - Node.js 18+
-- Neon CLI (installed)
 - Vercel CLI (installed)
-- Expo CLI
-
-### Quick Setup
-
-1. **Database Setup**
-   ```bash
-   neon auth
-   neon projects create ces-event-navigator
-   neon migrations apply database/migrations/001_initial_schema.sql
-   ```
-
-2. **Backend Setup**
-   ```bash
-   cd api
-   npm install
-   vercel login
-   vercel link
-   vercel env add NEON_DATABASE_URL
-   ```
-
-3. **Mobile App Setup**
-   ```bash
-   cd mobile
-   npm install
-   # Create .env file with API URL
-   npm start
-   ```
+- Expo CLI (installed with mobile dependencies)
 
 ## Features
 
