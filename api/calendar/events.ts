@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { query } from '../utils/db';
 import jwt from 'jsonwebtoken';
 import { getJwtSecret } from '../utils/auth';
+import { setCorsHeaders, handleCorsPreflight } from '../utils/cors';
 
 interface EventFilters {
   startDate?: string;
@@ -11,6 +12,14 @@ interface EventFilters {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  // Set CORS headers for all requests
+  setCorsHeaders(req, res);
+
+  // Handle CORS preflight
+  if (handleCorsPreflight(req, res)) {
+    return;
+  }
+
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
   }

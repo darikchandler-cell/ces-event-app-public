@@ -1,9 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
+import { AppState, AppStateStatus } from 'react-native';
 import { apiService } from '../services/api';
 import { Event } from '../types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { notificationService } from '../services/notifications';
 import { useAuth } from './useAuth';
+import { config } from '../constants/config';
 
 const EVENTS_CACHE_KEY = 'events_cache';
 const CACHE_EXPIRY = 15 * 60 * 1000; // 15 minutes
@@ -187,6 +189,59 @@ export function useEvents(options: UseEventsOptions = {}) {
         cancelled = true;
       };
     }
+  }, [autoSync, fetchEvents]);
+
+  // Periodic calendar sync and event refresh
+  useEffect(() => {
+    if (!autoSync) return;
+
+    const syncInterval = setInterval(async () => {
+      try {
+        // Sync calendar in background
+        await apiService.syncCalendar();
+        // Refresh events after sync
+        await fetchEvents(true);
+      } catch (error) {
+        console.error('Error in periodic sync:', error);
+        // Still try to refresh events even if sync fails
+        try {
+          await fetchEvents(true);
+        } catch (refreshError) {
+          console.error('Error refreshing events:', refreshError);
+        }
+      }
+    }, config.calendarSyncInterval);
+
+    return () => clearInterval(syncInterval);
+  }, [autoSync, fetchEvents]);
+
+  // Sync when app comes to foreground
+  useEffect(() => {
+    if (!autoSync) return;
+
+    const handleAppStateChange = async (nextAppState: AppStateStatus) => {
+      if (nextAppState === 'active') {
+        // App came to foreground, sync calendar and refresh events
+        try {
+          await apiService.syncCalendar();
+          await fetchEvents(true);
+        } catch (error) {
+          console.error('Error syncing on app state change:', error);
+          // Still try to refresh events even if sync fails
+          try {
+            await fetchEvents(true);
+          } catch (refreshError) {
+            console.error('Error refreshing events on app state change:', refreshError);
+          }
+        }
+      }
+    };
+
+    const subscription = AppState.addEventListener('change', handleAppStateChange);
+
+    return () => {
+      subscription.remove();
+    };
   }, [autoSync, fetchEvents]);
 
   return {

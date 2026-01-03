@@ -74,7 +74,8 @@ vercel deploy --prod
 
 ### Calendar (to be implemented)
 - `GET /api/calendar/events` - Get events
-- `POST /api/calendar/sync` - Sync calendar
+- `POST /api/calendar/sync` - Manual calendar sync (requires auth)
+- `GET /api/calendar/sync` - Automated calendar sync (called by cron jobs)
 
 ### Routes (to be implemented)
 - `POST /api/routes/optimize` - Optimize route

@@ -108,7 +108,7 @@ function TabButton({ icon: Icon, label, active, onClick, badge }: TabButtonProps
       `}
     >
       <Icon className="w-5 h-5" />
-      <span className="text-xs font-medium">{label}</span>
+      {/* Label hidden - showing only icons */}
       {badge !== undefined && badge > 0 && (
         <span className="absolute top-1 right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
           {badge > 9 ? '9+' : badge}

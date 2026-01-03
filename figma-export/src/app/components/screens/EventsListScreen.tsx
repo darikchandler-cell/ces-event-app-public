@@ -4,6 +4,7 @@ import { MobileLayout } from '../MobileLayout';
 import { EventCard } from '../EventCard';
 import { Event } from '../../data/mockData';
 import { format } from 'date-fns';
+import { ThemeToggle } from '../ThemeToggle';
 
 interface EventsListScreenProps {
   events: Event[];
@@ -43,12 +44,15 @@ export function EventsListScreen({
       onTabChange={onTabChange}
       headerTitle="Upcoming Events"
       headerActions={
-        <button
-          onClick={onSearch}
-          className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
-        >
-          <Search className="w-5 h-5 text-gray-700 dark:text-gray-300" />
-        </button>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <button
+            onClick={onSearch}
+            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
+          >
+            <Search className="w-5 h-5 text-gray-700 dark:text-gray-300" />
+          </button>
+        </div>
       }
     >
       <div className="p-4 space-y-4">

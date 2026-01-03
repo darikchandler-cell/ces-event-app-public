@@ -4,6 +4,7 @@ import { MobileLayout } from '../MobileLayout';
 import { EventCard } from '../EventCard';
 import { Event, zoneNames } from '../../data/mockData';
 import { isSameDay, differenceInMinutes } from 'date-fns';
+import { ThemeToggle } from '../ThemeToggle';
 
 interface RoutePlanningScreenProps {
   events: Event[];
@@ -85,6 +86,7 @@ export function RoutePlanningScreen({
       onTabChange={onTabChange}
       headerTitle="Plan Your Route"
       showHeader={true}
+      headerActions={<ThemeToggle />}
     >
       <div className="p-4 space-y-4 pb-24">
         {/* Quick Select Actions */}

@@ -39,6 +39,7 @@ function MainTabs() {
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
+        tabBarShowLabel: false, // Hide labels, show only icons
         tabBarActiveTintColor: '#3b82f6', // Updated to match Figma blue-600
         tabBarInactiveTintColor: isDark ? '#9ca3af' : '#6b7280',
         tabBarStyle: {

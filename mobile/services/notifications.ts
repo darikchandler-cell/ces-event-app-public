@@ -50,6 +50,18 @@ class NotificationService {
     event: Event,
     minutesBefore: number = 30
   ): Promise<string> {
+    // Notifications are not available on web platform
+    if (Platform.OS === 'web') {
+      console.log('Notifications not available on web platform');
+      return '';
+    }
+
+    // Notifications require a physical device
+    if (!Device.isDevice) {
+      console.warn('Notifications require a physical device');
+      return '';
+    }
+
     const notificationTime = new Date(event.startTime);
     notificationTime.setMinutes(notificationTime.getMinutes() - minutesBefore);
 
@@ -58,26 +70,47 @@ class NotificationService {
       return '';
     }
 
-    const notificationId = await Notifications.scheduleNotificationAsync({
-      content: {
-        title: `Event starting soon: ${event.title}`,
-        body: `Starts in ${minutesBefore} minutes at ${event.location}`,
-        data: { eventId: event.id, type: 'pre_event' },
-        sound: true,
-      },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DATE,
-        date: notificationTime,
-      } as any,
-    });
+    try {
+      const notificationId = await Notifications.scheduleNotificationAsync({
+        content: {
+          title: `Event starting soon: ${event.title}`,
+          body: `Starts in ${minutesBefore} minutes at ${event.location}`,
+          data: { eventId: event.id, type: 'pre_event' },
+          sound: true,
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: notificationTime,
+        } as any,
+      });
 
-    return notificationId;
+      return notificationId;
+    } catch (error) {
+      // Handle UnavailabilityError gracefully
+      if (error instanceof Error && error.message.includes('not available')) {
+        console.warn('Notifications not available:', error.message);
+        return '';
+      }
+      throw error;
+    }
   }
 
   async scheduleMultipleNotifications(
     events: Event[],
     minutesBefore: number = 30
   ): Promise<string[]> {
+    // Notifications are not available on web platform
+    if (Platform.OS === 'web') {
+      console.log('Notifications not available on web platform, skipping scheduling');
+      return [];
+    }
+
+    // Notifications require a physical device
+    if (!Device.isDevice) {
+      console.warn('Notifications require a physical device, skipping scheduling');
+      return [];
+    }
+
     const notificationIds: string[] = [];
 
     for (const event of events) {
@@ -87,7 +120,10 @@ class NotificationService {
           notificationIds.push(id);
         }
       } catch (error) {
-        console.error(`Error scheduling notification for event ${event.id}:`, error);
+        // Only log non-UnavailabilityError errors
+        if (error instanceof Error && !error.message.includes('not available')) {
+          console.error(`Error scheduling notification for event ${event.id}:`, error);
+        }
       }
     }
 

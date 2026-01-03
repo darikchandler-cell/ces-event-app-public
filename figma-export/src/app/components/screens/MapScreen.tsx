@@ -3,6 +3,7 @@ import { MapPin, Navigation as NavigationIcon, Route as RouteIcon, Locate, Parki
 import { MobileLayout } from '../MobileLayout';
 import { Event, zoneColors, parkingLocations } from '../../data/mockData';
 import { EventCard } from '../EventCard';
+import { ThemeToggle } from '../ThemeToggle';
 
 interface MapScreenProps {
   events: Event[];
@@ -37,6 +38,7 @@ export function MapScreen({
       onTabChange={onTabChange}
       headerTitle="Map & Routes"
       showHeader={true}
+      headerActions={<ThemeToggle />}
     >
       <div className="relative h-full">
         {/* Map Area */}

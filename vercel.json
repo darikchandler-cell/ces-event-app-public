@@ -2,6 +2,11 @@
   "version": 2,
   "buildCommand": "cd api && npx tsc --noEmit",
   "installCommand": "cd api && npm install",
-  "outputDirectory": "public"
+  "outputDirectory": "public",
+  "crons": [
+    {
+      "path": "/api/calendar/sync",
+      "schedule": "*/15 * * * *"
+    }
+  ]
 }
-

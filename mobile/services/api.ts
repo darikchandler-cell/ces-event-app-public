@@ -103,7 +103,7 @@ class ApiService {
 
   private async reportError(error: Error, context: { endpoint: string; method?: string; status?: number }) {
     try {
-      await fetch(`${config.apiUrl}/api/report-error`, {
+      await fetch(`${config.apiUrl}/report-error`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

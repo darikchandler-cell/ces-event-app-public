@@ -13,8 +13,35 @@ interface GoogleEvent {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  if (req.method !== 'POST') {
+  // Set CORS headers for all requests
+  const origin = req.headers.origin || '*';
+  res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Access-Control-Allow-Credentials', 'true');
+  res.setHeader('Access-Control-Max-Age', '86400'); // 24 hours
+
+  // Handle CORS preflight
+  if (req.method === 'OPTIONS') {
+    return res.status(200).end();
+  }
+
+  // Allow GET for cron jobs, POST for manual sync
+  if (req.method !== 'POST' && req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  // Verify cron secret for GET requests (from Vercel cron or external cron)
+  if (req.method === 'GET') {
+    // Vercel cron jobs send a special header
+    const isVercelCron = req.headers['x-vercel-cron'] === '1';
+    const cronSecret = req.headers['x-vercel-cron-secret'] || req.query.secret;
+    const expectedSecret = process.env.CRON_SECRET;
+    
+    // If CRON_SECRET is set, require it (unless it's a Vercel cron)
+    if (expectedSecret && !isVercelCron && cronSecret !== expectedSecret) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
   }
 
   try {

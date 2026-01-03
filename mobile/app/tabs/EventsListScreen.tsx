@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,8 @@ import {
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
+  TextInput,
+  Image,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -28,8 +30,13 @@ export default function EventsListScreen() {
   const tabNavigation = useNavigation<TabNavigationProp>();
   const stackNavigation = useNavigation<StackNavProp>();
   useAnalytics('EventsList');
+  const [searchQuery, setSearchQuery] = useState('');
+  
   const { events, isLoading, isRefreshing, error, lastSync, isOffline, refresh } = useEvents({
     autoSync: true,
+    filters: {
+      search: searchQuery || undefined,
+    },
   });
 
   const handleEventPress = (event: Event) => {
@@ -53,16 +60,33 @@ export default function EventsListScreen() {
     tabNavigation.navigate('Plan', { selectedEventId: eventId });
   };
 
-  const handleSearch = () => {
-    stackNavigation.navigate('Search');
-  };
-
   const renderHeader = () => (
     <View style={styles.header}>
-      <Text style={styles.headerTitle}>Upcoming Events</Text>
-      <TouchableOpacity onPress={handleSearch} style={styles.searchButton}>
-        <Ionicons name="search-outline" size={20} color="#374151" />
-      </TouchableOpacity>
+      {/* CB Bible Icon on the left */}
+      <View style={styles.logoContainer}>
+        <Image 
+          source={require('../../assets/icon.png')} 
+          style={styles.logoImage}
+          resizeMode="contain"
+        />
+      </View>
+      
+      {/* Search Bar */}
+      <View style={styles.searchBar}>
+        <Ionicons name="search-outline" size={20} color="#6b7280" style={styles.searchIcon} />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search events..."
+          placeholderTextColor="#9ca3af"
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+        />
+        {searchQuery.length > 0 && (
+          <TouchableOpacity onPress={() => setSearchQuery('')} style={styles.clearButton}>
+            <Ionicons name="close-circle" size={20} color="#6b7280" />
+          </TouchableOpacity>
+        )}
+      </View>
     </View>
   );
 
@@ -180,9 +204,42 @@ const styles = StyleSheet.create({
     fontWeight: '600', // font-semibold in Figma
     color: '#111827', // text-gray-900 in Figma
   },
-  searchButton: {
-    padding: 8,
-    borderRadius: 999,
+  logoContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    overflow: 'hidden',
+    backgroundColor: '#ffffff',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  logoImage: {
+    width: '100%',
+    height: '100%',
+  },
+  searchBar: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f9fafb',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    paddingHorizontal: 12,
+    minHeight: 40,
+  },
+  searchIcon: {
+    marginRight: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 16,
+    color: '#111827',
+    paddingVertical: 8,
+  },
+  clearButton: {
+    marginLeft: 8,
+    padding: 4,
   },
   offlineBanner: {
     flexDirection: 'row',
