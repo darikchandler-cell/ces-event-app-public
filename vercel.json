@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "buildCommand": "cd api && npm install && npx tsc --noEmit && cd ../mobile && npm install && npx expo export:web --output-dir ../public",
+  "buildCommand": "cd api && npm install && npx tsc --noEmit && cd ../mobile && npm install && npx expo export --platform web && cp -r dist/* ../public/",
   "installCommand": "cd mobile && npm install && cd ../api && npm install",
   "outputDirectory": "public",
   "rewrites": [
