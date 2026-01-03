@@ -5,7 +5,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { reportError } from './error-reporting';
 
-type ApiHandler = (req: VercelRequest, res: VercelResponse) => Promise<void> | void;
+type ApiHandler = (_req: VercelRequest, _res: VercelResponse) => Promise<void> | void;
 
 /**
  * Wraps an API handler with automatic error reporting
@@ -20,10 +20,10 @@ export function withErrorReporting(
   return async (req: VercelRequest, res: VercelResponse) => {
     try {
       await handler(req, res);
-    } catch (error) {
+    } catch (err) {
       // Skip reporting for certain errors (e.g., validation errors)
-      if (options?.skipReporting && options.skipReporting(error)) {
-        throw error;
+      if (options?.skipReporting && options.skipReporting(err)) {
+        throw err;
       }
 
       // Extract user ID if available
@@ -44,7 +44,7 @@ export function withErrorReporting(
 
       // Report the error asynchronously (don't wait for it)
       reportError({
-        error: error instanceof Error ? error : String(error),
+        error: err instanceof Error ? err : String(err),
         context: {
           endpoint: options?.endpoint || req.url,
           method: req.method,
@@ -67,7 +67,7 @@ export function withErrorReporting(
       });
 
       // Re-throw the error to be handled by the original handler
-      throw error;
+      throw err;
     }
   };
 }

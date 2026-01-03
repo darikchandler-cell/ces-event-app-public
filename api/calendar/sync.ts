@@ -1,17 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { google } from 'googleapis';
 import { query, queryOne } from '../utils/db';
-import { format } from 'date-fns';
 import { determineStripZone, geocodeLocation } from '../utils/location';
-
-interface GoogleEvent {
-  id: string;
-  summary: string;
-  location?: string;
-  start: { dateTime?: string; date?: string };
-  end: { dateTime?: string; date?: string };
-  description?: string;
-}
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Set CORS headers for all requests
@@ -53,7 +43,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (serviceAccountStr) {
         serviceAccount = JSON.parse(serviceAccountStr);
       }
-    } catch (error) {
+    } catch {
       return res.status(500).json({ error: 'Invalid Google Calendar service account configuration' });
     }
     let calendarId = process.env.GOOGLE_CALENDAR_ID;
