@@ -46,10 +46,8 @@ export class ErrorBoundary extends Component<Props, State> {
     try {
       const { config } = require('../constants/config');
       const apiUrl = config.apiUrl || process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000/api';
-      // Remove /api suffix if present, then add /report-error
-      const baseUrl = apiUrl.endsWith('/api') ? apiUrl.slice(0, -4) : apiUrl.replace(/\/api$/, '');
-      
-      await fetch(`${baseUrl}/api/report-error`, {
+      // apiUrl already includes /api, so just append /report-error
+      await fetch(`${apiUrl}/report-error`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
