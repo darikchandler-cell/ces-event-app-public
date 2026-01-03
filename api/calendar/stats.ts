@@ -18,9 +18,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     // Get total count
     const totalResult = await query<{ total: string }>(
-      'SELECT COUNT(*) as total FROM events'
+      'SELECT COUNT(*)::text as total FROM events'
     );
-    const total = parseInt(totalResult[0]?.total || '0');
+    const total = parseInt(totalResult[0]?.total || '0', 10);
 
     // Get count by zone
     const zoneResult = await query<{ strip_zone: string; count: string }>(
