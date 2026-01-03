@@ -1,12 +1,17 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, Animated } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image, Animated, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
+import { AuthStackParamList } from '../../types/navigation';
+import { createShadowStyle } from '../../utils/shadow';
+
+type NavigationProp = StackNavigationProp<AuthStackParamList>;
 
 export default function WelcomeScreen() {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NavigationProp>();
   
   // Animated background orbs (matching Figma)
   const orb1Scale = React.useRef(new Animated.Value(1)).current;
@@ -22,24 +27,24 @@ export default function WelcomeScreen() {
           Animated.timing(orb1Scale, {
             toValue: 1.2,
             duration: 8000,
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
           Animated.timing(orb1Opacity, {
             toValue: 0.5,
             duration: 8000,
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
         ]),
         Animated.parallel([
           Animated.timing(orb1Scale, {
             toValue: 1,
             duration: 8000,
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
           Animated.timing(orb1Opacity, {
             toValue: 0.3,
             duration: 8000,
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
         ]),
       ])
@@ -52,24 +57,24 @@ export default function WelcomeScreen() {
           Animated.timing(orb2Scale, {
             toValue: 1,
             duration: 10000,
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
           Animated.timing(orb2Opacity, {
             toValue: 0.4,
             duration: 10000,
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
         ]),
         Animated.parallel([
           Animated.timing(orb2Scale, {
             toValue: 1.2,
             duration: 10000,
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
           Animated.timing(orb2Opacity, {
             toValue: 0.2,
             duration: 10000,
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
         ]),
       ])
@@ -150,7 +155,7 @@ export default function WelcomeScreen() {
         {/* Get Started Button */}
         <TouchableOpacity
           style={styles.button}
-          onPress={() => navigation.navigate('AccessCode' as never)}
+          onPress={() => navigation.navigate('AccessCode')}
           activeOpacity={0.95}
         >
           <Text style={styles.buttonText}>Get Started</Text>
@@ -225,11 +230,7 @@ const styles = StyleSheet.create({
     height: 96,
     backgroundColor: 'white',
     borderRadius: 24, // rounded-3xl in Figma (24px)
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 16, // shadow-2xl in Figma
-    elevation: 8,
+    ...createShadowStyle('#000', { width: 0, height: 8 }, 0.3, 16, 8),
     overflow: 'hidden',
     justifyContent: 'center',
     alignItems: 'center',
@@ -237,7 +238,6 @@ const styles = StyleSheet.create({
   logoImage: {
     width: '100%',
     height: '100%',
-    resizeMode: 'cover', // object-cover in Figma
   },
   title: {
     fontSize: 36, // text-4xl in Figma
@@ -293,11 +293,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32, // px-8 in Figma
     paddingVertical: 16, // py-4 in Figma
     borderRadius: 999, // rounded-full in Figma
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 12, // shadow-lg in Figma
-    elevation: 5,
+    ...createShadowStyle('#000', { width: 0, height: 4 }, 0.2, 12, 5),
     width: '100%', // w-full in Figma
     alignItems: 'center',
   },

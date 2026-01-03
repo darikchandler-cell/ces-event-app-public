@@ -52,7 +52,7 @@ export default function EventCard({
           // Swipe right - Add to route
           Animated.spring(translateX, {
             toValue: 300,
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }).start(() => {
             onAddToRoute();
             translateX.setValue(0);
@@ -62,7 +62,7 @@ export default function EventCard({
           // Swipe left - Skip
           Animated.spring(translateX, {
             toValue: -300,
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }).start(() => {
             onSkip();
             translateX.setValue(0);
@@ -72,7 +72,7 @@ export default function EventCard({
           // Snap back
           Animated.spring(translateX, {
             toValue: 0,
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }).start();
           setSwipeDirection(null);
         }
