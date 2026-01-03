@@ -106,7 +106,7 @@ export function EmailRegistrationScreen({ onSubmit, onBack, accessCode }: EmailR
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-[#0d1b2a] flex flex-col max-w-md mx-auto">
+    <div className="h-screen bg-gray-50 dark:bg-[#0d1b2a] flex flex-col max-w-md md:max-w-full mx-auto w-full overflow-hidden">
       {/* Header */}
       <div className="bg-white dark:bg-[#1e2a3a] border-b border-gray-200 dark:border-[#2d4a6f] px-4 py-3 shadow-sm">
         <button
@@ -156,7 +156,7 @@ export function EmailRegistrationScreen({ onSubmit, onBack, accessCode }: EmailR
           <button
             type="submit"
             disabled={!isValidEmail(email) || isLoading}
-            className="w-full bg-blue-600 dark:bg-blue-500 text-white py-3 px-4 rounded-lg font-semibold disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors flex items-center justify-center gap-2"
+            className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 dark:from-indigo-500 dark:to-purple-500 text-white py-3 px-4 rounded-lg font-semibold disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed hover:from-indigo-700 hover:to-purple-700 dark:hover:from-indigo-600 dark:hover:to-purple-600 transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
           >
             {isLoading ? (
               <>

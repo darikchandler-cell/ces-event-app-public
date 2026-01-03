@@ -49,6 +49,11 @@ export function EventCard({
     return `In ${Math.round(diff / (60 * 60 * 1000))}h`;
   };
 
+  const zoneColor = zoneColors[event.zone] || zoneColors['off-strip'];
+  const borderColor = isStarred 
+    ? undefined // Use Tailwind class for amber
+    : zoneColor; // Use inline style for zone color
+
   return (
     <div
       onClick={onClick}
@@ -59,16 +64,12 @@ export function EventCard({
         ${isSkipped ? 'opacity-50' : ''}
         ${compact ? 'p-3' : 'p-4'}
         transition-all duration-200 shadow-sm hover:shadow-md dark:shadow-gray-900/50 
-        ${isStarred ? 'border border-amber-400 dark:border-amber-500' : 'border border-transparent dark:border-[#2d4a6f]'}
+        border-l-4
+        ${isStarred ? 'border-l-amber-400 dark:border-l-amber-500' : ''}
       `}
+      style={!isStarred ? { borderLeftColor: borderColor } : undefined}
     >
-      {/* Zone Color Border */}
-      <div
-        className="absolute left-0 top-0 bottom-0 w-1 shadow-[2px_0_8px_rgba(0,0,0,0.3)]"
-        style={{ backgroundColor: zoneColors[event.zone] || zoneColors['off-strip'] }}
-      />
-
-      <div className="pl-3">
+      <div>
         {/* Header */}
         <div className="flex items-start justify-between gap-3 mb-2">
           <div className="flex-1 min-w-0">
@@ -144,7 +145,7 @@ export function EventCard({
                   e.stopPropagation();
                   onAddToRoute();
                 }}
-                className="flex-1 px-3 py-1.5 bg-blue-500 text-white rounded-md text-sm font-medium hover:bg-blue-600 transition-colors"
+                className="flex-1 px-3 py-1.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-md text-sm font-medium hover:from-indigo-700 hover:to-purple-700 transition-all shadow-md hover:shadow-lg"
               >
                 Add to Route
               </button>

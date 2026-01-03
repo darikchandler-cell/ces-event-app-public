@@ -93,3 +93,4 @@ psql $DATABASE_URL -f database/migrations/003_add_starred_events.sql
 - Check `mobile/hooks/useEvents.ts` maps the starred field
 - Check `mobile/types/index.ts` includes `starred?: boolean` in Event interface
 
+

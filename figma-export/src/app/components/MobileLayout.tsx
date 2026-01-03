@@ -145,7 +145,7 @@ export function MobileLayout({
   };
 
   return (
-    <div className="h-screen flex flex-col bg-gray-50 dark:bg-[#0d1b2a] max-w-md mx-auto">
+    <div className="h-screen flex flex-col bg-gray-50 dark:bg-[#0d1b2a] max-w-md md:max-w-full mx-auto w-full overflow-hidden">
       {/* Header */}
       {showHeader && (
         <header className="bg-white dark:bg-[#1e2a3a] border-b border-gray-200 dark:border-[#2d4a6f] px-4 py-3 shadow-sm relative z-40 overflow-visible">

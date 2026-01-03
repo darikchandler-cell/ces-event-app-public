@@ -33,3 +33,4 @@ export function formatEventDescription(description: string | null | undefined): 
   return stripped || 'No description available.';
 }
 
+

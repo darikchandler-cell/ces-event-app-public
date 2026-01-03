@@ -212,7 +212,7 @@ export function NearestEventScreen({
                       <div className="grid grid-cols-2 gap-2">
                         <button
                           onClick={() => onNavigate(event.id)}
-                          className="flex items-center justify-center gap-2 bg-blue-600 text-white py-2 px-3 rounded-lg font-medium hover:bg-blue-700 transition-colors"
+                          className="flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-2 px-3 rounded-lg font-medium hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl"
                         >
                           <Navigation className="w-4 h-4" />
                           Navigate

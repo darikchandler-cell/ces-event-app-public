@@ -259,7 +259,7 @@ export function RoutePlanningScreen({
             <div className="space-y-2">
               <button
                 onClick={onOptimizeRoute}
-                className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+                className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-3 px-4 rounded-lg font-semibold hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl"
               >
                 Optimize Route
               </button>

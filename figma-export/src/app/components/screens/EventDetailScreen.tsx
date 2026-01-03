@@ -225,7 +225,7 @@ export function EventDetailScreen({
           )}
 
           {/* Get Directions Button */}
-          <button className="w-full flex items-center justify-center gap-2 bg-blue-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-blue-700 transition-colors">
+          <button className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-3 px-4 rounded-lg font-medium hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl">
             <Navigation className="w-5 h-5" />
             Get Directions
           </button>
@@ -252,12 +252,12 @@ export function EventDetailScreen({
         </div>
 
         {/* Fixed Bottom Actions */}
-        <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white dark:bg-[#1e2a3a] border-t border-gray-200 dark:border-[#2d4a6f] p-4 shadow-lg">
+        <div className="fixed bottom-0 left-0 right-0 max-w-md md:max-w-full mx-auto w-full bg-white dark:bg-[#1e2a3a] border-t border-gray-200 dark:border-[#2d4a6f] p-4 shadow-lg">
           <div className="flex gap-3">
             {!isInRoute ? (
               <button
                 onClick={onAddToRoute}
-                className="flex-1 bg-blue-600 text-white py-3 px-4 rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+                className="flex-1 bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-3 px-4 rounded-lg font-semibold hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl"
               >
                 Add to Route
               </button>

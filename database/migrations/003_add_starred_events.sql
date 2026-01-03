@@ -14,3 +14,4 @@ CREATE TABLE user_starred_events (
 CREATE INDEX idx_user_starred_events_user_id ON user_starred_events(user_id);
 CREATE INDEX idx_user_starred_events_event_id ON user_starred_events(event_id);
 
+

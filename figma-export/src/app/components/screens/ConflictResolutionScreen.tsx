@@ -109,7 +109,7 @@ export function ConflictResolutionScreen({
 
               <button
                 onClick={() => onKeepEvent(event1.id)}
-                className="w-full bg-blue-600 text-white py-2.5 px-4 rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+                className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-2.5 px-4 rounded-lg font-semibold hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl"
               >
                 Keep This Event
               </button>
@@ -169,7 +169,7 @@ export function ConflictResolutionScreen({
 
               <button
                 onClick={() => onKeepEvent(event2.id)}
-                className="w-full bg-blue-600 text-white py-2.5 px-4 rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+                className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-2.5 px-4 rounded-lg font-semibold hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl"
               >
                 Keep This Event
               </button>

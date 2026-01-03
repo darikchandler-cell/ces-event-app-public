@@ -205,7 +205,7 @@ export function SettingsScreen({
                 </div>
                 <button
                   onClick={onSyncNow}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+                  className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg text-sm font-medium hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl"
                 >
                   <RefreshCw className="w-4 h-4" />
                   Sync Now
@@ -258,7 +258,7 @@ export function SettingsScreen({
                     </div>
                     <button
                       onClick={() => onRestoreEvent(event.id)}
-                      className="px-3 py-1.5 bg-blue-600 text-white rounded-md text-xs font-medium hover:bg-blue-700 transition-colors flex-shrink-0"
+                      className="px-3 py-1.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-md text-xs font-medium hover:from-indigo-700 hover:to-purple-700 transition-all shadow-md hover:shadow-lg flex-shrink-0"
                     >
                       Restore
                     </button>

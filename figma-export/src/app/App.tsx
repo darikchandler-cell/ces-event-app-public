@@ -60,13 +60,13 @@ function App() {
         setLastSync(new Date());
         // Dismiss the syncing toast before showing complete
         if (syncToastId) toast.dismiss(syncToastId);
-        toast.success('Sync complete', { duration: 2000 });
+        toast.success('Sync complete');
       }, 1500);
     };
 
     const handleOffline = () => {
       setIsOffline(true);
-      toast.error('No internet connection', { duration: 3000 });
+      toast.error('No internet connection');
     };
 
     window.addEventListener('online', handleOnline);
@@ -84,7 +84,7 @@ function App() {
       setAccessCode(code);
       setCurrentScreen('email-registration');
     } else {
-      toast.error('Invalid access code', { duration: 3000 });
+      toast.error('Invalid access code');
     }
   };
 
@@ -92,7 +92,7 @@ function App() {
     setUserEmail(email);
     setIsAuthenticated(true);
     setCurrentScreen('events');
-    toast.success('Welcome to CES Navigator!', { duration: 3000 });
+    toast.success('Welcome to CES Navigator!');
   };
 
   const handleTabChange = (tab: Tab) => {
@@ -123,38 +123,38 @@ function App() {
 
   const handleSkipEvent = (eventId: string) => {
     setSkippedEvents([...skippedEvents, eventId]);
-    toast.success('Event skipped', { duration: 2000 });
+    toast.success('Event skipped');
   };
 
   const handleAddToRoute = (eventId: string) => {
     if (!routeEvents.includes(eventId)) {
       setRouteEvents([...routeEvents, eventId]);
-      toast.success('Added to route', { duration: 2000 });
+      toast.success('Added to route');
     }
   };
 
   const handleStarEvent = (eventId: string) => {
     if (!starredEvents.includes(eventId)) {
       setStarredEvents([...starredEvents, eventId]);
-      toast.success('Event starred', { duration: 2000 });
+      toast.success('Event starred');
     }
   };
 
   const handleUnstarEvent = (eventId: string) => {
     setStarredEvents(starredEvents.filter(id => id !== eventId));
-    toast.success('Event unstarred', { duration: 2000 });
+    toast.success('Event unstarred');
   };
 
   const handleRemoveFromRoute = (eventId: string) => {
     setRouteEvents(routeEvents.filter(id => id !== eventId));
-    toast.success('Removed from route', { duration: 2000 });
+    toast.success('Removed from route');
   };
 
   const handleSelectAllEvents = (eventIds: string[]) => {
     const newEvents = eventIds.filter(id => !routeEvents.includes(id));
     if (newEvents.length > 0) {
       setRouteEvents([...routeEvents, ...newEvents]);
-      toast.success(`Added ${newEvents.length} event${newEvents.length === 1 ? '' : 's'} to route`, { duration: 2000 });
+      toast.success(`Added ${newEvents.length} event${newEvents.length === 1 ? '' : 's'} to route`);
     }
   };
 
@@ -162,7 +162,7 @@ function App() {
     const removedCount = eventIds.filter(id => routeEvents.includes(id)).length;
     if (removedCount > 0) {
       setRouteEvents(routeEvents.filter(id => !eventIds.includes(id)));
-      toast.success(`Removed ${removedCount} event${removedCount === 1 ? '' : 's'} from route`, { duration: 2000 });
+      toast.success(`Removed ${removedCount} event${removedCount === 1 ? '' : 's'} from route`);
     }
   };
 
@@ -178,7 +178,7 @@ function App() {
       });
       setRouteEvents(sortedEvents);
       toast.dismiss(optimizeToastId);
-      toast.success('Route optimized - Saves 45 minutes!', { duration: 3000 });
+      toast.success('Route optimized - Saves 45 minutes!');
     }, 2000);
   };
 
@@ -190,7 +190,7 @@ function App() {
     setSkippedEvents([]);
     setStarredEvents([]);
     setRouteEvents([]);
-    toast.success('Signed out successfully', { duration: 2000 });
+    toast.success('Signed out successfully');
   };
 
   const availableEvents = mockEvents.filter(e => !skippedEvents.includes(e.id));
@@ -204,11 +204,7 @@ function App() {
             <WelcomeScreen onGetStarted={() => setCurrentScreen('access-code')} />
             <Toaster 
               richColors 
-              position="top-center" 
-              limit={3}
-              toastOptions={{
-                duration: 3000,
-              }}
+              position="top-center"
             />
           </ThemeProvider>
         );
@@ -221,11 +217,7 @@ function App() {
             />
             <Toaster 
               richColors 
-              position="top-center" 
-              limit={3}
-              toastOptions={{
-                duration: 3000,
-              }}
+              position="top-center"
             />
           </ThemeProvider>
         );
@@ -239,11 +231,7 @@ function App() {
             />
             <Toaster 
               richColors 
-              position="top-center" 
-              limit={3}
-              toastOptions={{
-                duration: 3000,
-              }}
+              position="top-center"
             />
           </ThemeProvider>
         );
@@ -340,7 +328,7 @@ function App() {
           skippedEvents={skippedEvents.map(id => mockEvents.find(e => e.id === id)!).filter(Boolean)}
           onRestoreEvent={(eventId) => {
             setSkippedEvents(skippedEvents.filter(id => id !== eventId));
-            toast.success('Event restored', { duration: 2000 });
+            toast.success('Event restored');
           }}
           lastSync={lastSync}
           onSyncNow={() => {
@@ -348,7 +336,7 @@ function App() {
             setTimeout(() => {
               setLastSync(new Date());
               toast.dismiss(syncToastId);
-              toast.success('Sync complete', { duration: 2000 });
+              toast.success('Sync complete');
             }, 1500);
           }}
         />
@@ -374,13 +362,13 @@ function App() {
               : conflictingEvents[0].id;
             handleRemoveFromRoute(otherEventId);
             setCurrentScreen('plan');
-            toast.success('Conflict resolved', { duration: 2000 });
+            toast.success('Conflict resolved');
           }}
           onSkipBoth={() => {
             handleRemoveFromRoute(conflictingEvents[0].id);
             handleRemoveFromRoute(conflictingEvents[1].id);
             setCurrentScreen('plan');
-            toast.success('Both events removed from route', { duration: 2000 });
+            toast.success('Both events removed from route');
           }}
           onBack={() => setCurrentScreen('plan')}
         />
@@ -393,18 +381,14 @@ function App() {
           onBack={() => setCurrentScreen('map')}
           onNavigate={(eventId) => {
             handleAddToRoute(eventId);
-            toast.success('Navigation started', { duration: 2000 });
+            toast.success('Navigation started');
           }}
         />
       )}
 
       <Toaster 
         richColors 
-        position="top-center" 
-        limit={3}
-        toastOptions={{
-          duration: 3000,
-        }}
+        position="top-center"
       />
     </ThemeProvider>
   );

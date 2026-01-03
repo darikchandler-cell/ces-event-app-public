@@ -396,7 +396,7 @@ export function MapScreen({
         <div className="absolute bottom-32 right-4 space-y-3 z-10">
           <button
             onClick={onFindNearestEvent}
-            className="w-14 h-14 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 transition-colors flex items-center justify-center"
+            className="w-14 h-14 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-full shadow-lg hover:from-indigo-700 hover:to-purple-700 transition-all flex items-center justify-center"
           >
             <NavigationIcon className="w-6 h-6" />
           </button>
@@ -498,7 +498,7 @@ export function MapScreen({
                   <div className="space-y-2">
                     <button
                       onClick={onOptimizeRoute}
-                      className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+                      className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-3 px-4 rounded-lg font-semibold hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl"
                     >
                       Optimize Route
                     </button>
