@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Access Code</title>
+</head>
+<body>
+    <h1>Test Access Code API</h1>
+    <input type="text" id="code" value="DARIK202" placeholder="Enter code">
+    <button onclick="testCode()">Test Code</button>
+    <div id="result"></div>
+    
+    <script>
+    async function testCode() {
+        const code = document.getElementById('code').value;
+        const resultDiv = document.getElementById('result');
+        resultDiv.innerHTML = 'Testing...';
+        
+        try {
+            console.log('🔍 Testing code:', code);
+            console.log('🌐 API URL: http://localhost:3000/api/auth/verify-code');
+            
+            const response = await fetch('http://localhost:3000/api/auth/verify-code', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code }),
+            });
+            
+            console.log('📡 Response status:', response.status);
+            console.log('📡 Response headers:', [...response.headers.entries()]);
+            
+            const data = await response.json();
+            console.log('✅ Response data:', data);
+            
+            resultDiv.innerHTML = `
+                <h3>Result:</h3>
+                <p>Status: ${response.status}</p>
+                <pre>${JSON.stringify(data, null, 2)}</pre>
+            `;
+        } catch (error) {
+            console.error('❌ Error:', error);
+            resultDiv.innerHTML = `<p style="color: red;">Error: ${error.message}</p>`;
+        }
+    }
+    </script>
+</body>
+</html>

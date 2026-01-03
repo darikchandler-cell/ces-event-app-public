@@ -7,6 +7,8 @@ import {
   ActivityIndicator,
   ScrollView,
   Platform,
+  Alert,
+  Linking,
 } from 'react-native';
 
 // Conditionally import react-native-maps only on native platforms
@@ -23,6 +25,7 @@ if (Platform.OS !== 'web') {
   PROVIDER_GOOGLE = Maps.PROVIDER_GOOGLE;
 }
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { useEvents } from '../../hooks/useEvents';
@@ -32,9 +35,12 @@ import { Event } from '../../types';
 import EventCard from '../../components/EventCard';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useColorScheme } from 'react-native';
+import { RootStackParamList } from '../../types/navigation';
+
+type NavigationProp = StackNavigationProp<RootStackParamList>;
 
 export default function MapScreen() {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NavigationProp>();
   const route = useRoute();
   const { theme } = useTheme();
   const systemColorScheme = useColorScheme();
@@ -75,6 +81,14 @@ export default function MapScreen() {
   const getLocation = async () => {
     const { status } = await Location.requestForegroundPermissionsAsync();
     if (status !== 'granted') {
+      Alert.alert(
+        'Location Permission Required',
+        'Please enable location permissions in your device settings to view your location on the map.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Open Settings', onPress: () => Linking.openSettings() }
+        ]
+      );
       return;
     }
 
@@ -83,7 +97,7 @@ export default function MapScreen() {
   };
 
   const handleFindNextEvent = () => {
-    navigation.navigate('NearestEvent' as never);
+    navigation.navigate('NearestEvent');
   };
 
   const handleOptimizeRoute = async () => {

@@ -38,12 +38,19 @@ export function useEvents(options: UseEventsOptions = {}) {
         }
         const cacheAge = Date.now() - timestamp;
         if (cacheAge < CACHE_EXPIRY) {
-          // Transform dates back from strings
-          const transformedEvents = cachedEvents.map((e: any) => ({
-            ...e,
-            startTime: e.startTime ? new Date(e.startTime) : new Date(),
-            endTime: e.endTime ? new Date(e.endTime) : new Date(),
-          }));
+          // Transform dates back from strings with validation
+          const transformedEvents = cachedEvents.map((e: any) => {
+            const startTime = e.startTime ? new Date(e.startTime) : new Date();
+            const endTime = e.endTime ? new Date(e.endTime) : new Date();
+            // Validate dates
+            const validStartTime = isNaN(startTime.getTime()) ? new Date() : startTime;
+            const validEndTime = isNaN(endTime.getTime()) ? new Date() : endTime;
+            return {
+              ...e,
+              startTime: validStartTime,
+              endTime: validEndTime,
+            };
+          });
           setEvents(transformedEvents);
           setLastSync(new Date(timestamp));
           return true;
@@ -94,21 +101,29 @@ export function useEvents(options: UseEventsOptions = {}) {
         throw new Error('Invalid response from server');
       }
       
-      // Transform API response to Event type
+      // Transform API response to Event type with validation
       const transformedEvents: Event[] = response.events
         .filter((e: any) => e && e.id && e.title) // Filter out invalid events
-        .map((e: any) => ({
-          id: e.id,
-          title: e.title || 'Untitled Event',
-          location: e.location || 'Location TBD',
-          address: e.address || e.location || 'Location TBD',
-          startTime: e.startTime ? new Date(e.startTime) : new Date(),
-          endTime: e.endTime ? new Date(e.endTime) : new Date(),
-          zone: e.zone || 'off-strip',
-          description: e.description || '',
-          lat: e.lat && !isNaN(parseFloat(e.lat)) ? parseFloat(e.lat) : 0,
-          lng: e.lng && !isNaN(parseFloat(e.lng)) ? parseFloat(e.lng) : 0,
-        }));
+        .map((e: any) => {
+          // Validate and parse dates
+          const startTime = e.startTime ? new Date(e.startTime) : new Date();
+          const endTime = e.endTime ? new Date(e.endTime) : new Date();
+          const validStartTime = isNaN(startTime.getTime()) ? new Date() : startTime;
+          const validEndTime = isNaN(endTime.getTime()) ? new Date() : endTime;
+          
+          return {
+            id: e.id,
+            title: e.title || 'Untitled Event',
+            location: e.location || 'Location TBD',
+            address: e.address || e.location || 'Location TBD',
+            startTime: validStartTime,
+            endTime: validEndTime,
+            zone: e.zone || 'off-strip',
+            description: e.description || '',
+            lat: e.lat && !isNaN(parseFloat(e.lat)) ? parseFloat(e.lat) : 0,
+            lng: e.lng && !isNaN(parseFloat(e.lng)) ? parseFloat(e.lng) : 0,
+          };
+        });
 
       setEvents(transformedEvents);
       setLastSync(new Date());
@@ -130,12 +145,20 @@ export function useEvents(options: UseEventsOptions = {}) {
         }
       }
     } catch (err: any) {
-      setError(err.message || 'Failed to load events');
+      const errorMessage = err?.message || 'Failed to load events';
+      setError(errorMessage);
       setIsOffline(true);
       
       // Fallback to cache if available
       if (!isRefresh) {
-        await loadCachedEvents();
+        const hasCache = await loadCachedEvents();
+        if (!hasCache) {
+          // Only set error if no cache available
+          setError('Unable to load events. Please check your connection.');
+        } else {
+          // Clear error if cache loaded successfully
+          setError(null);
+        }
       }
     } finally {
       setIsLoading(false);
@@ -154,7 +177,15 @@ export function useEvents(options: UseEventsOptions = {}) {
 
   useEffect(() => {
     if (autoSync) {
-      fetchEvents();
+      let cancelled = false;
+      fetchEvents().catch((error) => {
+        if (!cancelled) {
+          console.error('Error in autoSync:', error);
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
     }
   }, [autoSync, fetchEvents]);
 

@@ -52,6 +52,7 @@ class AuthService {
 
       if (!response.ok) {
         let errorMessage = 'Registration failed';
+        let statusCode = response.status;
         try {
           const error = await response.json();
           errorMessage = error.message || error.error || errorMessage;
@@ -59,7 +60,9 @@ class AuthService {
           // If JSON parsing fails, use status text
           errorMessage = response.statusText || errorMessage;
         }
-        throw new Error(errorMessage);
+        const error = new Error(errorMessage) as any;
+        error.statusCode = statusCode;
+        throw error;
       }
 
       return await response.json();

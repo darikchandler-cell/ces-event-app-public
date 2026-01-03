@@ -1,20 +1,33 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../hooks/useAuth';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useColorScheme } from 'react-native';
+import { AuthStackParamList } from '../../types/navigation';
+
+type NavigationProp = StackNavigationProp<AuthStackParamList>;
 
 export default function EmailSignInScreen() {
-  const navigation = useNavigation();
+  const route = useRoute();
+  const navigation = useNavigation<NavigationProp>();
   const { login } = useAuth();
   const { theme } = useTheme();
   const systemColorScheme = useColorScheme();
+  const routeEmail = (route.params as any)?.email || '';
   
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(routeEmail);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // Update email when route params change
+  useEffect(() => {
+    if (routeEmail) {
+      setEmail(routeEmail);
+    }
+  }, [routeEmail]);
 
   const isValidEmail = (email: string) => {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -129,7 +142,7 @@ export default function EmailSignInScreen() {
             <Text style={[styles.footerText, dynamicStyles.footerText]}>
               Don't have an account?{' '}
             </Text>
-            <TouchableOpacity onPress={() => navigation.navigate('AccessCode' as never)}>
+            <TouchableOpacity onPress={() => navigation.navigate('AccessCode')}>
               <Text style={styles.footerLink}>Register</Text>
             </TouchableOpacity>
           </View>

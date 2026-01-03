@@ -22,7 +22,7 @@ export type AuthStackParamList = {
   Welcome: undefined;
   AccessCode: undefined;
   EmailRegistration: { accessCode: string };
-  EmailSignIn: undefined;
+  EmailSignIn: { email?: string };
 };
 
 declare global {

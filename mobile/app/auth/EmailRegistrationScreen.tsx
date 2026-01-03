@@ -1,14 +1,18 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../hooks/useAuth';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useColorScheme } from 'react-native';
+import { AuthStackParamList } from '../../types/navigation';
+
+type NavigationProp = StackNavigationProp<AuthStackParamList>;
 
 export default function EmailRegistrationScreen() {
   const route = useRoute();
-  const navigation = useNavigation();
+  const navigation = useNavigation<NavigationProp>();
   const { register } = useAuth();
   const { theme } = useTheme();
   const systemColorScheme = useColorScheme();
@@ -40,6 +44,11 @@ export default function EmailRegistrationScreen() {
       await register(email, accessCode);
       // Navigation handled by auth context
     } catch (error: any) {
+      // If email already exists (409), auto-redirect to sign-in
+      if (error.statusCode === 409 || error.message?.includes('already registered')) {
+        navigation.navigate('EmailSignIn', { email });
+        return;
+      }
       setError(error.message || 'Registration failed. Please try again.');
     } finally {
       setIsLoading(false);
@@ -138,7 +147,7 @@ export default function EmailRegistrationScreen() {
             <Text style={[styles.footerText, dynamicStyles.footerText]}>
               Already have an account?{' '}
             </Text>
-            <TouchableOpacity onPress={() => navigation.navigate('EmailSignIn' as never)}>
+            <TouchableOpacity onPress={() => navigation.navigate('EmailSignIn')}>
               <Text style={styles.footerLink}>Sign In</Text>
             </TouchableOpacity>
           </View>

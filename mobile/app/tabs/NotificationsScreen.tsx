@@ -6,11 +6,15 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { formatDistanceToNow, format, isFuture } from 'date-fns';
 import { useEvents } from '../../hooks/useEvents';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useColorScheme } from 'react-native';
+import { MainTabParamList } from '../../types/navigation';
+
+type NavigationProp = BottomTabNavigationProp<MainTabParamList>;
 
 interface Notification {
   id: string;
@@ -23,7 +27,7 @@ interface Notification {
 }
 
 export default function NotificationsScreen() {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NavigationProp>();
   const { theme } = useTheme();
   const systemColorScheme = useColorScheme();
   const { events } = useEvents({ autoSync: true });
@@ -52,7 +56,7 @@ export default function NotificationsScreen() {
       {/* Header - Matching Figma */}
       <View style={[styles.header, dynamicStyles.header]}>
         <Text style={[styles.headerTitle, dynamicStyles.headerTitle]}>Notifications</Text>
-        <TouchableOpacity onPress={() => navigation.navigate('Settings' as never)}>
+        <TouchableOpacity onPress={() => navigation.navigate('Settings')}>
           <Ionicons name="settings-outline" size={24} color={isDark ? '#d1d5db' : '#374151'} />
         </TouchableOpacity>
       </View>
@@ -168,7 +172,11 @@ export default function NotificationsScreen() {
                   <TouchableOpacity
                     style={styles.viewEventButton}
                     onPress={() => {
-                      (navigation as any).navigate('EventDetail', { event });
+                      try {
+                        (navigation as any).navigate('EventDetail', { event });
+                      } catch (error) {
+                        console.error('Navigation error:', error);
+                      }
                     }}
                   >
                     <Text style={styles.viewEventButtonText}>View Event</Text>

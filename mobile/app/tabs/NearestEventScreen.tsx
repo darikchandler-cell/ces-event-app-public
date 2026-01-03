@@ -34,7 +34,15 @@ export default function NearestEventScreen() {
   const dynamicStyles = getDynamicStyles(isDark);
 
   useEffect(() => {
-    getLocationAndEvents();
+    let cancelled = false;
+    getLocationAndEvents().catch((error) => {
+      if (!cancelled) {
+        console.error('Error in getLocationAndEvents:', error);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [proximityRadius]);
 
   const getLocationAndEvents = async () => {
@@ -42,6 +50,14 @@ export default function NearestEventScreen() {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
+        Alert.alert(
+          'Location Permission Required',
+          'Please enable location permissions in your device settings to find nearby events.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Open Settings', onPress: () => Linking.openSettings() }
+          ]
+        );
         setIsLoading(false);
         return;
       }
@@ -66,13 +82,19 @@ export default function NearestEventScreen() {
           const distance = e.distance && !isNaN(parseFloat(e.distance)) ? parseFloat(e.distance) : 0;
           const walkTime = Math.round(distance * 20);
           const driveTime = Math.round(distance * 3);
+          // Validate and parse dates
+          const startTime = e.startTime ? new Date(e.startTime) : new Date();
+          const endTime = e.endTime ? new Date(e.endTime) : new Date();
+          const validStartTime = isNaN(startTime.getTime()) ? new Date() : startTime;
+          const validEndTime = isNaN(endTime.getTime()) ? new Date() : endTime;
+          
           return {
             id: e.id,
             title: e.title || 'Untitled Event',
             location: e.location || 'Location TBD',
             address: e.address || e.location || 'Location TBD',
-            startTime: e.startTime ? new Date(e.startTime) : new Date(),
-            endTime: e.endTime ? new Date(e.endTime) : new Date(),
+            startTime: validStartTime,
+            endTime: validEndTime,
             zone: e.zone || 'off-strip',
             description: e.description || '',
             lat: e.lat && !isNaN(parseFloat(e.lat)) ? parseFloat(e.lat) : 0,
@@ -85,8 +107,14 @@ export default function NearestEventScreen() {
         .sort((a, b) => a.distance - b.distance);
 
       setNearbyEvents(eventsWithDistance);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error getting nearby events:', error);
+      Alert.alert(
+        'Error',
+        error?.message || 'Failed to load nearby events. Please check your connection and try again.',
+        [{ text: 'OK' }]
+      );
+      setNearbyEvents([]);
     } finally {
       setIsLoading(false);
     }

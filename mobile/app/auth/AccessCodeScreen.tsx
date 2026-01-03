@@ -39,8 +39,9 @@ export default function AccessCodeScreen() {
       } else {
         setError('Invalid access code');
       }
-    } catch {
-      setError('Unable to verify code. Please try again.');
+    } catch (error: any) {
+      const errorMessage = error?.message || 'Unable to verify code. Please try again.';
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -83,7 +84,7 @@ export default function AccessCodeScreen() {
                   setCode(text.toUpperCase());
                   setError('');
                 }}
-                placeholder="CES2025"
+                placeholder=""
                 placeholderTextColor={isDark ? '#6b7280' : '#9ca3af'}
                 autoCapitalize="characters"
                 maxLength={8}

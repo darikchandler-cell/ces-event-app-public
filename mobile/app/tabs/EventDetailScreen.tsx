@@ -40,7 +40,10 @@ export default function EventDetailScreen() {
   const route = useRoute();
   const { theme } = useTheme();
   const systemColorScheme = useColorScheme();
-  const event = (route.params as any)?.event as Event;
+  
+  // Validate route params
+  const routeParams = route.params as { event?: Event } | undefined;
+  const event = routeParams?.event;
   
   const [isLoading, setIsLoading] = useState(false);
   const [isInRoute, setIsInRoute] = useState(false);
@@ -49,7 +52,9 @@ export default function EventDetailScreen() {
   const dynamicStyles = getDynamicStyles(isDark);
 
   useEffect(() => {
-    checkRouteStatus();
+    if (event) {
+      checkRouteStatus();
+    }
   }, [event]);
 
   const checkRouteStatus = async () => {
@@ -58,6 +63,10 @@ export default function EventDetailScreen() {
   };
 
   const handleGetDirections = () => {
+    if (!event) {
+      Alert.alert('Error', 'Event information is not available');
+      return;
+    }
     if (!event.lat || !event.lng || isNaN(event.lat) || isNaN(event.lng)) {
       Alert.alert('Error', 'Event location is not available');
       return;
@@ -70,16 +79,24 @@ export default function EventDetailScreen() {
   };
 
   const handleAddToRoute = () => {
+    if (!event) return;
     navigation.navigate('Plan', { selectedEventId: event.id });
   };
 
   const handleSkipEvent = async () => {
+    if (!event) return;
+    
     setIsLoading(true);
     try {
       await apiService.skipEvent(event.id);
       navigation.goBack();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error skipping event:', error);
+      Alert.alert(
+        'Error',
+        error?.message || 'Failed to skip event. Please try again.',
+        [{ text: 'OK' }]
+      );
     } finally {
       setIsLoading(false);
     }

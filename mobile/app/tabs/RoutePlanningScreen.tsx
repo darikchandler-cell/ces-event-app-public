@@ -145,7 +145,12 @@ export default function RoutePlanningScreen() {
   };
 
   const handleViewOnMap = () => {
-    tabNavigation.navigate('Map', { route: optimizedRoute });
+    try {
+      tabNavigation.navigate('Map', { route: optimizedRoute });
+    } catch (error) {
+      console.error('Navigation error:', error);
+      Alert.alert('Error', 'Unable to open map. Please try again.');
+    }
   };
 
   const handleResolveConflicts = () => {

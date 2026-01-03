@@ -5,22 +5,22 @@ import { getJwtSecret, getJwtRefreshSecret } from '../utils/auth';
 import { handleError } from '../utils/error-handler';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  // Set CORS headers for all requests
+  const origin = req.headers.origin || '*';
+  res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Access-Control-Allow-Credentials', 'true');
+  res.setHeader('Access-Control-Max-Age', '86400'); // 24 hours
+
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     return res.status(200).end();
   }
 
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
-
-  // Set CORS headers
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
   try {
     const { email } = req.body;
@@ -63,12 +63,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       { expiresIn: '30d' }
     );
 
-    // Create or update session
-    await queryOne(
-      `INSERT INTO user_sessions (user_id, access_token, refresh_token, expires_at)
-       VALUES ($1, $2, $3, NOW() + INTERVAL '7 days')
-       ON CONFLICT (user_id) DO UPDATE
-       SET access_token = $2, refresh_token = $3, expires_at = NOW() + INTERVAL '7 days', last_active = NOW()`,
+    // Delete existing sessions for this user, then create new session
+    await query(
+      'DELETE FROM user_sessions WHERE user_id = $1',
+      [user.id]
+    );
+    
+    await query(
+      `INSERT INTO user_sessions (user_id, access_token, refresh_token, expires_at, last_active)
+       VALUES ($1, $2, $3, NOW() + INTERVAL '7 days', NOW())`,
       [user.id, token, refreshToken]
     );
 
