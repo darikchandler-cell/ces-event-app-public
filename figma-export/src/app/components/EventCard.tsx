@@ -1,4 +1,4 @@
-import { MapPin, Clock, Navigation } from 'lucide-react';
+import { MapPin, Clock, Navigation, Star } from 'lucide-react';
 import { Event, zoneColors, zoneNames } from '../data/mockData';
 import { formatDistanceToNow, format, isTomorrow, isToday } from 'date-fns';
 
@@ -12,6 +12,8 @@ interface EventCardProps {
   onSkip?: () => void;
   onAddToRoute?: () => void;
   compact?: boolean;
+  isStarred?: boolean;
+  onStar?: () => void;
 }
 
 export function EventCard({
@@ -23,7 +25,9 @@ export function EventCard({
   showActions = false,
   onSkip,
   onAddToRoute,
-  compact = false
+  compact = false,
+  isStarred = false,
+  onStar
 }: EventCardProps) {
   const formatEventTime = (date: Date) => {
     if (isToday(date)) {
@@ -78,15 +82,35 @@ export function EventCard({
             </div>
           </div>
 
-          {/* Zone Badge */}
-          <div className="flex items-center gap-1.5 flex-shrink-0">
-            <div
-              className="w-2 h-2 rounded-full"
-              style={{ backgroundColor: zoneColors[event.zone] }}
-            />
-            <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
-              {zoneNames[event.zone]}
-            </span>
+          {/* Zone Badge and Star */}
+          <div className="flex items-center gap-2 flex-shrink-0">
+            {onStar && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onStar();
+                }}
+                className="p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
+                title={isStarred ? 'Unstar event' : 'Star event'}
+              >
+                <Star
+                  className={`w-4 h-4 transition-colors ${
+                    isStarred
+                      ? 'fill-yellow-500 text-yellow-500'
+                      : 'text-gray-400 hover:text-yellow-500'
+                  }`}
+                />
+              </button>
+            )}
+            <div className="flex items-center gap-1.5">
+              <div
+                className="w-2 h-2 rounded-full"
+                style={{ backgroundColor: zoneColors[event.zone] }}
+              />
+              <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                {zoneNames[event.zone]}
+              </span>
+            </div>
           </div>
         </div>
 

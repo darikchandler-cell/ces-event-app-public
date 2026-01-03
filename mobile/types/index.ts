@@ -13,6 +13,7 @@ export interface Event {
   lng: number;
   imageUrl?: string;
   googleEventId?: string;
+  starred?: boolean;
 }
 
 export interface User {

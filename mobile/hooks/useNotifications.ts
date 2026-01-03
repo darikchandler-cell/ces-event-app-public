@@ -1,19 +1,33 @@
 import { useEffect, useState } from 'react';
-import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
 import { notificationService } from '../services/notifications';
 import { Event } from '../types';
 import { useAuth } from './useAuth';
+
+// Type for notification request (avoid importing expo-notifications on web)
+type NotificationRequest = {
+  identifier: string;
+  content: {
+    title: string | null;
+    body: string | null;
+    data: any;
+  };
+  trigger: any;
+};
 
 export function useNotifications() {
   const { user } = useAuth();
   const [hasPermission, setHasPermission] = useState(false);
   const [scheduledNotifications, setScheduledNotifications] = useState<
-    Notifications.NotificationRequest[]
+    NotificationRequest[]
   >([]);
 
   useEffect(() => {
-    checkPermissions();
-    loadScheduledNotifications();
+    // Only check permissions on native platforms
+    if (Platform.OS !== 'web') {
+      checkPermissions();
+      loadScheduledNotifications();
+    }
   }, []);
 
   const checkPermissions = async () => {

@@ -186,6 +186,20 @@ class ApiService {
     });
   }
 
+  async starEvent(eventId: string): Promise<void> {
+    return this.request('/user/star-event', {
+      method: 'POST',
+      body: JSON.stringify({ eventId }),
+    });
+  }
+
+  async unstarEvent(eventId: string): Promise<void> {
+    return this.request('/user/unstar-event', {
+      method: 'POST',
+      body: JSON.stringify({ eventId }),
+    });
+  }
+
   // Routes
   async saveRoute(name: string, eventIds: string[], optimizedOrder: number[]): Promise<{ routeId: string }> {
     return this.request('/routes/save', {

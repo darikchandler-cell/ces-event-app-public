@@ -207,9 +207,13 @@ export default function MapScreen() {
                     styles.markerCircle,
                     { backgroundColor: getMarkerColor(event.zone) },
                     isSelected && styles.selectedMarker,
+                    (event.starred || false) && styles.starredMarker,
                   ]}
                 >
                   <Ionicons name="location" size={20} color="#ffffff" />
+                  {(event.starred || false) && (
+                    <View style={styles.starredMarkerBorder} />
+                  )}
                 </View>
               </TouchableOpacity>
             );
@@ -343,6 +347,7 @@ export default function MapScreen() {
           .filter((event) => event && event.lat && event.lng && !isNaN(event.lat) && !isNaN(event.lng))
           .map((event) => {
             const isSelected = selectedEvents.some((e) => e && e.id === event.id);
+            const isStarred = event.starred || false;
             return (
               <Marker
                 key={event.id}
@@ -350,7 +355,6 @@ export default function MapScreen() {
                   latitude: event.lat,
                   longitude: event.lng,
                 }}
-                pinColor={getMarkerColor(event.zone)}
                 title={event.title}
                 description={event.location}
                 onPress={() => {
@@ -361,11 +365,19 @@ export default function MapScreen() {
                   }
                 }}
               >
-                {isSelected && (
-                  <View style={styles.selectedMarker}>
-                    <View style={[styles.markerDot, { backgroundColor: getMarkerColor(event.zone) }]} />
-                  </View>
-                )}
+                <View style={styles.starredMarkerContainer}>
+                  {isStarred ? (
+                    <View style={[styles.starredMarkerBorder, { borderColor: '#fbbf24' }]}>
+                      <View style={[styles.starredMarkerInner, { backgroundColor: getMarkerColor(event.zone) }]}>
+                        <Ionicons name="location" size={20} color="#ffffff" />
+                      </View>
+                    </View>
+                  ) : (
+                    <View style={[styles.markerCircle, { backgroundColor: getMarkerColor(event.zone) }, isSelected && styles.selectedMarker]}>
+                      <Ionicons name="location" size={20} color="#ffffff" />
+                    </View>
+                  )}
+                </View>
               </Marker>
             );
           })}
@@ -620,6 +632,37 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 6,
+  },
+  starredMarker: {
+    borderWidth: 3,
+    borderColor: '#fbbf24',
+  },
+  starredMarkerContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  starredMarkerBorder: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 3,
+    backgroundColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#fbbf24',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.5,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+  starredMarkerInner: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   fabContainer: {
     position: 'absolute',

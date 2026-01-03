@@ -10,6 +10,7 @@ interface EventCardProps {
   onPress?: () => void;
   onSkip?: () => void;
   onAddToRoute?: () => void;
+  onStar?: () => void;
   showDistance?: boolean;
   distance?: number;
   isSelected?: boolean;
@@ -22,6 +23,7 @@ export default function EventCard({
   onPress,
   onSkip,
   onAddToRoute,
+  onStar,
   showDistance = false,
   distance,
   isSelected = false,
@@ -150,12 +152,32 @@ export default function EventCard({
           >
             {/* Header */}
             <View style={styles.header}>
-              <Text style={styles.title} numberOfLines={2}>
-                {event.title}
-              </Text>
-              <View style={[styles.zoneBadge, { backgroundColor: zoneColor + '20' }]}>
-                <View style={[styles.zoneDot, { backgroundColor: zoneColor }]} />
-                <Text style={[styles.zoneText, { color: zoneColor }]}>{zoneName}</Text>
+              <View style={styles.titleRow}>
+                <Text style={styles.title} numberOfLines={2}>
+                  {event.title}
+                </Text>
+              </View>
+              <View style={styles.headerRight}>
+                {onStar && (
+                  <TouchableOpacity
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      onStar();
+                    }}
+                    style={styles.starButton}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  >
+                    <Ionicons
+                      name={event.starred ? "star" : "star-outline"}
+                      size={22}
+                      color={event.starred ? "#fbbf24" : "#9ca3af"}
+                    />
+                  </TouchableOpacity>
+                )}
+                <View style={[styles.zoneBadge, { backgroundColor: zoneColor + '20' }]}>
+                  <View style={[styles.zoneDot, { backgroundColor: zoneColor }]} />
+                  <Text style={[styles.zoneText, { color: zoneColor }]}>{zoneName}</Text>
+                </View>
               </View>
             </View>
 
@@ -289,12 +311,22 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginBottom: 8,
   },
-  title: {
+  titleRow: {
     flex: 1,
+    marginRight: 8,
+  },
+  title: {
     fontSize: 18, // text-lg in Figma
     fontWeight: '600', // font-semibold in Figma
     color: '#111827', // text-gray-900 in Figma
-    marginRight: 8,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  starButton: {
+    padding: 4,
   },
   zoneBadge: {
     flexDirection: 'row',

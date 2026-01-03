@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Search, RefreshCw, WifiOff } from 'lucide-react';
+import { RefreshCw, WifiOff, Star } from 'lucide-react';
 import { MobileLayout } from '../MobileLayout';
 import { EventCard } from '../EventCard';
 import { Event } from '../../data/mockData';
@@ -16,6 +16,10 @@ interface EventsListScreenProps {
   onTabChange: (tab: 'events' | 'map' | 'plan' | 'notifications' | 'settings') => void;
   isOffline: boolean;
   lastSync: Date;
+  onCameraClick?: () => void;
+  starredEvents?: string[];
+  onStarEvent?: (eventId: string) => void;
+  onUnstarEvent?: (eventId: string) => void;
 }
 
 export function EventsListScreen({
@@ -27,9 +31,15 @@ export function EventsListScreen({
   currentTab,
   onTabChange,
   isOffline,
-  lastSync
+  lastSync,
+  onCameraClick,
+  starredEvents = [],
+  onStarEvent,
+  onUnstarEvent
 }: EventsListScreenProps) {
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showStarredOnly, setShowStarredOnly] = useState(false);
 
   const handleRefresh = () => {
     setIsRefreshing(true);
@@ -38,20 +48,32 @@ export function EventsListScreen({
     }, 1500);
   };
 
+  // Filter events based on search query and starred filter
+  let filteredEvents = searchQuery === '' 
+    ? events 
+    : events.filter(event =>
+        event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        event.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        event.description?.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+
+  // Apply starred filter
+  if (showStarredOnly) {
+    filteredEvents = filteredEvents.filter(event => starredEvents.includes(event.id));
+  }
+
   return (
     <MobileLayout
       currentTab={currentTab}
       onTabChange={onTabChange}
-      headerTitle="Upcoming Events"
+      showSearchBar={true}
+      searchValue={searchQuery}
+      onSearchChange={setSearchQuery}
+      onCameraClick={onCameraClick}
+      searchPlaceholder="Search events..."
       headerActions={
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <button
-            onClick={onSearch}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
-          >
-            <Search className="w-5 h-5 text-gray-700 dark:text-gray-300" />
-          </button>
         </div>
       }
     >
@@ -73,9 +95,25 @@ export function EventsListScreen({
 
         {/* Pull to Refresh Indicator */}
         <div className="flex justify-between items-center">
-          <p className="text-sm text-gray-600 dark:text-gray-400">
-            {events.length} events
-          </p>
+          <div className="flex items-center gap-3">
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              {filteredEvents.length} {showStarredOnly ? 'priority' : searchQuery ? 'results' : 'events'}
+            </p>
+            <button
+              onClick={() => setShowStarredOnly(!showStarredOnly)}
+              className={`
+                flex items-center gap-1.5 px-2.5 py-1 rounded-md text-sm font-medium transition-colors
+                ${showStarredOnly
+                  ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400'
+                  : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
+                }
+              `}
+              title={showStarredOnly ? 'Show all events' : 'Show starred events only'}
+            >
+              <Star className={`w-4 h-4 ${showStarredOnly ? 'fill-yellow-500 text-yellow-500' : ''}`} />
+              <span>Priority</span>
+            </button>
+          </div>
           <button
             onClick={handleRefresh}
             disabled={isRefreshing}
@@ -87,14 +125,26 @@ export function EventsListScreen({
         </div>
 
         {/* Events List */}
-        {events.length === 0 ? (
+        {filteredEvents.length === 0 ? (
           <div className="py-16 text-center">
-            <p className="text-gray-500 dark:text-gray-400 mb-2">No upcoming events</p>
-            <p className="text-sm text-gray-400 dark:text-gray-500">Pull down to refresh</p>
+            <p className="text-gray-500 dark:text-gray-400 mb-2">
+              {showStarredOnly
+                ? 'No starred events'
+                : searchQuery
+                ? 'No events found'
+                : 'No upcoming events'}
+            </p>
+            <p className="text-sm text-gray-400 dark:text-gray-500">
+              {showStarredOnly
+                ? 'Star events to see them here'
+                : searchQuery
+                ? 'Try adjusting your search'
+                : 'Pull down to refresh'}
+            </p>
           </div>
         ) : (
           <div className="space-y-3">
-            {events.map((event) => (
+            {filteredEvents.map((event) => (
               <EventCard
                 key={event.id}
                 event={event}
@@ -102,6 +152,14 @@ export function EventsListScreen({
                 showActions
                 onSkip={() => onSkipEvent(event.id)}
                 onAddToRoute={() => onAddToRoute(event.id)}
+                isStarred={starredEvents.includes(event.id)}
+                onStar={() => {
+                  if (starredEvents.includes(event.id)) {
+                    onUnstarEvent?.(event.id);
+                  } else {
+                    onStarEvent?.(event.id);
+                  }
+                }}
               />
             ))}
           </div>

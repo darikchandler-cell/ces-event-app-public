@@ -1,23 +1,41 @@
-import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import { Platform } from 'react-native';
 import { Event } from '../types';
 
-// Configure notification handler only on native platforms
+// Conditionally import expo-notifications only on native platforms to avoid web warnings
+// Using require with type assertion to avoid TypeScript errors
+let Notifications: typeof import('expo-notifications') | null = null;
+
 if (Platform.OS !== 'web') {
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowAlert: true,
-      shouldPlaySound: true,
-      shouldSetBadge: true,
-      shouldShowBanner: true,
-      shouldShowList: true,
-    }),
-  });
+  try {
+    // Dynamic import to avoid web warnings - this prevents the push token listener from being set up on web
+    Notifications = require('expo-notifications') as typeof import('expo-notifications');
+    
+    // Configure notification handler only on native platforms
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowAlert: true,
+        shouldPlaySound: true,
+        shouldSetBadge: true,
+        shouldShowBanner: true,
+        shouldShowList: true,
+      }),
+    });
+  } catch (error) {
+    console.warn('Failed to load expo-notifications:', error);
+  }
+} else {
+  // On web, suppress the warning by not importing the module at all
+  // The warning comes from the module initialization, so by not requiring it on web,
+  // we avoid the warning entirely
 }
 
 class NotificationService {
   async requestPermissions(): Promise<boolean> {
+    if (Platform.OS === 'web' || !Notifications) {
+      return false;
+    }
+
     if (!Device.isDevice) {
       console.warn('Must use physical device for Push Notifications');
       return false;
@@ -69,6 +87,10 @@ class NotificationService {
 
     // Don't schedule if notification time is in the past
     if (notificationTime < new Date()) {
+      return '';
+    }
+
+    if (!Notifications) {
       return '';
     }
 
@@ -133,14 +155,23 @@ class NotificationService {
   }
 
   async cancelNotification(notificationId: string): Promise<void> {
+    if (Platform.OS === 'web' || !Notifications) {
+      return;
+    }
     await Notifications.cancelScheduledNotificationAsync(notificationId);
   }
 
   async cancelAllNotifications(): Promise<void> {
+    if (Platform.OS === 'web' || !Notifications) {
+      return;
+    }
     await Notifications.cancelAllScheduledNotificationsAsync();
   }
 
-  async getScheduledNotifications(): Promise<Notifications.NotificationRequest[]> {
+  async getScheduledNotifications(): Promise<any[]> {
+    if (Platform.OS === 'web' || !Notifications) {
+      return [];
+    }
     return await Notifications.getAllScheduledNotificationsAsync();
   }
 

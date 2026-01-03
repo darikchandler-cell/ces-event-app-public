@@ -162,7 +162,7 @@ export default function WelcomeScreen() {
         </TouchableOpacity>
 
         {/* Powered by text */}
-        <Text style={styles.poweredBy}>Powered by CES 2025</Text>
+        <Text style={styles.poweredBy}>CESbible.com</Text>
       </View>
     </LinearGradient>
   );

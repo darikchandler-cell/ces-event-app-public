@@ -45,6 +45,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     );
     const skippedEventIds = skippedEvents.map((e) => e.event_id);
 
+    // Get user's starred events
+    const starredEvents = await query<{ event_id: string }>(
+      'SELECT event_id FROM user_starred_events WHERE user_id = $1',
+      [decoded.userId]
+    );
+    const starredEventIds = starredEvents.map((e) => e.event_id);
+
     // Filter out skipped events
     const validEventIds = eventIds.filter((id: string) => !skippedEventIds.includes(id));
 
@@ -70,13 +77,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // Save route to database
     const routeId = await saveRoute(decoded.userId, validEventIds, optimizedRoute);
 
+    // Add starred status to events in response
+    const eventsWithStarred = optimizedRoute.events.map((event: any) => ({
+      ...event,
+      starred: starredEventIds.includes(event.id),
+    }));
+
     return res.status(200).json({
       routeId,
       optimizedOrder: optimizedRoute.order,
       totalTime: optimizedRoute.totalTime,
       totalDistance: optimizedRoute.totalDistance,
       efficiencySavings: optimizedRoute.efficiencySavings,
-      events: optimizedRoute.events,
+      events: eventsWithStarred,
     });
   } catch (error) {
     console.error('Route optimization error:', error);

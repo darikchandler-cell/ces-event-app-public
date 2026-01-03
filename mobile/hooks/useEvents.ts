@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 import { apiService } from '../services/api';
 import { Event } from '../types';
@@ -29,13 +29,21 @@ export function useEvents(options: UseEventsOptions = {}) {
   const [error, setError] = useState<string | null>(null);
   const [lastSync, setLastSync] = useState<Date | null>(null);
   const [isOffline, setIsOffline] = useState(false);
+  const isLoadingCacheRef = useRef(false);
 
-  const loadCachedEvents = async () => {
+  const loadCachedEvents = useCallback(async () => {
+    // Prevent infinite loops by checking if we're already loading
+    if (isLoadingCacheRef.current) {
+      return false;
+    }
+
     try {
+      isLoadingCacheRef.current = true;
       const cached = await AsyncStorage.getItem(EVENTS_CACHE_KEY);
       if (cached) {
         const { events: cachedEvents, timestamp } = JSON.parse(cached);
         if (!cachedEvents || !Array.isArray(cachedEvents)) {
+          isLoadingCacheRef.current = false;
           return false;
         }
         const cacheAge = Date.now() - timestamp;
@@ -55,14 +63,17 @@ export function useEvents(options: UseEventsOptions = {}) {
           });
           setEvents(transformedEvents);
           setLastSync(new Date(timestamp));
+          isLoadingCacheRef.current = false;
           return true;
         }
       }
     } catch (error) {
       console.error('Error loading cached events:', error);
+    } finally {
+      isLoadingCacheRef.current = false;
     }
     return false;
-  };
+  }, []);
 
   const cacheEvents = async (eventsToCache: Event[]) => {
     try {
@@ -92,6 +103,8 @@ export function useEvents(options: UseEventsOptions = {}) {
         const hasCache = await loadCachedEvents();
         if (hasCache) {
           setIsLoading(false);
+          // Still fetch in background to update cache, but don't block UI
+          // Continue to API fetch below
         }
       }
 
@@ -124,6 +137,7 @@ export function useEvents(options: UseEventsOptions = {}) {
             description: e.description || '',
             lat: e.lat && !isNaN(parseFloat(e.lat)) ? parseFloat(e.lat) : 0,
             lng: e.lng && !isNaN(parseFloat(e.lng)) ? parseFloat(e.lng) : 0,
+            starred: e.starred || false,
           };
         });
 
@@ -166,7 +180,7 @@ export function useEvents(options: UseEventsOptions = {}) {
       setIsLoading(false);
       setIsRefreshing(false);
     }
-  }, [filters]);
+  }, [filters, loadCachedEvents]);
 
   const syncCalendar = async () => {
     try {

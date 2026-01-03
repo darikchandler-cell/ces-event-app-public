@@ -86,6 +86,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     let response;
     try {
+      // Fetch events with all fields (default behavior includes description)
+      // Using showDeleted: false to exclude deleted events
       response = await calendar.events.list({
         calendarId: calendarId,
         timeMin: now.toISOString(),
@@ -93,6 +95,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         singleEvents: true,
         orderBy: 'startTime',
         maxResults: 2500,
+        showDeleted: false,
+        // Note: By default, events.list() returns all fields including description
+        // No need to specify fields parameter - it returns everything by default
       });
     } catch (googleError: any) {
       console.error('Google Calendar API error:', googleError);
@@ -144,6 +149,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           continue;
         }
 
+        // Extract description - handle both plain text and HTML descriptions
+        // Google Calendar API returns description as-is (may contain HTML)
+        const description = event.description 
+          ? String(event.description).trim() 
+          : '';
+        
+        // Log if description is missing for debugging (only for first few events to avoid spam)
+        if (!description && synced + updated < 3) {
+          console.log(`Event ${event.id} (${event.summary}) has no description`);
+        }
+
         if (existing) {
           // Update existing event
           await query(
@@ -157,7 +173,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               event.location || '',
               startDate,
               endDate,
-              event.description || '',
+              description,
               stripZone,
               lat,
               lng,
@@ -178,7 +194,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               event.location || '',
               startDate,
               endDate,
-              event.description || '',
+              description,
               stripZone,
               lat,
               lng,

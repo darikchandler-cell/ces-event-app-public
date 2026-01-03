@@ -56,6 +56,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     );
     const skippedEventIds = skippedEvents.map((e) => e.event_id);
 
+    // Get user's starred events
+    const starredEvents = await query<{ event_id: string }>(
+      'SELECT event_id FROM user_starred_events WHERE user_id = $1',
+      [decoded.userId]
+    );
+    const starredEventIds = starredEvents.map((e) => e.event_id);
+
     // Get all upcoming events
     let queryString = `
       SELECT 
@@ -101,6 +108,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         endTime: event.end_time,
         zone: event.strip_zone,
         distance: Math.round(event.distance * 10) / 10, // Round to 1 decimal
+        starred: starredEventIds.includes(event.id),
       })),
       count: nearbyEvents.length,
     });

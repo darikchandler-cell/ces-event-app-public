@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { Calendar, Map, List, Bell, Settings, ArrowLeft } from 'lucide-react';
+import { Calendar, Map, List, Bell, Settings, ArrowLeft, Search, Camera, X } from 'lucide-react';
 
 interface MobileLayoutProps {
   children: ReactNode;
@@ -11,6 +11,12 @@ interface MobileLayoutProps {
   onBack?: () => void;
   showTabBar?: boolean;
   headerActions?: ReactNode;
+  // Search bar props
+  showSearchBar?: boolean;
+  searchValue?: string;
+  onSearchChange?: (value: string) => void;
+  onCameraClick?: () => void;
+  searchPlaceholder?: string;
 }
 
 export function MobileLayout({
@@ -22,27 +28,69 @@ export function MobileLayout({
   showBackButton = false,
   onBack,
   showTabBar = true,
-  headerActions
+  headerActions,
+  showSearchBar = false,
+  searchValue = '',
+  onSearchChange,
+  onCameraClick,
+  searchPlaceholder = 'Search events...'
 }: MobileLayoutProps) {
   return (
     <div className="h-screen flex flex-col bg-gray-50 dark:bg-[#0a0a0f] max-w-md mx-auto">
       {/* Header */}
       {showHeader && (
-        <header className="bg-white dark:bg-[#1a1a24] border-b border-gray-200 dark:border-gray-800 px-4 py-3 flex items-center justify-between shadow-sm">
-          <div className="flex items-center gap-3">
-            {showBackButton && onBack && (
-              <button
-                onClick={onBack}
-                className="p-2 -ml-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
-              >
-                <ArrowLeft className="w-5 h-5 text-gray-700 dark:text-gray-300" />
-              </button>
-            )}
-            <h1 className="text-xl font-semibold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent dark:from-blue-400 dark:to-purple-400">
-              {headerTitle || 'CES Navigator'}
-            </h1>
-          </div>
-          {headerActions}
+        <header className="bg-white dark:bg-[#1a1a24] border-b border-gray-200 dark:border-gray-800 px-4 py-3 shadow-sm">
+          {showSearchBar ? (
+            <div className="flex items-center gap-2">
+              {/* Camera Icon on the left */}
+              {onCameraClick && (
+                <button
+                  onClick={onCameraClick}
+                  className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors flex-shrink-0"
+                >
+                  <Camera className="w-5 h-5 text-gray-700 dark:text-gray-300" />
+                </button>
+              )}
+              {/* Full Search Bar */}
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  type="text"
+                  value={searchValue}
+                  onChange={(e) => onSearchChange?.(e.target.value)}
+                  placeholder={searchPlaceholder}
+                  className="w-full pl-10 pr-10 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-[#1a1a24] text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent transition-all text-sm"
+                />
+                {searchValue && onSearchChange && (
+                  <button
+                    onClick={() => onSearchChange('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
+                  >
+                    <X className="w-4 h-4 text-gray-400" />
+                  </button>
+                )}
+              </div>
+              {/* Header Actions on the right */}
+              {headerActions}
+            </div>
+          ) : (
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                {showBackButton && onBack && (
+                  <button
+                    onClick={onBack}
+                    className="p-2 -ml-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
+                  >
+                    <ArrowLeft className="w-5 h-5 text-gray-700 dark:text-gray-300" />
+                  </button>
+                )}
+                <h1 className="text-xl font-semibold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent dark:from-blue-400 dark:to-purple-400">
+                  {headerTitle || 'CES Navigator'}
+                </h1>
+              </div>
+              {headerActions}
+            </div>
+          )}
         </header>
       )}
 

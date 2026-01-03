@@ -32,6 +32,7 @@ import { Event } from '../../types';
 import { MainTabParamList } from '../../types/navigation';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useColorScheme } from 'react-native';
+import { formatEventDescription } from '../../utils/text';
 
 type NavigationProp = BottomTabNavigationProp<MainTabParamList>;
 
@@ -47,6 +48,7 @@ export default function EventDetailScreen() {
   
   const [isLoading, setIsLoading] = useState(false);
   const [isInRoute, setIsInRoute] = useState(false);
+  const [isStarred, setIsStarred] = useState(event?.starred || false);
 
   const isDark = theme.colors.background === '#111827' || (theme.mode === 'auto' && systemColorScheme === 'dark');
   const dynamicStyles = getDynamicStyles(isDark);
@@ -54,6 +56,7 @@ export default function EventDetailScreen() {
   useEffect(() => {
     if (event) {
       checkRouteStatus();
+      setIsStarred(event.starred || false);
     }
   }, [event]);
 
@@ -102,6 +105,30 @@ export default function EventDetailScreen() {
     }
   };
 
+  const handleToggleStar = async () => {
+    if (!event) return;
+    
+    const newStarredState = !isStarred;
+    setIsStarred(newStarredState);
+    
+    try {
+      if (newStarredState) {
+        await apiService.starEvent(event.id);
+      } else {
+        await apiService.unstarEvent(event.id);
+      }
+    } catch (error: any) {
+      console.error('Error toggling star:', error);
+      // Revert on error
+      setIsStarred(!newStarredState);
+      Alert.alert(
+        'Error',
+        error?.message || 'Failed to update priority. Please try again.',
+        [{ text: 'OK' }]
+      );
+    }
+  };
+
   if (!event) {
     return (
       <View style={[styles.container, dynamicStyles.container]}>
@@ -130,9 +157,22 @@ export default function EventDetailScreen() {
           <Ionicons name="arrow-back" size={20} color={isDark ? '#d1d5db' : '#374151'} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, dynamicStyles.headerTitle]}>Event Details</Text>
-        <TouchableOpacity style={styles.shareButton}>
-          <Ionicons name="share-outline" size={20} color={isDark ? '#d1d5db' : '#374151'} />
-        </TouchableOpacity>
+        <View style={styles.headerRight}>
+          <TouchableOpacity 
+            onPress={handleToggleStar} 
+            style={styles.starButton}
+            disabled={isLoading}
+          >
+            <Ionicons 
+              name={isStarred ? "star" : "star-outline"} 
+              size={24} 
+              color={isStarred ? "#fbbf24" : (isDark ? '#d1d5db' : '#374151')} 
+            />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.shareButton}>
+            <Ionicons name="share-outline" size={20} color={isDark ? '#d1d5db' : '#374151'} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView
@@ -211,7 +251,13 @@ export default function EventDetailScreen() {
                 <Marker
                   coordinate={{ latitude: event.lat, longitude: event.lng }}
                   pinColor={zoneColor}
-                />
+                >
+                  {isStarred && (
+                    <View style={styles.starredMarkerBorder}>
+                      <View style={[styles.starredMarkerInner, { backgroundColor: zoneColor }]} />
+                    </View>
+                  )}
+                </Marker>
               </MapView>
             </View>
           ) : (
@@ -221,9 +267,13 @@ export default function EventDetailScreen() {
                   style={[
                     styles.mapMarker,
                     { backgroundColor: zoneColor },
+                    isStarred && styles.starredMapMarker,
                   ]}
                 >
                   <Ionicons name="location" size={20} color="#ffffff" />
+                  {isStarred && (
+                    <View style={styles.starredMapMarkerBorder} />
+                  )}
                 </View>
               </View>
             </View>
@@ -233,7 +283,7 @@ export default function EventDetailScreen() {
           <View style={styles.descriptionSection}>
             <Text style={[styles.descriptionTitle, dynamicStyles.descriptionTitle]}>About This Event</Text>
             <Text style={[styles.descriptionText, dynamicStyles.descriptionText]}>
-              {event.description || 'No description available.'}
+              {formatEventDescription(event.description)}
             </Text>
           </View>
         </View>
@@ -340,6 +390,15 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: '600',
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  starButton: {
+    padding: 8,
+    borderRadius: 999,
   },
   shareButton: {
     padding: 8,
@@ -530,5 +589,32 @@ const styles = StyleSheet.create({
     color: '#ef4444',
     textAlign: 'center',
     marginTop: 32,
+  },
+  starredMarkerBorder: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 3,
+    borderColor: '#fbbf24',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'transparent',
+  },
+  starredMarkerInner: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+  },
+  starredMapMarker: {
+    borderWidth: 3,
+    borderColor: '#fbbf24',
+  },
+  starredMapMarkerBorder: {
+    position: 'absolute',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: '#fbbf24',
   },
 });

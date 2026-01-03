@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { MapPin, Route, Navigation, CloudOff } from 'lucide-react';
-import appLogo from 'figma:asset/701ba633f5b64b9f3ecc3834da078f839c192663.png';
+import appLogo from '@/assets/701ba633f5b64b9f3ecc3834da078f839c192663.png';
 
 interface WelcomeScreenProps {
   onGetStarted: () => void;
@@ -119,7 +119,7 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
           transition={{ delay: 0.6 }}
           className="text-blue-100 text-sm mt-6"
         >
-          Powered by CES 2025
+          CESbible.com
         </motion.p>
       </motion.div>
     </div>

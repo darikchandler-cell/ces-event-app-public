@@ -40,6 +40,7 @@ function App() {
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [selectedEvents, setSelectedEvents] = useState<string[]>([]);
   const [skippedEvents, setSkippedEvents] = useState<string[]>([]);
+  const [starredEvents, setStarredEvents] = useState<string[]>([]);
   const [isOffline, setIsOffline] = useState(false);
   const [lastSync, setLastSync] = useState(new Date());
   const [routeEvents, setRouteEvents] = useState<string[]>([]);
@@ -124,6 +125,18 @@ function App() {
     }
   };
 
+  const handleStarEvent = (eventId: string) => {
+    if (!starredEvents.includes(eventId)) {
+      setStarredEvents([...starredEvents, eventId]);
+      toast.success('Event starred');
+    }
+  };
+
+  const handleUnstarEvent = (eventId: string) => {
+    setStarredEvents(starredEvents.filter(id => id !== eventId));
+    toast.success('Event unstarred');
+  };
+
   const handleRemoveFromRoute = (eventId: string) => {
     setRouteEvents(routeEvents.filter(id => id !== eventId));
     toast.success('Removed from route');
@@ -150,6 +163,7 @@ function App() {
     setCurrentScreen('welcome');
     setSelectedEvents([]);
     setSkippedEvents([]);
+    setStarredEvents([]);
     setRouteEvents([]);
     toast.success('Signed out successfully');
   };
@@ -205,6 +219,9 @@ function App() {
           onTabChange={handleTabChange}
           isOffline={isOffline}
           lastSync={lastSync}
+          starredEvents={starredEvents}
+          onStarEvent={handleStarEvent}
+          onUnstarEvent={handleUnstarEvent}
         />
       )}
 

@@ -31,6 +31,7 @@ export default function EventsListScreen() {
   const stackNavigation = useNavigation<StackNavProp>();
   useAnalytics('EventsList');
   const [searchQuery, setSearchQuery] = useState('');
+  const [showStarredOnly, setShowStarredOnly] = useState(false);
   
   const { events, isLoading, isRefreshing, error, lastSync, isOffline, refresh } = useEvents({
     autoSync: true,
@@ -38,6 +39,10 @@ export default function EventsListScreen() {
       search: searchQuery || undefined,
     },
   });
+
+  const filteredEvents = showStarredOnly 
+    ? events.filter(event => event.starred) 
+    : events;
 
   const handleEventPress = (event: Event) => {
     analytics.trackEventInteraction(event.id, 'view');
@@ -58,6 +63,19 @@ export default function EventsListScreen() {
     analytics.trackEventInteraction(eventId, 'add_to_route');
     // Navigate to route planning with event pre-selected
     tabNavigation.navigate('Plan', { selectedEventId: eventId });
+  };
+
+  const handleToggleStar = async (eventId: string, currentStarred: boolean) => {
+    try {
+      if (currentStarred) {
+        await apiService.unstarEvent(eventId);
+      } else {
+        await apiService.starEvent(eventId);
+      }
+      refresh();
+    } catch (error) {
+      console.error('Error toggling star:', error);
+    }
   };
 
   const renderHeader = () => (
@@ -87,6 +105,21 @@ export default function EventsListScreen() {
           </TouchableOpacity>
         )}
       </View>
+      
+      {/* Star Filter Toggle */}
+      <TouchableOpacity
+        style={[styles.starFilterButton, showStarredOnly && styles.starFilterButtonActive]}
+        onPress={() => setShowStarredOnly(!showStarredOnly)}
+      >
+        <Ionicons 
+          name={showStarredOnly ? "star" : "star-outline"} 
+          size={18} 
+          color={showStarredOnly ? "#fbbf24" : "#6b7280"} 
+        />
+        <Text style={[styles.starFilterText, showStarredOnly && styles.starFilterTextActive]}>
+          Priority
+        </Text>
+      </TouchableOpacity>
     </View>
   );
 
@@ -129,7 +162,7 @@ export default function EventsListScreen() {
       {renderHeader()}
       
       <FlatList
-        data={events}
+        data={filteredEvents}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <EventCard
@@ -137,15 +170,18 @@ export default function EventsListScreen() {
             onPress={() => handleEventPress(item)}
             onSkip={() => handleSkipEvent(item.id)}
             onAddToRoute={() => handleAddToRoute(item.id)}
+            onStar={() => handleToggleStar(item.id, item.starred || false)}
             showActions={true}
           />
         )}
         ListHeaderComponent={
           <View>
             {renderOfflineBanner()}
-            {events.length > 0 && (
+            {filteredEvents.length > 0 && (
               <View style={styles.listHeader}>
-                <Text style={styles.eventCount}>{events.length} events</Text>
+                <Text style={styles.eventCount}>
+                  {filteredEvents.length} {showStarredOnly ? 'priority' : ''} event{filteredEvents.length !== 1 ? 's' : ''}
+                </Text>
                 <TouchableOpacity onPress={refresh} disabled={isRefreshing}>
                   <Ionicons 
                     name="refresh" 
@@ -198,6 +234,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 2,
     elevation: 2,
+    gap: 8,
   },
   headerTitle: {
     fontSize: 20, // text-xl in Figma
@@ -240,6 +277,29 @@ const styles = StyleSheet.create({
   clearButton: {
     marginLeft: 8,
     padding: 4,
+  },
+  starFilterButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    backgroundColor: '#ffffff',
+  },
+  starFilterButtonActive: {
+    backgroundColor: '#fef3c7',
+    borderColor: '#fbbf24',
+  },
+  starFilterText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#6b7280',
+  },
+  starFilterTextActive: {
+    color: '#92400e',
   },
   offlineBanner: {
     flexDirection: 'row',
