@@ -625,34 +625,47 @@ function App() {
     setCurrentScreen('event-detail');
   };
 
+  const skipEventDebounceRef = useRef<{ [key: string]: NodeJS.Timeout }>({});
+  
   const handleSkipEvent = async (eventId: string) => {
-    try {
-      const token = localStorage.getItem('authToken') || localStorage.getItem('token');
-      if (!token) {
-        toast.error('Please log in to skip events');
-        return;
-      }
-
-      const response = await apiFetch('/user/skip-event', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({ eventId }),
-      });
-
-      if (response.ok) {
-        setSkippedEvents([...skippedEvents, eventId]);
-        toast.success('Event skipped');
-      } else {
-        const errorData = await response.json().catch(() => ({ error: 'Failed to skip event' }));
-        toast.error(errorData.error || 'Failed to skip event');
-      }
-    } catch (err: any) {
-      console.error('Error skipping event:', err);
-      toast.error('Failed to skip event. Please try again.');
+    // Clear any existing debounce timer for this event
+    if (skipEventDebounceRef.current[eventId]) {
+      clearTimeout(skipEventDebounceRef.current[eventId]);
     }
+    
+    // Debounce skip event to prevent multiple rapid calls
+    skipEventDebounceRef.current[eventId] = setTimeout(async () => {
+      try {
+        const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+        if (!token) {
+          toast.error('Please log in to skip events');
+          return;
+        }
+
+        const response = await apiFetch('/user/skip-event', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify({ eventId }),
+        });
+
+        if (response.ok) {
+          setSkippedEvents([...skippedEvents, eventId]);
+          toast.success('Event skipped');
+        } else {
+          const errorData = await response.json().catch(() => ({ error: 'Failed to skip event' }));
+          toast.error(errorData.error || 'Failed to skip event');
+        }
+      } catch (err: any) {
+        console.error('Error skipping event:', err);
+        toast.error('Failed to skip event. Please try again.');
+      } finally {
+        // Clean up debounce timer
+        delete skipEventDebounceRef.current[eventId];
+      }
+    }, 300);
   };
 
   const handleAddToRoute = (eventId: string) => {

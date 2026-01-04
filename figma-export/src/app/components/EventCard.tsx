@@ -299,7 +299,7 @@ export function EventCard({
                   e.stopPropagation();
                   onSkip();
                 }}
-                className="px-3 py-1.5 border border-red-500 text-red-500 rounded-md text-sm font-medium hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                className="px-3 py-1.5 border border-gray-500 text-gray-500 rounded-md text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-900/20 transition-colors"
               >
                 Skip
               </button>

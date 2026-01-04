@@ -143,6 +143,38 @@ export function EventMap({ lat, lng, title, className = '' }: EventMapProps) {
         styles: isDarkMode ? darkMapStyles : lightMapStyles
       });
 
+      // Add custom locate button
+      const locateButton = document.createElement('button');
+      locateButton.innerHTML = '📍';
+      locateButton.title = 'Locate me';
+      locateButton.style.cssText = `
+        background-color: white;
+        border: none;
+        border-radius: 2px;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+        cursor: pointer;
+        margin: 10px;
+        padding: 8px;
+        font-size: 18px;
+      `;
+      locateButton.addEventListener('click', () => {
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            (position) => {
+              map.setCenter({
+                lat: position.coords.latitude,
+                lng: position.coords.longitude
+              });
+              map.setZoom(15);
+            },
+            (error) => {
+              console.log('Location error:', error);
+            }
+          );
+        }
+      });
+      map.controls[window.google.maps.ControlPosition.RIGHT_CENTER].push(locateButton);
+
       mapInstanceRef.current = map;
 
       // Add marker for event location

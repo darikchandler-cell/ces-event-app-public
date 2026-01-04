@@ -374,7 +374,7 @@ export function EventDetailScreen({
             )}
             <button
               onClick={onSkip}
-              className="flex-1 border border-red-500 text-red-500 py-1.5 px-3 rounded-md text-sm font-medium hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+              className="flex-1 border border-gray-500 text-gray-500 py-1.5 px-3 rounded-md text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-900/20 transition-colors"
             >
               Skip Event
             </button>
