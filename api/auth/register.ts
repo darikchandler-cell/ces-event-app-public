@@ -53,13 +53,59 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     // Check if user already exists
-    const existingUser = await queryOne<{ id: string }>(
-      'SELECT id FROM users WHERE email = $1',
+    const existingUser = await queryOne<{
+      id: string;
+      email: string;
+      notification_preference_minutes: number;
+      proximity_radius_miles: number;
+    }>(
+      'SELECT id, email, notification_preference_minutes, proximity_radius_miles FROM users WHERE email = $1',
       [email.toLowerCase()]
     );
 
+    // If user already exists, automatically log them in instead of returning 409
     if (existingUser) {
-      return res.status(409).json({ error: 'Email already registered. Please sign in instead.' });
+      // Update last login
+      await queryOne(
+        'UPDATE users SET last_login = NOW() WHERE id = $1',
+        [existingUser.id]
+      );
+
+      // Generate tokens
+      const token = jwt.sign(
+        { userId: existingUser.id, email: existingUser.email },
+        getJwtSecret(),
+        { expiresIn: '7d' }
+      );
+
+      const refreshToken = jwt.sign(
+        { userId: existingUser.id },
+        getJwtRefreshSecret(),
+        { expiresIn: '30d' }
+      );
+
+      // Delete existing sessions for this user, then create new session
+      await query(
+        'DELETE FROM user_sessions WHERE user_id = $1',
+        [existingUser.id]
+      );
+      
+      await query(
+        `INSERT INTO user_sessions (user_id, access_token, refresh_token, expires_at, last_active)
+         VALUES ($1, $2, $3, NOW() + INTERVAL '7 days', NOW())`,
+        [existingUser.id, token, refreshToken]
+      );
+
+      return res.status(200).json({
+        token,
+        refreshToken,
+        user: {
+          id: existingUser.id,
+          email: existingUser.email,
+          notificationPreferenceMinutes: existingUser.notification_preference_minutes,
+          proximityRadiusMiles: existingUser.proximity_radius_miles,
+        },
+      });
     }
 
     // Get access code ID
