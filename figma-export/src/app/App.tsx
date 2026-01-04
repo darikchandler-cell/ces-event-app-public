@@ -288,9 +288,34 @@ function App() {
     setCurrentScreen('event-detail');
   };
 
-  const handleSkipEvent = (eventId: string) => {
-    setSkippedEvents([...skippedEvents, eventId]);
-    toast.success('Event skipped');
+  const handleSkipEvent = async (eventId: string) => {
+    try {
+      const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+      if (!token) {
+        toast.error('Please log in to skip events');
+        return;
+      }
+
+      const response = await apiFetch('/user/skip-event', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({ eventId }),
+      });
+
+      if (response.ok) {
+        setSkippedEvents([...skippedEvents, eventId]);
+        toast.success('Event skipped');
+      } else {
+        const errorData = await response.json().catch(() => ({ error: 'Failed to skip event' }));
+        toast.error(errorData.error || 'Failed to skip event');
+      }
+    } catch (err: any) {
+      console.error('Error skipping event:', err);
+      toast.error('Failed to skip event. Please try again.');
+    }
   };
 
   const handleAddToRoute = (eventId: string) => {
