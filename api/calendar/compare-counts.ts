@@ -66,49 +66,49 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       // Create calendar client
       const calendar = google.calendar({ version: 'v3', auth });
 
-        // Get current time and 90 days in future
-        const now = new Date();
-        const futureDate = new Date();
-        futureDate.setDate(futureDate.getDate() + 90);
+      // Get current time and 90 days in future
+      const now = new Date();
+      const futureDate = new Date();
+      futureDate.setDate(futureDate.getDate() + 90);
 
-        // Fetch all events with pagination
-        let allGoogleEvents: any[] = [];
-        let pageToken: string | undefined;
-        let pageCount = 0;
-        const maxPages = 100;
+      // Fetch all events with pagination
+      let allGoogleEvents: any[] = [];
+      let pageToken: string | undefined;
+      let pageCount = 0;
+      const maxPages = 100;
 
-        do {
-          pageCount++;
-          if (pageCount > maxPages) {
-            console.warn(`[compare-counts.ts] Reached max page limit (${maxPages})`);
-            break;
-          }
+      do {
+        pageCount++;
+        if (pageCount > maxPages) {
+          console.warn(`[compare-counts.ts] Reached max page limit (${maxPages})`);
+          break;
+        }
 
-          const response = await calendar.events.list({
-            calendarId: calendarId.trim(),
-            timeMin: now.toISOString(),
-            timeMax: futureDate.toISOString(),
-            singleEvents: true,
-            orderBy: 'startTime',
-            maxResults: 2500,
-            showDeleted: false,
-            pageToken: pageToken,
-          });
+        const response = await calendar.events.list({
+          calendarId: calendarId.trim(),
+          timeMin: now.toISOString(),
+          timeMax: futureDate.toISOString(),
+          singleEvents: true,
+          orderBy: 'startTime',
+          maxResults: 2500,
+          showDeleted: false,
+          pageToken: pageToken,
+        });
 
-          const events = response.data.items || [];
-          allGoogleEvents = allGoogleEvents.concat(events);
-          pageToken = response.data.nextPageToken || undefined;
+        const events = response.data.items || [];
+        allGoogleEvents = allGoogleEvents.concat(events);
+        pageToken = response.data.nextPageToken || undefined;
 
-          console.log(`[compare-counts.ts] Google Calendar page ${pageCount}: ${events.length} events, total so far: ${allGoogleEvents.length}`);
+        console.log(`[compare-counts.ts] Google Calendar page ${pageCount}: ${events.length} events, total so far: ${allGoogleEvents.length}`);
 
-          if (!pageToken) {
-            break;
-          }
-        } while (pageToken);
+        if (!pageToken) {
+          break;
+        }
+      } while (pageToken);
 
-        googleCount = allGoogleEvents.length;
-        googleEvents = allGoogleEvents;
-        console.log(`[compare-counts.ts] Google Calendar total: ${googleCount}`);
+      googleCount = allGoogleEvents.length;
+      googleEvents = allGoogleEvents;
+      console.log(`[compare-counts.ts] Google Calendar total: ${googleCount}`);
     } catch (error: any) {
       googleError = error.message || 'Unknown error fetching from Google Calendar';
       console.error('[compare-counts.ts] Google Calendar error:', googleError);
