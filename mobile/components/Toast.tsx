@@ -134,6 +134,8 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 8,
     elevation: 8,
+    maxWidth: '90%', // Ensure toast doesn't span full width on very large screens
+    minWidth: 280, // Minimum width for readability
   },
   icon: {
     marginRight: 12,
