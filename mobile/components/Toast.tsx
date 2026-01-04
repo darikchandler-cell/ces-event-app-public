@@ -51,7 +51,13 @@ export default function Toast({
     }
   }, [visible]);
 
-  const handleDismiss = () => {
+  const handleDismiss = (immediate = false) => {
+    if (immediate) {
+      // Dismiss immediately without animation
+      onDismiss();
+      return;
+    }
+    
     Animated.parallel([
       Animated.timing(slideAnim, {
         toValue: 100, // Slide back down off-screen
@@ -107,7 +113,7 @@ export default function Toast({
       <View style={[styles.toast, { backgroundColor: getColor() }]}>
         <Ionicons name={getIcon()} size={20} color="#ffffff" style={styles.icon} />
         <Text style={styles.message}>{message}</Text>
-        <TouchableOpacity onPress={handleDismiss} style={styles.closeButton}>
+        <TouchableOpacity onPress={() => handleDismiss(true)} style={styles.closeButton}>
           <Ionicons name="close" size={18} color="#ffffff" />
         </TouchableOpacity>
       </View>

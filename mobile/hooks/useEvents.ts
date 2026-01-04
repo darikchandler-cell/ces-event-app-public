@@ -32,6 +32,8 @@ export function useEvents(options: UseEventsOptions = {}) {
   const [isOffline, setIsOffline] = useState(false);
   const isLoadingCacheRef = useRef(false);
   const previousFiltersRef = useRef<string>('');
+  const isSyncingRef = useRef(false);
+  const isFetchingRef = useRef(false);
 
   const loadCachedEvents = useCallback(async () => {
     // Prevent infinite loops by checking if we're already loading
@@ -92,6 +94,12 @@ export function useEvents(options: UseEventsOptions = {}) {
   };
 
   const fetchEvents = useCallback(async (isRefresh = false) => {
+    // Prevent concurrent fetches
+    if (isFetchingRef.current) {
+      console.log('[useEvents] Fetch already in progress, skipping duplicate call');
+      return;
+    }
+    
     // Check if filters have changed - if so, clear cache to avoid stale filtered data
     const filtersKey = JSON.stringify(filters);
     const filtersChanged = previousFiltersRef.current !== filtersKey;
@@ -117,6 +125,7 @@ export function useEvents(options: UseEventsOptions = {}) {
       setIsLoading(true);
     }
     setError(null);
+    isFetchingRef.current = true;
 
     try {
       // Try to load from cache first if not refreshing AND filters haven't changed
@@ -327,15 +336,25 @@ export function useEvents(options: UseEventsOptions = {}) {
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
+      isFetchingRef.current = false;
     }
   }, [filters, loadCachedEvents]);
 
   const syncCalendar = async () => {
+    // Prevent concurrent syncs
+    if (isSyncingRef.current) {
+      console.log('[useEvents] Sync already in progress, skipping duplicate sync');
+      return;
+    }
+    
     try {
+      isSyncingRef.current = true;
       await apiService.syncCalendar();
       await fetchEvents(true);
     } catch (error: any) {
       throw new Error(error.message || 'Failed to sync calendar');
+    } finally {
+      isSyncingRef.current = false;
     }
   };
 

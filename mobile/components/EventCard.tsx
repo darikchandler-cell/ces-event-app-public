@@ -722,16 +722,16 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 6, // py-1.5 in Figma
     paddingHorizontal: 12, // px-3 in Figma
-    borderRadius: 6, // rounded-md in Figma
+    borderRadius: Platform.OS === 'ios' ? 4 : 6, // Smaller radius on iOS to prevent cut-off
     alignItems: 'center',
   },
   skipButton: {
     borderWidth: 1,
-    borderColor: '#ef4444', // border-red-500 in Figma
+    borderColor: '#6b7280', // border-grey-500
     backgroundColor: 'transparent',
   },
   skipButtonText: {
-    color: '#ef4444', // text-red-500 in Figma
+    color: '#6b7280', // text-grey-500
     fontSize: 14, // text-sm in Figma
     fontWeight: '600', // font-medium in Figma
   },

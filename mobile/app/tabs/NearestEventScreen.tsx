@@ -13,6 +13,7 @@ import {
 import Slider from '@react-native-community/slider';
 import { useNavigation } from '@react-navigation/native';
 import * as Location from 'expo-location';
+import { locationService } from '../../services/location';
 import { Ionicons } from '@expo/vector-icons';
 import { apiService } from '../../services/api';
 import EventCard from '../../components/EventCard';
@@ -335,7 +336,7 @@ export default function NearestEventScreen() {
   const getLocationAndEvents = async () => {
     setIsLoading(true);
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
+      const status = await locationService.requestPermissionOnce();
       if (status !== 'granted') {
         Alert.alert(
           'Location Permission Required',
@@ -349,7 +350,12 @@ export default function NearestEventScreen() {
         return;
       }
 
-      const location = await Location.getCurrentPositionAsync({});
+      const location = await locationService.getCurrentLocation();
+      if (!location) {
+        setIsLoading(false);
+        return;
+      }
+      
       const coords = {
         lat: location.coords.latitude,
         lng: location.coords.longitude,

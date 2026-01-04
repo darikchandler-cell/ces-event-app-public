@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -10,11 +10,13 @@ import {
   Alert,
   Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { format, formatDistanceToNow } from 'date-fns';
 import * as Location from 'expo-location';
+import { locationService } from '../../services/location';
 
 // Conditionally import react-native-maps only on native platforms
 let MapView: any;
@@ -54,6 +56,8 @@ export default function EventDetailScreen() {
   const [isStarred, setIsStarred] = useState(event?.starred || false);
   const [distance, setDistance] = useState<{ miles: number; driveTime: number; walkTime: number } | null>(null);
   const [isLoadingDistance, setIsLoadingDistance] = useState(false);
+  const skipEventDebounceRef = useRef<NodeJS.Timeout | null>(null);
+  const mapViewRef = useRef<any>(null);
 
   const isDark = theme.colors.background === '#111827' || (theme.mode === 'auto' && systemColorScheme === 'dark');
   const dynamicStyles = getDynamicStyles(isDark);
@@ -88,13 +92,17 @@ export default function EventDetailScreen() {
 
     setIsLoadingDistance(true);
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
+      const status = await locationService.requestPermissionOnce();
       if (status !== 'granted') {
         setIsLoadingDistance(false);
         return;
       }
 
-      const location = await Location.getCurrentPositionAsync({});
+      const location = await locationService.getCurrentLocation();
+      if (!location) {
+        setIsLoadingDistance(false);
+        return;
+      }
       const userLat = location.coords.latitude;
       const userLng = location.coords.longitude;
 
@@ -139,20 +147,33 @@ export default function EventDetailScreen() {
   const handleSkipEvent = async () => {
     if (!event) return;
     
-    setIsLoading(true);
-    try {
-      await apiService.skipEvent(event.id);
-      navigation.goBack();
-    } catch (error: any) {
-      console.error('Error skipping event:', error);
-      Alert.alert(
-        'Error',
-        error?.message || 'Failed to skip event. Please try again.',
-        [{ text: 'OK' }]
-      );
-    } finally {
-      setIsLoading(false);
+    // Clear any existing debounce timer
+    if (skipEventDebounceRef.current) {
+      clearTimeout(skipEventDebounceRef.current);
     }
+    
+    // Prevent multiple rapid calls
+    if (isLoading) return;
+    
+    setIsLoading(true);
+    
+    // Debounce skip event to prevent duplicate calls
+    skipEventDebounceRef.current = setTimeout(async () => {
+      try {
+        await apiService.skipEvent(event.id);
+        navigation.goBack();
+      } catch (error: any) {
+        console.error('Error skipping event:', error);
+        Alert.alert(
+          'Error',
+          error?.message || 'Failed to skip event. Please try again.',
+          [{ text: 'OK' }]
+        );
+      } finally {
+        setIsLoading(false);
+        skipEventDebounceRef.current = null;
+      }
+    }, 300);
   };
 
   const handleToggleStar = async () => {
@@ -181,7 +202,7 @@ export default function EventDetailScreen() {
 
   if (!event) {
     return (
-      <View style={[styles.container, dynamicStyles.container]}>
+      <SafeAreaView style={[styles.container, dynamicStyles.container]} edges={['top', 'bottom']}>
         {isLoading ? (
           <View style={styles.skeletonContainer}>
             <SkeletonLoader width="80%" height={32} borderRadius={8} style={styles.skeletonTitle} />
@@ -193,7 +214,7 @@ export default function EventDetailScreen() {
         ) : (
           <Text style={styles.errorText}>Event not found</Text>
         )}
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -322,7 +343,7 @@ export default function EventDetailScreen() {
     : null;
 
   return (
-    <View style={[styles.container, dynamicStyles.container]}>
+    <SafeAreaView style={[styles.container, dynamicStyles.container]} edges={['top', 'bottom']}>
       {/* Header - Matching Figma */}
       <View style={[styles.header, dynamicStyles.header]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
@@ -456,11 +477,19 @@ export default function EventDetailScreen() {
           {mapRegion && Platform.OS !== 'web' ? (
             <View style={[styles.mapContainer, dynamicStyles.mapContainer]}>
               <MapView
+                ref={(ref) => {
+                  if (ref) {
+                    (mapViewRef as any).current = ref;
+                  }
+                }}
                 style={styles.map}
                 provider={PROVIDER_GOOGLE}
                 initialRegion={mapRegion}
-                scrollEnabled={false}
-                zoomEnabled={false}
+                scrollEnabled={true}
+                zoomEnabled={true}
+                showsZoomControls={Platform.OS === 'android'}
+                showsMyLocationButton={false}
+                showsUserLocation={false}
               >
                 <Marker
                   coordinate={{ latitude: event.lat, longitude: event.lng }}
@@ -473,6 +502,65 @@ export default function EventDetailScreen() {
                   )}
                 </Marker>
               </MapView>
+              {/* Custom Map Controls */}
+              <View style={styles.mapControls}>
+                {/* Zoom In Button */}
+                <TouchableOpacity
+                  style={[styles.mapControlButton, dynamicStyles.mapControlButton]}
+                  onPress={() => {
+                    if (mapViewRef.current) {
+                      mapViewRef.current.getCamera().then((camera: any) => {
+                        mapViewRef.current.setCamera({
+                          ...camera,
+                          zoom: (camera.zoom || 15) + 1,
+                        });
+                      });
+                    }
+                  }}
+                >
+                  <Ionicons name="add" size={20} color={isDark ? '#ffffff' : '#111827'} />
+                </TouchableOpacity>
+                {/* Zoom Out Button */}
+                <TouchableOpacity
+                  style={[styles.mapControlButton, dynamicStyles.mapControlButton]}
+                  onPress={() => {
+                    if (mapViewRef.current) {
+                      mapViewRef.current.getCamera().then((camera: any) => {
+                        mapViewRef.current.setCamera({
+                          ...camera,
+                          zoom: Math.max((camera.zoom || 15) - 1, 1),
+                        });
+                      });
+                    }
+                  }}
+                >
+                  <Ionicons name="remove" size={20} color={isDark ? '#ffffff' : '#111827'} />
+                </TouchableOpacity>
+                {/* Locate Button */}
+                <TouchableOpacity
+                  style={[styles.mapControlButton, dynamicStyles.mapControlButton]}
+                  onPress={async () => {
+                    try {
+                      const status = await locationService.requestPermissionOnce();
+                      if (status === 'granted' && mapViewRef.current) {
+                        const location = await locationService.getCurrentLocation();
+                        if (location) {
+                          mapViewRef.current.animateToRegion({
+                            latitude: location.coords.latitude,
+                            longitude: location.coords.longitude,
+                            latitudeDelta: 0.01,
+                            longitudeDelta: 0.01,
+                          });
+                        }
+                      }
+                    } catch (error) {
+                      console.error('Error getting location:', error);
+                    }
+                  }}
+                >
+                  <Ionicons name="locate" size={20} color={isDark ? '#ffffff' : '#111827'} />
+                </TouchableOpacity>
+              </View>
             </View>
           ) : (
             <View style={[styles.mapContainer, dynamicStyles.mapContainer]}>
@@ -523,13 +611,13 @@ export default function EventDetailScreen() {
           disabled={isLoading}
         >
           {isLoading ? (
-            <ActivityIndicator color="#ef4444" />
+            <ActivityIndicator color="#6b7280" />
           ) : (
             <Text style={styles.skipButtonText}>Skip Event</Text>
           )}
         </TouchableOpacity>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -746,6 +834,25 @@ const styles = StyleSheet.create({
   map: {
     flex: 1,
   },
+  mapControls: {
+    position: 'absolute',
+    right: 12,
+    top: 12,
+    gap: 8,
+  },
+  mapControlButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#ffffff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 4,
+  },
   mapPlaceholder: {
     flex: 1,
     justifyContent: 'center',
@@ -815,13 +922,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingVertical: 12,
     paddingHorizontal: 16,
-    borderRadius: 8,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 48,
   },
   skipButtonText: {
-    color: '#ef4444',
+    color: '#6b7280',
     fontSize: 16,
     fontWeight: '600',
   },

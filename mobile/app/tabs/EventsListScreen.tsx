@@ -52,6 +52,7 @@ export default function EventsListScreen() {
   const searchInputRef = useRef<TextInput>(null);
   const [previewEvent, setPreviewEvent] = useState<Event | null>(null);
   const [showPreviewPopup, setShowPreviewPopup] = useState(false);
+  const skipEventDebounceRef = useRef<{ [key: string]: NodeJS.Timeout }>({});
   const { theme } = useTheme();
   const { showToast } = useToast();
   const systemColorScheme = useColorScheme();
@@ -210,21 +211,32 @@ export default function EventsListScreen() {
   };
 
   const handleSkipEvent = async (eventId: string) => {
-    try {
-      if (Platform.OS !== 'web') {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      }
-      await apiService.skipEvent(eventId);
-      analytics.trackEventInteraction(eventId, 'skip');
-      showToast('Event skipped', 'success');
-      refresh();
-    } catch (error) {
-      console.error('Error skipping event:', error);
-      if (Platform.OS !== 'web') {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      }
-      showToast('Failed to skip event', 'error');
+    // Clear any existing debounce timer for this event
+    if (skipEventDebounceRef.current[eventId]) {
+      clearTimeout(skipEventDebounceRef.current[eventId]);
     }
+    
+    // Debounce skip event to prevent multiple rapid calls
+    skipEventDebounceRef.current[eventId] = setTimeout(async () => {
+      try {
+        if (Platform.OS !== 'web') {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        }
+        await apiService.skipEvent(eventId);
+        analytics.trackEventInteraction(eventId, 'skip');
+        showToast('Event skipped', 'success');
+        refresh();
+      } catch (error) {
+        console.error('Error skipping event:', error);
+        if (Platform.OS !== 'web') {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        }
+        showToast('Failed to skip event', 'error');
+      } finally {
+        // Clean up debounce timer
+        delete skipEventDebounceRef.current[eventId];
+      }
+    }, 300);
   };
 
   const handleAddToRoute = (eventId: string) => {

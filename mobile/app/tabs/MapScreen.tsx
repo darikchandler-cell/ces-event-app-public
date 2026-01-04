@@ -27,6 +27,7 @@ if (Platform.OS !== 'web') {
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import * as Location from 'expo-location';
+import { locationService } from '../../services/location';
 import { Ionicons } from '@expo/vector-icons';
 import { useEvents } from '../../hooks/useEvents';
 import { apiService } from '../../services/api';
@@ -80,7 +81,7 @@ export default function MapScreen() {
 
   const getLocation = async () => {
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
+      const status = await locationService.requestPermissionOnce();
       if (status !== 'granted') {
         console.warn('Location permission not granted, using default region');
         // Don't show alert immediately - let map show with default region
@@ -88,10 +89,10 @@ export default function MapScreen() {
         return;
       }
 
-      const location = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-      setUserLocation(location);
+      const location = await locationService.getCurrentLocation();
+      if (location) {
+        setUserLocation(location);
+      }
     } catch (error) {
       console.error('Error getting location:', error);
       // Map will still show with default Las Vegas region
