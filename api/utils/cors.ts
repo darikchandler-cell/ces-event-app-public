@@ -6,6 +6,8 @@ const allowedOrigins = [
   'http://localhost:19000',
   'http://localhost:3000',
   'https://ces-event-app-makersdarik.vercel.app',
+  'https://go.thecesbible.com',
+  'http://go.thecesbible.com',
 ];
 
 /**

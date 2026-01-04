@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, Loader2, Route, Navigation } from 'lucide-react';
 import { motion } from 'motion/react';
+import { apiFetch } from '@/utils/api';
 
 interface AccessCodeScreenProps {
   onSubmit: (code: string) => void;
@@ -10,15 +11,52 @@ interface AccessCodeScreenProps {
 export function AccessCodeScreen({ onSubmit, onBack }: AccessCodeScreenProps) {
   const [code, setCode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!code.trim()) {
+      setError('Please enter an access code');
+      return;
+    }
+
+    if (code.length < 6) {
+      setError('Access code must be at least 6 characters');
+      return;
+    }
+
     setIsLoading(true);
-    // Simulate validation delay
-    setTimeout(() => {
+    setError('');
+
+    try {
+      const response = await apiFetch('/auth/verify-code', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          code: code.toUpperCase().trim(),
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.valid) {
+          onSubmit(code.toUpperCase().trim());
+        } else {
+          setError('Invalid access code');
+        }
+      } else {
+        const errorData = await response.json().catch(() => ({ error: 'Invalid access code' }));
+        setError(errorData.error || 'Invalid access code');
+      }
+    } catch (err: any) {
+      console.error('Access code verification error:', err);
+      setError('Unable to verify code. Please check your connection and try again.');
+    } finally {
       setIsLoading(false);
-      onSubmit(code);
-    }, 1000);
+    }
   };
 
   return (
@@ -78,7 +116,10 @@ export function AccessCodeScreen({ onSubmit, onBack }: AccessCodeScreenProps) {
               type="text"
               id="code"
               value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              onChange={(e) => {
+                setCode(e.target.value.toUpperCase());
+                setError('');
+              }}
               className="w-full px-4 py-3 border border-gray-300 dark:border-[#1e3a5f] rounded-lg bg-white dark:bg-[#1e2a3a] text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent transition-all uppercase tracking-wider text-center text-xl"
               maxLength={8}
               required
@@ -86,6 +127,9 @@ export function AccessCodeScreen({ onSubmit, onBack }: AccessCodeScreenProps) {
             <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
               Enter the 6-8 character code provided with your registration
             </p>
+            {error && (
+              <p className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</p>
+            )}
           </div>
 
           <button

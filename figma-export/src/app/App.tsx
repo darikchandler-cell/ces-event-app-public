@@ -79,13 +79,9 @@ function App() {
   }, []);
 
   const handleAccessCodeSubmit = (code: string) => {
-    // Simulate validation
-    if (code === 'CES2025' || code.length >= 6) {
-      setAccessCode(code);
-      setCurrentScreen('email-registration');
-    } else {
-      toast.error('Invalid access code');
-    }
+    // Code is already validated by AccessCodeScreen via API
+    setAccessCode(code);
+    setCurrentScreen('email-registration');
   };
 
   const handleEmailSubmit = (email: string) => {
