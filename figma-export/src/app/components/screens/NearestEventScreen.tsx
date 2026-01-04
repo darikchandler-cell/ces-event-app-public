@@ -102,7 +102,7 @@ export function NearestEventScreen({
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-4 box-border">
           {/* Current Location Info */}
           <div className="bg-blue-50 dark:bg-gray-900/20 border border-blue-200 dark:border-gray-800 rounded-lg p-4">
             <div className="flex items-start gap-3">
@@ -161,7 +161,7 @@ export function NearestEventScreen({
                       setPreviewEvent(event);
                       setShowPreviewPopup(true);
                     }}
-                    className={`bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4 relative overflow-hidden cursor-pointer hover:shadow-md transition-shadow ${
+                    className={`bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4 relative overflow-hidden cursor-pointer hover:shadow-md transition-shadow w-full max-w-full box-border ${
                       shouldPulse ? 'animate-pulse ring-2 ring-orange-500 dark:ring-orange-400 shadow-orange-500/50' : ''
                     }`}
                   >

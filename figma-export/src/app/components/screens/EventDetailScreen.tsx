@@ -6,6 +6,13 @@ import { format, formatDistanceToNow } from 'date-fns';
 import { EventMap } from '../EventMap';
 import { FormattedContent } from '../ui/FormattedContent';
 
+// Helper function to detect mobile devices
+const isMobileDevice = (): boolean => {
+  return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || 
+         ('ontouchstart' in window) || 
+         (navigator.maxTouchPoints > 0);
+};
+
 interface EventDetailScreenProps {
   event: Event;
   onBack: () => void;
@@ -188,8 +195,13 @@ export function EventDetailScreen({
     // This will open Google Maps app on mobile devices if installed, or browser on desktop
     const url = `https://www.google.com/maps/dir/?api=1&destination=${event.lat},${event.lng}`;
     
-    // Open in new tab/window (or app on mobile)
-    window.open(url, '_blank');
+    // On mobile, navigate directly to avoid blank tab
+    if (isMobileDevice()) {
+      window.location.href = url;
+    } else {
+      // Desktop: open in new tab
+      window.open(url, '_blank');
+    }
   };
 
   return (
@@ -257,7 +269,14 @@ export function EventDetailScreen({
               <div className="flex-1">
                 <a
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`}
-                  target="_blank"
+                  onClick={(e) => {
+                    // On mobile, prevent opening blank tab - let the native app handle it
+                    if (isMobileDevice()) {
+                      e.preventDefault();
+                      window.location.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`;
+                    }
+                  }}
+                  target={isMobileDevice() ? undefined : '_blank'}
                   rel="noopener noreferrer"
                   className="font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 hover:underline transition-colors"
                 >
@@ -337,17 +356,17 @@ export function EventDetailScreen({
         </div>
 
         {/* Fixed Bottom Actions */}
-        <div className="fixed bottom-0 left-0 right-0 w-full bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 p-4 shadow-lg">
-          <div className="flex gap-3">
+        <div className="fixed bottom-0 left-0 right-0 w-full bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 p-3 shadow-lg">
+          <div className="flex gap-2">
             {!isInRoute ? (
               <button
                 onClick={onAddToRoute}
-                className="flex-1 bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-3 px-4 rounded-lg font-semibold hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl"
+                className="flex-1 bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-1.5 px-3 rounded-md text-sm font-medium hover:from-indigo-700 hover:to-purple-700 transition-all shadow-md hover:shadow-lg"
               >
                 Add to Route
               </button>
             ) : (
-              <div className="flex-1 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-3 text-center flex items-center justify-center">
+              <div className="flex-1 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-md py-1.5 px-3 text-center flex items-center justify-center">
                 <p className="text-sm font-medium text-green-800 dark:text-green-200">
                   ✓ In route
                 </p>
@@ -355,7 +374,7 @@ export function EventDetailScreen({
             )}
             <button
               onClick={onSkip}
-              className="flex-1 border border-red-500 text-red-500 py-3 px-4 rounded-lg font-semibold hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+              className="flex-1 border border-red-500 text-red-500 py-1.5 px-3 rounded-md text-sm font-medium hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
             >
               Skip Event
             </button>

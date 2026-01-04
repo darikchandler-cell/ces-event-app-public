@@ -10,6 +10,24 @@
   right: auto !important; /* Remove right positioning */
   top: auto !important; /* Override any top positioning */
   transform: translateX(-50%) !important; /* Center the toaster */
+  margin-left: 0 !important; /* Ensure no left margin */
+  margin-right: 0 !important; /* Ensure no right margin */
+  width: auto !important; /* Let content determine width */
+  display: flex !important; /* Ensure flex layout */
+  justify-content: center !important; /* Center content */
+  align-items: center !important; /* Center vertically */
+  padding-left: 0 !important; /* Remove any padding that could shift position */
+  padding-right: 0 !important; /* Remove any padding that could shift position */
+}
+
+/* Ensure toaster container is centered - additional specificity */
+body [data-sonner-toaster],
+html [data-sonner-toaster],
+#__next [data-sonner-toaster],
+[data-sonner-toaster][data-position="bottom-center"] {
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  right: auto !important;
 }
 
 [data-sonner-toast] {
@@ -22,6 +40,10 @@
   max-height: none !important; /* Allow content to expand */
   border-radius: 0.5rem !important; /* 8px - consistent border radius */
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05) !important; /* Consistent shadow */
+  margin-left: auto !important; /* Center the toast */
+  margin-right: auto !important; /* Center the toast */
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
 }
 
 [data-sonner-toast] [data-title] {

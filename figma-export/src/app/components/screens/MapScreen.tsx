@@ -563,7 +563,7 @@ export function MapScreen({
               }`} />
             </button>
 
-            <div className={`px-4 pb-4 overflow-y-auto transition-all duration-300 ease-in-out ${
+            <div className={`px-4 pb-4 overflow-y-auto overflow-x-hidden box-border transition-all duration-300 ease-in-out ${
               isCollapsed ? 'max-h-0 opacity-0 overflow-hidden' : 'max-h-[calc(60vh-40px)] opacity-100'
             }`}>
               {routeEventObjects.length === 0 ? (

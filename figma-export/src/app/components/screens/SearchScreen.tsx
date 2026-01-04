@@ -82,6 +82,7 @@ export function SearchScreen({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search events..."
+            style={{ fontSize: '16px' }}
             className="w-full pl-11 pr-10 py-3 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 dark:focus:ring-gray-400 focus:border-transparent transition-all"
           />
           {searchQuery && (

@@ -394,7 +394,7 @@ function App() {
         // Don't fall back to mock events - show error instead
         // This way user knows there's an issue
         setApiEvents([]);
-        toast.error(errorMessage);
+        // Removed toast.error - user doesn't want to see toast banner for event loading errors
       } finally {
         setIsLoadingEvents(false);
       }
@@ -615,18 +615,16 @@ function App() {
       if (currentScreen === 'map') {
         console.log(`[App] MapScreen is active with ${availableEvents.length} events`);
       }
-    } else if (isAuthenticated && apiEvents.length === 0 && !isLoadingEvents) {
-      console.warn('[App] ⚠️ No events loaded from API');
-      console.warn('[App] Check browser console for API errors');
     }
+    // Removed warning logs for no events - user doesn't want to see this notification
   }, [isAuthenticated, apiEvents.length, isLoadingEvents, availableEvents.length, currentScreen]);
 
-  // Show error toast when eventsError changes
-  useEffect(() => {
-    if (eventsError) {
-      toast.error(`Failed to load events: ${eventsError}. Please check your connection and try refreshing.`);
-    }
-  }, [eventsError]);
+  // Removed error toast when eventsError changes - user doesn't want to see toast banner
+  // useEffect(() => {
+  //   if (eventsError) {
+  //     toast.error(`Failed to load events: ${eventsError}. Please check your connection and try refreshing.`);
+  //   }
+  // }, [eventsError]);
 
   // Removed warning toast for no events - user doesn't want to see this notification
 

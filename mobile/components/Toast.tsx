@@ -121,7 +121,9 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     alignItems: 'center',
+    justifyContent: 'center',
     zIndex: 9999,
+    width: '100%', // Ensure full width for centering
   },
   toast: {
     flexDirection: 'row',
@@ -136,6 +138,7 @@ const styles = StyleSheet.create({
     elevation: 8,
     maxWidth: '90%', // Ensure toast doesn't span full width on very large screens
     minWidth: 280, // Minimum width for readability
+    alignSelf: 'center', // Ensure toast is centered within container
   },
   icon: {
     marginRight: 12,

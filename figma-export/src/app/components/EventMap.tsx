@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Navigation } from 'lucide-react';
 
 interface EventMapProps {
   lat: number;
@@ -108,7 +109,10 @@ export function EventMap({ lat, lng, title, className = '' }: EventMapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
   const markerRef = useRef<any>(null);
+  const userLocationMarkerRef = useRef<any>(null);
   const observerRef = useRef<MutationObserver | null>(null);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [locationError, setLocationError] = useState<string | null>(null);
 
   useEffect(() => {
     // Google Maps API key - can be moved to environment variable
@@ -129,6 +133,13 @@ export function EventMap({ lat, lng, title, className = '' }: EventMapProps) {
         streetViewControl: false,
         fullscreenControl: false,
         zoomControl: true,
+        zoomControlOptions: {
+          position: window.google.maps.ControlPosition.RIGHT_CENTER
+        },
+        gestureHandling: 'auto', // Enable pinch-to-zoom and scroll-to-zoom
+        disableDefaultUI: false, // Keep default UI controls
+        clickableIcons: true,
+        keyboardShortcuts: true,
         styles: isDarkMode ? darkMapStyles : lightMapStyles
       });
 
@@ -143,6 +154,49 @@ export function EventMap({ lat, lng, title, className = '' }: EventMapProps) {
       });
 
       markerRef.current = marker;
+
+      // Get user's current location
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const userLat = position.coords.latitude;
+            const userLng = position.coords.longitude;
+            setUserLocation({ lat: userLat, lng: userLng });
+
+            // Add user location marker
+            if (mapInstanceRef.current) {
+              const userMarker = new window.google.maps.Marker({
+                position: { lat: userLat, lng: userLng },
+                map: mapInstanceRef.current,
+                icon: {
+                  path: window.google.maps.SymbolPath.CIRCLE,
+                  scale: 8,
+                  fillColor: '#4285F4',
+                  fillOpacity: 1,
+                  strokeColor: '#FFFFFF',
+                  strokeWeight: 2
+                },
+                title: 'Your Location',
+                zIndex: 1000
+              });
+              userLocationMarkerRef.current = userMarker;
+            }
+          },
+          (error) => {
+            console.log('Location error:', error);
+            if (error.code === 1) {
+              setLocationError('Location permission denied');
+            } else {
+              setLocationError('Location unavailable');
+            }
+          },
+          {
+            enableHighAccuracy: false,
+            timeout: 10000,
+            maximumAge: 300000
+          }
+        );
+      }
 
       // Watch for theme changes
       const observer = new MutationObserver(() => {
@@ -189,18 +243,92 @@ export function EventMap({ lat, lng, title, className = '' }: EventMapProps) {
       if (markerRef.current) {
         markerRef.current.setMap(null);
       }
+      if (userLocationMarkerRef.current) {
+        userLocationMarkerRef.current.setMap(null);
+      }
       if (observerRef.current) {
         observerRef.current.disconnect();
       }
     };
   }, [lat, lng, title]);
 
+  const handleCenterOnUserLocation = () => {
+    if (userLocation && mapInstanceRef.current) {
+      mapInstanceRef.current.setCenter(userLocation);
+      mapInstanceRef.current.setZoom(15);
+    } else if (navigator.geolocation) {
+      // Request location if not already available
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const userLat = position.coords.latitude;
+          const userLng = position.coords.longitude;
+          const location = { lat: userLat, lng: userLng };
+          setUserLocation(location);
+
+          if (mapInstanceRef.current) {
+            mapInstanceRef.current.setCenter(location);
+            mapInstanceRef.current.setZoom(15);
+
+            // Add marker if it doesn't exist
+            if (!userLocationMarkerRef.current) {
+              const userMarker = new window.google.maps.Marker({
+                position: location,
+                map: mapInstanceRef.current,
+                icon: {
+                  path: window.google.maps.SymbolPath.CIRCLE,
+                  scale: 8,
+                  fillColor: '#4285F4',
+                  fillOpacity: 1,
+                  strokeColor: '#FFFFFF',
+                  strokeWeight: 2
+                },
+                title: 'Your Location',
+                zIndex: 1000
+              });
+              userLocationMarkerRef.current = userMarker;
+            }
+          }
+        },
+        (error) => {
+          if (error.code === 1) {
+            alert('Location permission denied. Please enable location access in your browser settings.');
+          } else {
+            alert('Unable to get your location. Please check your device settings.');
+          }
+        },
+        {
+          enableHighAccuracy: false,
+          timeout: 10000,
+          maximumAge: 300000
+        }
+      );
+    } else {
+      alert('Geolocation is not supported by your browser.');
+    }
+  };
+
   return (
     <div 
       ref={mapRef} 
-      className={`w-full h-full ${className}`}
-      style={{ minHeight: '200px' }}
-    />
+      className={`w-full h-full relative ${className}`}
+      style={{ minHeight: '200px', position: 'relative' }}
+    >
+      {/* My Location Button - Always visible with high z-index */}
+      <button
+        onClick={handleCenterOnUserLocation}
+        className="absolute top-3 right-3 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 active:bg-gray-200 dark:active:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-full p-2.5 shadow-lg border border-gray-200 dark:border-gray-700 transition-all hover:scale-110 active:scale-95"
+        style={{ 
+          zIndex: 1000,
+          pointerEvents: 'auto',
+          cursor: 'pointer',
+          position: 'absolute'
+        }}
+        aria-label="Center on my location"
+        title="Center on my location"
+      >
+        <Navigation className="w-5 h-5" strokeWidth={2.5} />
+      </button>
+    </div>
   );
 }
 

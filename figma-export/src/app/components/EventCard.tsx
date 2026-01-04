@@ -28,6 +28,13 @@ const abbreviateLocation = (location: string): string => {
   return abbreviateText(location, 60);
 };
 
+// Helper function to detect mobile devices
+const isMobileDevice = (): boolean => {
+  return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || 
+         ('ontouchstart' in window) || 
+         (navigator.maxTouchPoints > 0);
+};
+
 interface EventCardProps {
   event: Event;
   onClick?: () => void;
@@ -105,7 +112,7 @@ export function EventCard({
       onClick={onClick}
       className={`
         relative bg-white dark:bg-gray-900 rounded-lg overflow-hidden 
-        w-full max-w-full
+        w-full max-w-full box-border
         ${onClick ? 'cursor-pointer active:scale-[0.98]' : ''}
         ${isSelected ? 'ring-2 ring-blue-500 dark:ring-gray-400' : ''}
         ${isSkipped ? 'opacity-50' : ''}
@@ -117,7 +124,7 @@ export function EventCard({
       `}
       style={!isStarred ? { borderLeftColor: borderColor } : undefined}
     >
-      <div className="w-full">
+      <div className="w-full max-w-full box-border overflow-hidden">
         {/* Header */}
         <div className="flex items-start justify-between gap-3 mb-2">
           <div className="flex-1 min-w-0 pr-2">
@@ -128,9 +135,16 @@ export function EventCard({
               <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0 mt-0.5" />
               <a
                 href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`}
-                target="_blank"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  // On mobile, prevent opening blank tab - let the native app handle it
+                  if (isMobileDevice()) {
+                    e.preventDefault();
+                    window.location.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`;
+                  }
+                }}
+                target={isMobileDevice() ? undefined : '_blank'}
                 rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
                 className="text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:underline transition-colors break-words line-clamp-2 flex-1 min-w-0"
                 title={event.location}
               >

@@ -253,7 +253,8 @@ export function MobileLayout({
                   onBlur={handleSearchBlur}
                   onKeyDown={handleSearchKeyDown}
                   placeholder={searchPlaceholder}
-                  className="w-full pl-10 pr-10 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 dark:focus:ring-gray-400 focus:border-transparent transition-all text-sm"
+                  style={{ fontSize: '16px' }}
+                  className="w-full pl-10 pr-10 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 dark:focus:ring-gray-400 focus:border-transparent transition-all text-base"
                 />
                 {searchValue && onSearchChange && (
                   <button
@@ -269,7 +270,7 @@ export function MobileLayout({
                 
                 {/* Autocomplete Dropdown */}
                 {isSearchFocused && (
-                  <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-[60] max-h-64 overflow-y-auto">
+                  <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-[60] max-h-64 overflow-y-auto overflow-x-hidden box-border">
                     {searchValue.trim().length === 0 ? (
                       // Show recent searches when no query
                       recentSearches.length > 0 ? (
@@ -355,7 +356,7 @@ export function MobileLayout({
       )}
 
       {/* Main Content */}
-      <main className={`flex-1 w-full ${currentTab === 'map' ? 'overflow-hidden' : 'overflow-y-auto'}`} style={currentTab === 'map' ? { display: 'flex', flexDirection: 'column' } : {}}>
+      <main className={`flex-1 w-full box-border ${currentTab === 'map' ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden'}`} style={currentTab === 'map' ? { display: 'flex', flexDirection: 'column' } : {}}>
         {children}
       </main>
 

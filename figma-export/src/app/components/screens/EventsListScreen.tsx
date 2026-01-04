@@ -196,7 +196,7 @@ export function EventsListScreen({
       isMenuOpen={isMenuOpen}
       onMenuToggle={setIsMenuOpen}
     >
-      <div className="p-4 space-y-4">
+      <div className="p-4 space-y-4 w-full max-w-full box-border overflow-x-hidden">
         {/* Offline Banner */}
         {isOffline && (
           <div className="bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-700/50 rounded-lg p-3 flex items-start gap-3">
