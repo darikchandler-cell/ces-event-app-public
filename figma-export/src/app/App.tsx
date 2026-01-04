@@ -557,9 +557,34 @@ function App() {
           onSignOut={handleSignOut}
           onBack={() => setCurrentScreen('events')}
           skippedEvents={skippedEvents.map(id => apiEvents.find(e => e.id === id)!).filter(Boolean)}
-          onRestoreEvent={(eventId) => {
-            setSkippedEvents(skippedEvents.filter(id => id !== eventId));
-            toast.success('Event restored');
+          onRestoreEvent={async (eventId) => {
+            try {
+              const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+              if (!token) {
+                toast.error('Please log in to restore events');
+                return;
+              }
+
+              const response = await apiFetch('/user/restore-event', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${token}`,
+                },
+                body: JSON.stringify({ eventId }),
+              });
+
+              if (response.ok) {
+                setSkippedEvents(skippedEvents.filter(id => id !== eventId));
+                toast.success('Event restored');
+              } else {
+                const errorData = await response.json().catch(() => ({ error: 'Failed to restore event' }));
+                toast.error(errorData.error || 'Failed to restore event');
+              }
+            } catch (err: any) {
+              console.error('Error restoring event:', err);
+              toast.error('Failed to restore event. Please try again.');
+            }
           }}
           lastSync={lastSync}
           onSyncNow={() => {
