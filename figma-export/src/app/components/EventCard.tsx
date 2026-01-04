@@ -208,7 +208,7 @@ export function EventCard({
                 }}
                 target={isMobileDevice() ? undefined : '_blank'}
                 rel="noopener noreferrer"
-                className="text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:underline transition-colors break-words line-clamp-2 flex-1 min-w-0"
+                className="text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:underline transition-colors truncate flex-1 min-w-0"
                 title={event.location}
               >
                 {abbreviateLocation(event.location)}
@@ -218,26 +218,26 @@ export function EventCard({
 
           {/* Zone Badge and Star */}
           <div className="flex items-start gap-2 flex-shrink-0 ml-2">
-            {onStar && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onStar();
-                }}
-                className="p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors flex-shrink-0 mt-0.5"
-                title={isStarred ? 'Unstar event' : 'Star event'}
-              >
-                <Star
-                  className={`w-4 h-4 transition-colors ${
-                    isStarred
-                      ? 'fill-yellow-500 text-yellow-500'
-                      : 'text-gray-400 hover:text-yellow-500'
-                  }`}
-                />
-              </button>
-            )}
             <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
               <div className="flex items-center gap-1.5 flex-shrink-0">
+                {onStar && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onStar();
+                    }}
+                    className="p-0.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors flex-shrink-0"
+                    title={isStarred ? 'Unstar event' : 'Star event'}
+                  >
+                    <Star
+                      className={`w-3.5 h-3.5 transition-colors ${
+                        isStarred
+                          ? 'fill-yellow-500 text-yellow-500'
+                          : 'text-gray-400 hover:text-yellow-500'
+                      }`}
+                    />
+                  </button>
+                )}
                 <div
                   className="w-2 h-2 rounded-full flex-shrink-0"
                   style={{ backgroundColor: zoneColor }}

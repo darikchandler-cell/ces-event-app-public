@@ -340,6 +340,9 @@ export function EventDetailScreen({
               lng={event.lng} 
               title={event.title}
               className="rounded-lg"
+              zone={event.zone}
+              location={event.location}
+              address={event.address}
             />
           </div>
 

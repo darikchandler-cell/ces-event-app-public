@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigation } from 'lucide-react';
+import { zoneColors, getZoneColor, StripZone } from '../data/mockData';
 
 interface EventMapProps {
   lat: number;
   lng: number;
   title?: string;
   className?: string;
+  zone?: StripZone;
+  location?: string;
+  address?: string;
 }
 
 declare global {
@@ -105,7 +109,7 @@ const lightMapStyles = [
   }
 ];
 
-export function EventMap({ lat, lng, title, className = '' }: EventMapProps) {
+export function EventMap({ lat, lng, title, className = '', zone, location, address }: EventMapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
   const markerRef = useRef<any>(null);
@@ -142,12 +146,23 @@ export function EventMap({ lat, lng, title, className = '' }: EventMapProps) {
 
       mapInstanceRef.current = map;
 
-      // Add marker for event location
+      // Determine zone color for marker
+      const zoneColor = zone ? getZoneColor(zone, location || address) : '#ef4444'; // Default to red if no zone
+      
+      // Add marker for event location with zone color
       const marker = new window.google.maps.Marker({
         position: { lat, lng },
         map: map,
         title: title || 'Event Location',
-        animation: window.google.maps.Animation.DROP
+        animation: window.google.maps.Animation.DROP,
+        icon: {
+          path: window.google.maps.SymbolPath.CIRCLE,
+          scale: 10,
+          fillColor: zoneColor,
+          fillOpacity: 1,
+          strokeColor: '#FFFFFF',
+          strokeWeight: 2
+        }
       });
 
       markerRef.current = marker;
@@ -247,7 +262,7 @@ export function EventMap({ lat, lng, title, className = '' }: EventMapProps) {
         observerRef.current.disconnect();
       }
     };
-  }, [lat, lng, title]);
+  }, [lat, lng, title, zone, location, address]);
 
   const handleCenterOnUserLocation = () => {
     if (userLocation && mapInstanceRef.current) {

@@ -1,6 +1,6 @@
 import { Calendar, Map, List, Bell, Settings, LogOut, X, Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 
 interface MenuDrawerProps {
   isOpen: boolean;
@@ -21,6 +21,8 @@ export function MenuDrawer({
 }: MenuDrawerProps) {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [showSettingsMenu, setShowSettingsMenu] = useState(false);
+  const settingsMenuRef = useRef<HTMLDivElement>(null);
 
   // Avoid hydration mismatch
   useEffect(() => {
@@ -39,9 +41,36 @@ export function MenuDrawer({
     };
   }, [isOpen]);
 
+  // Close settings menu when drawer closes
+  useEffect(() => {
+    if (!isOpen) {
+      setShowSettingsMenu(false);
+    }
+  }, [isOpen]);
+
+  // Close settings menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (settingsMenuRef.current && !settingsMenuRef.current.contains(event.target as Node)) {
+        setShowSettingsMenu(false);
+      }
+    };
+
+    if (showSettingsMenu) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => {
+        document.removeEventListener('mousedown', handleClickOutside);
+      };
+    }
+  }, [showSettingsMenu]);
+
   const handleTabClick = (tab: 'events' | 'map' | 'plan' | 'notifications' | 'settings') => {
     onTabChange?.(tab);
     onClose();
+  };
+
+  const handleSettingsIconClick = () => {
+    setShowSettingsMenu(!showSettingsMenu);
   };
 
   const handleSettingsClick = () => {
@@ -50,11 +79,13 @@ export function MenuDrawer({
     } else {
       handleTabClick('settings');
     }
+    setShowSettingsMenu(false);
     onClose();
   };
 
   const handleSignOut = () => {
     onSignOut();
+    setShowSettingsMenu(false);
     onClose();
   };
 
@@ -68,10 +99,10 @@ export function MenuDrawer({
 
   return (
     <>
-      {/* Backdrop */}
+      {/* Backdrop - no blur */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/50 dark:bg-black/70 backdrop-blur-sm z-50 transition-opacity"
+          className="fixed inset-0 bg-black/50 dark:bg-black/70 z-50 transition-opacity"
           onClick={onClose}
         />
       )}
@@ -84,8 +115,8 @@ export function MenuDrawer({
       >
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-[#2d4a6f]">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Menu</h2>
-          <div className="flex items-center gap-2">
+          <div className="flex-1"></div>
+          <div className="flex items-center gap-2 relative">
             {/* Theme Toggle Button */}
             <button
               onClick={toggleTheme}
@@ -99,6 +130,39 @@ export function MenuDrawer({
                 <Moon className="w-5 h-5 text-gray-700 dark:text-gray-300" />
               )}
             </button>
+            
+            {/* Settings Icon Button */}
+            <div className="relative" ref={settingsMenuRef}>
+              <button
+                onClick={handleSettingsIconClick}
+                className="p-2 hover:bg-gray-100 dark:hover:bg-[#2d4a6f] rounded-lg transition-colors"
+                aria-label="Settings"
+                title="Settings"
+              >
+                <Settings className="w-5 h-5 text-gray-700 dark:text-gray-300" />
+              </button>
+              
+              {/* Settings Dropdown Menu */}
+              {showSettingsMenu && (
+                <div className="absolute bottom-full right-0 mb-2 w-48 bg-white dark:bg-[#1e2a3a] rounded-lg shadow-lg border border-gray-200 dark:border-[#2d4a6f] overflow-hidden z-50">
+                  <button
+                    onClick={handleSettingsClick}
+                    className="w-full px-4 py-3 flex items-center gap-3 text-left hover:bg-gray-50 dark:hover:bg-[#2d4a6f] transition-colors text-gray-700 dark:text-gray-300"
+                  >
+                    <Settings className="w-4 h-4" />
+                    <span className="text-sm font-medium">Settings</span>
+                  </button>
+                  <button
+                    onClick={handleSignOut}
+                    className="w-full px-4 py-3 flex items-center gap-3 text-left hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-red-600 dark:text-red-400 border-t border-gray-200 dark:border-[#2d4a6f]"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span className="text-sm font-medium">Sign Out</span>
+                  </button>
+                </div>
+              )}
+            </div>
+            
             <button
               onClick={onClose}
               className="p-2 hover:bg-gray-100 dark:hover:bg-[#2d4a6f] rounded-lg transition-colors"
@@ -136,24 +200,6 @@ export function MenuDrawer({
               active={currentTab === 'notifications'}
               onClick={() => handleTabClick('notifications')}
             />
-          </div>
-          
-          {/* Settings and Sign Out - Compact Row */}
-          <div className="flex gap-2 mt-2">
-            <button
-              onClick={handleSettingsClick}
-              className="flex-1 px-3 py-2 flex items-center justify-center gap-2 rounded-lg hover:bg-gray-50 dark:hover:bg-[#2d4a6f] transition-colors text-gray-700 dark:text-gray-300"
-            >
-              <Settings className="w-4 h-4" />
-              <span className="text-sm font-medium">Settings</span>
-            </button>
-            <button
-              onClick={handleSignOut}
-              className="flex-1 px-3 py-2 flex items-center justify-center gap-2 rounded-lg border border-red-200 dark:border-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors"
-            >
-              <LogOut className="w-4 h-4" />
-              <span className="text-sm font-medium">Sign Out</span>
-            </button>
           </div>
         </div>
       </div>
