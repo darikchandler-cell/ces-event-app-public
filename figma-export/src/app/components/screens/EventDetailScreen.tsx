@@ -334,7 +334,7 @@ export function EventDetailScreen({
           </button>
 
           {/* Mini Map Preview */}
-          <div className="aspect-video bg-gray-200 dark:bg-gray-700 rounded-lg overflow-hidden">
+          <div className="aspect-video bg-gray-200 dark:bg-gray-700 rounded-lg overflow-hidden relative">
             <EventMap 
               lat={event.lat} 
               lng={event.lng} 

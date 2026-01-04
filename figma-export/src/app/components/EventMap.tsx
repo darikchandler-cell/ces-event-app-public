@@ -306,12 +306,23 @@ export function EventMap({ lat, lng, title, className = '' }: EventMapProps) {
 
   return (
     <div 
-      ref={mapRef} 
       className={`w-full h-full relative ${className}`}
       style={{ minHeight: '200px', position: 'relative' }}
     >
-      {/* Custom Map Controls Overlay */}
-      <div className="absolute top-3 right-3 flex flex-col gap-2 z-[1000]" style={{ pointerEvents: 'none' }}>
+      <div 
+        ref={mapRef} 
+        className="w-full h-full"
+        style={{ position: 'relative' }}
+      />
+      {/* Custom Map Controls Overlay - Positioned outside map container to avoid overflow clipping */}
+      <div 
+        className="absolute top-3 right-3 flex flex-col gap-2" 
+        style={{ 
+          pointerEvents: 'none',
+          zIndex: 10000,
+          position: 'absolute'
+        }}
+      >
         {/* Zoom In Button */}
         <button
           onClick={() => {
