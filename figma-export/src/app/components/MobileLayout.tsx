@@ -146,9 +146,10 @@ export function MobileLayout({
   };
 
   return (
-    <div className="h-screen flex flex-col bg-gray-50 dark:bg-[#0d1b2a] max-w-md md:max-w-full mx-auto w-full overflow-hidden">
-      {/* Header */}
-      {showHeader && (
+    <div className="h-screen w-full bg-gray-50 dark:bg-[#0d1b2a]">
+      <div className="h-full flex flex-col max-w-md md:max-w-none mx-auto w-full overflow-hidden">
+        {/* Header */}
+        {showHeader && (
         <header className="bg-white dark:bg-[#1e2a3a] border-b border-gray-200 dark:border-[#2d4a6f] px-4 py-3 shadow-sm relative z-40 overflow-visible">
           {showSearchBar ? (
             <div className="flex items-center gap-2 relative">
@@ -321,10 +322,11 @@ export function MobileLayout({
         </nav>
       )}
 
-      {/* Tech Stack Popup */}
-      {showTechStack && (
-        <TechStackPopup onClose={() => setShowTechStack(false)} />
-      )}
+        {/* Tech Stack Popup */}
+        {showTechStack && (
+          <TechStackPopup onClose={() => setShowTechStack(false)} />
+        )}
+      </div>
     </div>
   );
 }
