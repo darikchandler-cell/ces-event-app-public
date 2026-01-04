@@ -522,18 +522,18 @@ async function handleSync(req: VercelRequest, res: VercelResponse) {
               lat = geocodeResult.lat;
               lng = geocodeResult.lng;
               // Only log first few to avoid spam
-              if (updated + created < 5) {
+              if (processedCount <= 5) {
                 console.log(`[handleSync] ✅ Geocoded "${event.location}" to (${lat}, ${lng}) for event ${event.id}`);
               }
             } else {
               // Only log first few to avoid spam
-              if (updated + created < 5) {
+              if (processedCount <= 5) {
                 console.warn(`[handleSync] ⚠️ Geocoding returned null for location "${event.location}" for event ${event.id}`);
               }
             }
           } catch (geocodeError) {
             // Only log first few to avoid spam
-            if (updated + created < 5) {
+            if (processedCount <= 5) {
               console.warn(`[handleSync] ❌ Failed to geocode location "${event.location}" for event ${event.id}:`, geocodeError);
             }
             // Set to null if geocoding fails - no hardcoded defaults
@@ -851,8 +851,8 @@ async function handleCreate(req: VercelRequest, res: VercelResponse) {
       endTime: toISOStringForAPI(endDate),
       description: description || '',
       zone: stripZone,
-      lat: parseFloat(lat.toString()),
-      lng: parseFloat(lng.toString()),
+      lat: lat !== null ? lat : null,
+      lng: lng !== null ? lng : null,
     },
     googleCalendarUrl: createdEvent.htmlLink,
   });
