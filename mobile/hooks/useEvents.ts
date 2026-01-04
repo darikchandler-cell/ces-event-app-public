@@ -225,12 +225,21 @@ export function useEvents(options: UseEventsOptions = {}) {
         console.error(`[useEvents] This is the bug causing only ${allEvents.length} events to show instead of ${totalEvents}`);
       }
       
-      // CRITICAL: If we only got 12 events but total is 160+, this is the bug
-      if (allEvents.length === 12 && totalEvents > 12) {
-        console.error(`[useEvents] ❌ CRITICAL: Only 12 events fetched! This is the exact bug.`);
-        console.error(`[useEvents] Total expected: ${totalEvents}, Got: ${allEvents.length}`);
+      // CRITICAL: Auto-clear cache if we only got 12 events but total is 160+
+      // This auto-fixes the stale cache issue
+      if (allEvents.length === 12 && totalEvents >= 160) {
+        console.error(`[useEvents] ❌ CRITICAL: Only 12 events fetched but total is ${totalEvents}!`);
+        console.error(`[useEvents] This indicates stale cache. Auto-clearing cache...`);
+        try {
+          await AsyncStorage.removeItem(EVENTS_CACHE_KEY);
+          console.log(`[useEvents] ✅ Cache cleared. Pull to refresh to get all ${totalEvents} events.`);
+        } catch (clearError) {
+          console.error(`[useEvents] Error clearing cache:`, clearError);
+        }
+      } else if (allEvents.length === 12 && totalEvents > 12) {
+        console.error(`[useEvents] ❌ CRITICAL: Only 12 events fetched! Total expected: ${totalEvents}`);
         console.error(`[useEvents] Pages fetched: ${currentPage}, Total pages: ${totalPages}`);
-        console.error(`[useEvents] This needs to be fixed - pagination is not working correctly.`);
+        console.error(`[useEvents] Pagination may have stopped early.`);
       }
       
       // Log final state for debugging
