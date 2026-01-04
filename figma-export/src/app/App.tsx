@@ -15,6 +15,7 @@ import { SearchScreen } from './components/screens/SearchScreen';
 import { ConflictResolutionScreen } from './components/screens/ConflictResolutionScreen';
 import { NearestEventScreen } from './components/screens/NearestEventScreen';
 import { mockEvents, Event } from './data/mockData';
+import { getApiUrl } from '../utils/api';
 
 type Screen =
   | 'welcome'
@@ -46,6 +47,140 @@ function App() {
   const [routeEvents, setRouteEvents] = useState<string[]>([]);
   const [conflictingEvents, setConflictingEvents] = useState<[Event, Event] | null>(null);
   const [accessCode, setAccessCode] = useState<string>('');
+  const [apiEvents, setApiEvents] = useState<Event[]>([]);
+  const [isLoadingEvents, setIsLoadingEvents] = useState(false);
+  const [eventsError, setEventsError] = useState<string | null>(null);
+
+  // Fetch events from API when authenticated
+  const fetchEvents = async () => {
+      setIsLoadingEvents(true);
+      setEventsError(null);
+
+      try {
+        const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+        if (!token) {
+          console.warn('[App] No auth token found, using mock events');
+          setApiEvents([]);
+          setIsLoadingEvents(false);
+          return;
+        }
+
+        const apiUrl = getApiUrl();
+        let allEvents: any[] = [];
+        let currentPage = 1;
+        let totalPages = 1;
+        let totalEvents = 0;
+        const maxPages = 10;
+
+        // Fetch all events with pagination
+        do {
+          const response = await fetch(
+            `${apiUrl}/calendar/events?limit=500&page=${currentPage}&includeSkipped=true`,
+            {
+              headers: {
+                'Authorization': `Bearer ${token}`,
+              },
+            }
+          );
+
+          if (!response.ok) {
+            throw new Error(`Failed to fetch events: ${response.status}`);
+          }
+
+          const data = await response.json();
+          if (data.events && Array.isArray(data.events)) {
+            allEvents = allEvents.concat(data.events);
+            totalPages = data.totalPages || 1;
+            totalEvents = data.total || 0;
+            const hasMore = data.hasMore !== false;
+            const limit = data.limit || 500;
+
+            console.log(`[App] Page ${currentPage}: Got ${data.events.length} events, total: ${totalEvents}, accumulated: ${allEvents.length}`);
+
+            // CRITICAL FIX: If we got exactly 12 events with limit=500, continue fetching
+            if (limit === 500 && data.events.length === 12 && totalEvents === 12 && allEvents.length === 12) {
+              console.warn(`[App] ⚠️ Got exactly 12 events with limit=500. This is likely a bug. Continuing to fetch...`);
+              currentPage++;
+              if (currentPage <= 5) {
+                continue; // Force continue to next page
+              } else {
+                console.error(`[App] ❌ Stopped after 5 pages - still only getting 12 events per page`);
+                break;
+              }
+            }
+
+            // Stop if we've fetched all events or reached max pages
+            if (totalEvents > 0 && allEvents.length >= totalEvents) {
+              console.log(`[App] ✅ All events fetched: ${allEvents.length} >= ${totalEvents}`);
+              break;
+            }
+
+            if (!hasMore && allEvents.length > 12) {
+              // If API says no more and we have more than 12, trust it
+              break;
+            }
+
+            if (!hasMore && allEvents.length === 12 && limit === 500) {
+              // If API says no more but we only have 12 with limit=500, try one more page
+              console.warn(`[App] ⚠️ API says no more but we only have 12 events. Trying one more page...`);
+              currentPage++;
+              if (currentPage <= 3) {
+                continue;
+              }
+            }
+
+            currentPage++;
+          } else {
+            break;
+          }
+        } while (currentPage <= maxPages);
+
+        console.log(`[App] Fetched ${allEvents.length} total events across ${currentPage - 1} page(s)`);
+
+        // Transform API events to match Event interface
+        const transformedEvents: Event[] = allEvents.map((e: any) => ({
+          id: e.id,
+          title: e.title || 'Untitled Event',
+          location: e.location || 'Location TBD',
+          address: e.address || e.location || 'Location TBD',
+          startTime: new Date(e.startTime),
+          endTime: new Date(e.endTime),
+          zone: (e.zone || 'off-strip') as StripZone,
+          description: e.description || '',
+          lat: e.lat && !isNaN(parseFloat(e.lat)) ? parseFloat(e.lat) : 0,
+          lng: e.lng && !isNaN(parseFloat(e.lng)) ? parseFloat(e.lng) : 0,
+        }));
+
+        console.log(`[App] Fetched ${transformedEvents.length} events from API`);
+        setApiEvents(transformedEvents);
+        setLastSync(new Date());
+      } catch (err: any) {
+        console.error('[App] Error fetching events:', err);
+        setEventsError(err.message || 'Failed to load events');
+        // Fall back to mock events on error
+        setApiEvents([]);
+      } finally {
+        setIsLoadingEvents(false);
+      }
+    };
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setApiEvents([]);
+      return;
+    }
+
+    fetchEvents();
+
+    // Listen for refresh events
+    const handleRefresh = () => {
+      fetchEvents();
+    };
+    window.addEventListener('refreshEvents', handleRefresh);
+    return () => {
+      window.removeEventListener('refreshEvents', handleRefresh);
+    };
+  }, [isAuthenticated]);
 
   // Simulate network status
   useEffect(() => {
@@ -189,7 +324,8 @@ function App() {
     toast.success('Signed out successfully');
   };
 
-  const availableEvents = mockEvents.filter(e => !skippedEvents.includes(e.id));
+  // Use API events if available, otherwise fall back to mock events
+  const availableEvents = (apiEvents.length > 0 ? apiEvents : mockEvents).filter(e => !skippedEvents.includes(e.id));
 
   // Render screens based on authentication
   if (!isAuthenticated) {
@@ -200,7 +336,7 @@ function App() {
             <WelcomeScreen onGetStarted={() => setCurrentScreen('access-code')} />
             <Toaster 
               richColors 
-              position="top-center"
+              position="bottom-right"
             />
           </ThemeProvider>
         );
@@ -213,7 +349,7 @@ function App() {
             />
             <Toaster 
               richColors 
-              position="top-center"
+              position="bottom-right"
             />
           </ThemeProvider>
         );
@@ -227,7 +363,7 @@ function App() {
             />
             <Toaster 
               richColors 
-              position="top-center"
+              position="bottom-right"
             />
           </ThemeProvider>
         );
@@ -251,7 +387,7 @@ function App() {
           isOffline={isOffline}
           lastSync={lastSync}
           starredEvents={starredEvents}
-          skippedEvents={skippedEvents.map(id => mockEvents.find(e => e.id === id)!).filter(Boolean)}
+          skippedEvents={skippedEvents.map(id => (apiEvents.length > 0 ? apiEvents : mockEvents).find(e => e.id === id)!).filter(Boolean)}
           onStarEvent={handleStarEvent}
           onUnstarEvent={handleUnstarEvent}
         />
@@ -384,7 +520,7 @@ function App() {
 
       <Toaster 
         richColors 
-        position="top-center"
+        position="bottom-right"
       />
     </ThemeProvider>
   );

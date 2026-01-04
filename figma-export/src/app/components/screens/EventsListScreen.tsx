@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RefreshCw, WifiOff, Star, Eye, EyeOff, Filter } from 'lucide-react';
+import { RefreshCw, WifiOff, Star, Eye, EyeOff, Filter, ArrowUpDown } from 'lucide-react';
 import { MobileLayout } from '../MobileLayout';
 import { EventCard } from '../EventCard';
 import { Event, StripZone } from '../../data/mockData';
@@ -8,6 +8,7 @@ import { ThemeToggle } from '../ThemeToggle';
 import { AddEventButton } from '../AddEventButton';
 import { AddEventModal } from '../AddEventModal';
 import { FilterPopup } from '../FilterPopup';
+import { SortPopup, SortOption } from '../SortPopup';
 
 interface EventsListScreenProps {
   events: Event[];
@@ -50,13 +51,38 @@ export function EventsListScreen({
   const [selectedZones, setSelectedZones] = useState<StripZone[]>([]);
   const [selectedTimeFilter, setSelectedTimeFilter] = useState<'all' | 'today' | 'tomorrow' | 'week'>('all');
   const [selectedHourFilter, setSelectedHourFilter] = useState<'all' | 'morning' | 'afternoon' | 'evening' | 'night'>('all');
+  const [showFoodOnly, setShowFoodOnly] = useState(false);
   const [showFilterPopup, setShowFilterPopup] = useState(false);
+  const [selectedSort, setSelectedSort] = useState<SortOption>('start-time');
+  const [showSortPopup, setShowSortPopup] = useState(false);
 
   const handleRefresh = () => {
     setIsRefreshing(true);
+    // Trigger event refetch by dispatching a custom event
+    // The parent App component will listen for this and refetch events
+    window.dispatchEvent(new CustomEvent('refreshEvents'));
     setTimeout(() => {
       setIsRefreshing(false);
-    }, 1500);
+    }, 2000);
+  };
+
+  // Helper function to check if an event is food-related
+  const isFoodEvent = (event: Event): boolean => {
+    const foodKeywords = ['food', 'restaurant', 'dining', 'cafe', 'café', 'bistro', 'eatery', 'bar & grill', 'grill', 'steakhouse', 'buffet', 'brunch', 'lunch', 'dinner', 'breakfast', 'catering', 'meal', 'cuisine', 'kitchen'];
+    const restaurantKeywords = ['restaurant', 'cafe', 'café', 'bistro', 'eatery', 'bar & grill', 'grill', 'steakhouse', 'buffet', 'diner', 'tavern', 'pub'];
+    
+    const searchText = `${event.title} ${event.location} ${event.description || ''} ${event.address || ''}`.toLowerCase();
+    
+    // Check if any food keywords appear in title, description, or location
+    const hasFoodKeyword = foodKeywords.some(keyword => searchText.includes(keyword));
+    
+    // Check if location is a restaurant
+    const isRestaurant = restaurantKeywords.some(keyword => 
+      event.location.toLowerCase().includes(keyword) || 
+      (event.address && event.address.toLowerCase().includes(keyword))
+    );
+    
+    return hasFoodKeyword || isRestaurant;
   };
 
   // Combine events with skipped events if showing skipped
@@ -113,21 +139,42 @@ export function EventsListScreen({
     });
   }
 
+  // Apply food filter
+  if (showFoodOnly) {
+    filteredEvents = filteredEvents.filter(event => isFoodEvent(event));
+  }
+
+  // Apply sorting
+  const sortedEvents = [...filteredEvents].sort((a, b) => {
+    switch (selectedSort) {
+      case 'a-z':
+        return a.title.localeCompare(b.title);
+      case 'start-time':
+        return a.startTime.getTime() - b.startTime.getTime();
+      case 'end-time':
+        return a.endTime.getTime() - b.endTime.getTime();
+      default:
+        return 0;
+    }
+  });
+
 
   const clearFilters = () => {
     setSelectedZones([]);
     setSelectedTimeFilter('all');
     setSelectedHourFilter('all');
+    setShowFoodOnly(false);
     setShowStarredOnly(false);
   };
 
-  const handleApplyFilters = (zones: StripZone[], timeFilter: 'all' | 'today' | 'tomorrow' | 'week', hourFilter: 'all' | 'morning' | 'afternoon' | 'evening' | 'night') => {
+  const handleApplyFilters = (zones: StripZone[], timeFilter: 'all' | 'today' | 'tomorrow' | 'week', hourFilter: 'all' | 'morning' | 'afternoon' | 'evening' | 'night', showFoodOnlyFilter: boolean) => {
     setSelectedZones(zones);
     setSelectedTimeFilter(timeFilter);
     setSelectedHourFilter(hourFilter);
+    setShowFoodOnly(showFoodOnlyFilter);
   };
 
-  const hasActiveFilters = selectedZones.length > 0 || selectedTimeFilter !== 'all' || selectedHourFilter !== 'all' || showStarredOnly;
+  const hasActiveFilters = selectedZones.length > 0 || selectedTimeFilter !== 'all' || selectedHourFilter !== 'all' || showFoodOnly || showStarredOnly;
 
   return (
     <MobileLayout
@@ -141,7 +188,6 @@ export function EventsListScreen({
       events={events}
       headerActions={
         <div className="flex items-center gap-2">
-          <AddEventButton onClick={() => setShowAddEventModal(true)} />
           <ThemeToggle />
         </div>
       }
@@ -166,7 +212,7 @@ export function EventsListScreen({
         <div className="space-y-3">
           <div className="flex justify-between items-center">
             <p className="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
-              {filteredEvents.length} {showStarredOnly ? 'priority' : searchQuery ? 'results' : 'events'}
+              {sortedEvents.length} {showStarredOnly ? 'priority' : searchQuery ? 'results' : 'events'}
             </p>
             <div className="flex items-center gap-2">
               <button
@@ -200,6 +246,20 @@ export function EventsListScreen({
                 )}
               </button>
               <button
+                onClick={() => setShowSortPopup(true)}
+                className={`
+                  flex items-center gap-1.5 px-2.5 py-1 rounded-md text-sm font-medium transition-colors
+                  ${selectedSort !== 'start-time'
+                    ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
+                    : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
+                  }
+                `}
+                title="Sort events"
+              >
+                <ArrowUpDown className="w-4 h-4" />
+                <span className={`w-1.5 h-1.5 bg-blue-600 rounded-full ${selectedSort !== 'start-time' ? 'opacity-100' : 'opacity-0'}`}></span>
+              </button>
+              <button
                 onClick={() => setShowFilterPopup(true)}
                 className={`
                   flex items-center gap-1.5 px-2.5 py-1 rounded-md text-sm font-medium transition-colors
@@ -227,7 +287,7 @@ export function EventsListScreen({
         </div>
 
         {/* Events List */}
-        {filteredEvents.length === 0 ? (
+        {sortedEvents.length === 0 ? (
           <div className="py-16 text-center">
             <p className="text-gray-500 dark:text-gray-400 mb-2">
               {showStarredOnly
@@ -246,7 +306,7 @@ export function EventsListScreen({
           </div>
         ) : (
           <div className="space-y-3">
-            {filteredEvents.map((event) => (
+            {sortedEvents.map((event) => (
               <EventCard
                 key={event.id}
                 event={event}
@@ -285,9 +345,21 @@ export function EventsListScreen({
         selectedZones={selectedZones}
         selectedTimeFilter={selectedTimeFilter}
         selectedHourFilter={selectedHourFilter}
+        showFoodOnly={showFoodOnly}
         onApplyFilters={handleApplyFilters}
         onClearFilters={clearFilters}
       />
+
+      {/* Sort Popup */}
+      <SortPopup
+        isOpen={showSortPopup}
+        onClose={() => setShowSortPopup(false)}
+        selectedSort={selectedSort}
+        onApplySort={setSelectedSort}
+      />
+
+      {/* Floating Add Event Button */}
+      <AddEventButton onClick={() => setShowAddEventModal(true)} />
     </MobileLayout>
   );
 }
