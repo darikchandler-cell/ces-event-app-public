@@ -19,7 +19,9 @@ const Toaster = ({ limit = 1, toastOptions = {}, position = "bottom-center", ...
           padding: '0.75rem 1rem', /* Consistent with CSS */
           minHeight: 'auto',
           width: '320px', /* Standardized width */
-          maxWidth: '320px', /* Standardized max width */
+          maxWidth: 'calc(100vw - 2rem)', /* Prevent going off screen, with padding - matches CSS */
+          minWidth: '280px', /* Minimum width for readability - matches CSS */
+          boxSizing: 'border-box', /* Include padding in width - matches CSS */
         },
         ...toastOptions,
       }}

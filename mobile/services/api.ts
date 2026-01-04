@@ -348,6 +348,21 @@ class ApiService {
   ): Promise<{ parkingLocations: any[]; count: number }> {
     return this.request(`/parking/nearby?lat=${lat}&lng=${lng}&radius=${radius}`);
   }
+
+  async getClosestParking(
+    lat?: number,
+    lng?: number,
+    address?: string,
+    maxDistance: number = 10
+  ): Promise<{ parking: { name: string; lat: number; lng: number; distance: number; isMGM: boolean; isFree: boolean } | null }> {
+    if (lat !== undefined && lng !== undefined) {
+      return this.request(`/parking/closest?lat=${lat}&lng=${lng}&maxDistance=${maxDistance}`);
+    } else if (address) {
+      return this.request(`/parking/closest?address=${encodeURIComponent(address)}&maxDistance=${maxDistance}`);
+    } else {
+      throw new Error('Either coordinates (lat, lng) or address must be provided');
+    }
+  }
 }
 
 export const apiService = new ApiService();

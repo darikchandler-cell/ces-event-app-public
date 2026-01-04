@@ -510,8 +510,41 @@ async function handleSync(req: VercelRequest, res: VercelResponse) {
         }
 
         const stripZone = determineStripZone(event.location || '');
-        const lat = 36.1147;
-        const lng = -115.1728;
+        
+        // Geocode the event location from Google Calendar - use only the address, no hardcoding
+        let lat: number | null = null;
+        let lng: number | null = null;
+        
+        if (event.location && event.location.trim() !== '') {
+          try {
+            const geocodeResult = await geocodeLocation(event.location);
+            if (geocodeResult && geocodeResult.lat !== null && geocodeResult.lng !== null) {
+              lat = geocodeResult.lat;
+              lng = geocodeResult.lng;
+              // Only log first few to avoid spam
+              if (updated + created < 5) {
+                console.log(`[handleSync] ✅ Geocoded "${event.location}" to (${lat}, ${lng}) for event ${event.id}`);
+              }
+            } else {
+              // Only log first few to avoid spam
+              if (updated + created < 5) {
+                console.warn(`[handleSync] ⚠️ Geocoding returned null for location "${event.location}" for event ${event.id}`);
+              }
+            }
+          } catch (geocodeError) {
+            // Only log first few to avoid spam
+            if (updated + created < 5) {
+              console.warn(`[handleSync] ❌ Failed to geocode location "${event.location}" for event ${event.id}:`, geocodeError);
+            }
+            // Set to null if geocoding fails - no hardcoded defaults
+            lat = null;
+            lng = null;
+          }
+        } else {
+          // No location provided - set to null
+          lat = null;
+          lng = null;
+        }
 
         const existingId = existingEventsMap.get(event.id);
 
@@ -727,8 +760,9 @@ async function handleCreate(req: VercelRequest, res: VercelResponse) {
   // Determine strip zone and geocode location
   const stripZone = determineStripZone(location || '');
   const geocodeResult = await geocodeLocation(location || '');
-  const lat = geocodeResult?.lat || 36.1147;
-  const lng = geocodeResult?.lng || -115.1728;
+      // Use geocoded coordinates, or null if geocoding failed - no hardcoded defaults
+      const lat = geocodeResult?.lat ?? null;
+      const lng = geocodeResult?.lng ?? null;
 
   // Create event in Google Calendar
   // Format dates in Pacific timezone for Google Calendar API

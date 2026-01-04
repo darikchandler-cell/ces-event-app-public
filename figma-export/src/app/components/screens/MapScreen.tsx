@@ -130,7 +130,9 @@ export function MapScreen({
   onSettingsClick
 }: MapScreenProps) {
   // #region agent log
-  fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MapScreen.tsx:132',message:'MapScreen component rendered',data:{eventsCount:events.length,routeEventsCount:routeEvents.length},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'F'})}).catch(()=>{});
+  const debugData = {location:'MapScreen.tsx:132',message:'MapScreen component rendered',data:{eventsCount:events.length,routeEventsCount:routeEvents.length},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'F'};
+  console.log('[DEBUG]', debugData);
+  fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(debugData)}).catch((e)=>console.error('[DEBUG] Fetch failed:',e));
   // #endregion
   
   const [showBottomSheet, setShowBottomSheet] = useState(true);
@@ -218,6 +220,10 @@ export function MapScreen({
         mapInstanceRef.current = map;
         console.log('[MapScreen] Google Maps initialized successfully');
         setMapLoaded(true);
+        
+        // #region agent log
+        fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MapScreen.tsx:216',message:'Google Maps initialized',data:{mapLoaded:true},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'F'})}).catch(()=>{});
+        // #endregion
 
         // Add current location marker (Las Vegas Strip area)
         currentLocationMarkerRef.current = new window.google.maps.Marker({
@@ -318,6 +324,12 @@ export function MapScreen({
 
   // Update markers when events change (after map is loaded)
   useEffect(() => {
+    // #region agent log
+    const debugData1 = {location:'MapScreen.tsx:316',message:'MapScreen useEffect triggered',data:{mapLoaded,hasMap:!!mapInstanceRef.current,hasGoogle:!!window.google,eventsCount:events.length},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'F'};
+    console.log('[DEBUG]', debugData1);
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(debugData1)}).catch((e)=>console.error('[DEBUG] Fetch failed:',e));
+    // #endregion
+    
     if (!mapLoaded || !mapInstanceRef.current || !window.google) {
       console.log('[MapScreen] Map not ready yet, waiting...', { mapLoaded, hasMap: !!mapInstanceRef.current, hasGoogle: !!window.google });
       return;
@@ -326,7 +338,9 @@ export function MapScreen({
     console.log(`[MapScreen] Updating markers for ${events.length} events`);
 
     // #region agent log
-    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MapScreen.tsx:322',message:'MapScreen received events',data:{eventsCount:events.length,eventIds:events.slice(0,5).map(e=>e.id)},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'C'})}).catch(()=>{});
+    const debugData2 = {location:'MapScreen.tsx:322',message:'MapScreen received events',data:{eventsCount:events.length,eventIds:events.slice(0,5).map(e=>e.id)},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'C'};
+    console.log('[DEBUG]', debugData2);
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(debugData2)}).catch((e)=>console.error('[DEBUG] Fetch failed:',e));
     // #endregion
 
     // Remove existing markers
@@ -342,7 +356,9 @@ export function MapScreen({
     
     // #region agent log
     const pastEvents = events.filter(event => event.endTime < now);
-    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MapScreen.tsx:333',message:'Future event filter results',data:{totalEvents:events.length,futureCount:futureEvents.length,pastCount:pastEvents.length,now:now.toISOString(),samplePastEvents:pastEvents.slice(0,3).map(e=>({id:e.id,title:e.title.substring(0,30),endTime:e.endTime.toISOString()}))},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'C'})}).catch(()=>{});
+    const debugData3 = {location:'MapScreen.tsx:333',message:'Future event filter results',data:{totalEvents:events.length,futureCount:futureEvents.length,pastCount:pastEvents.length,now:now.toISOString(),samplePastEvents:pastEvents.slice(0,3).map(e=>({id:e.id,title:e.title.substring(0,30),endTime:e.endTime.toISOString()}))},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'C'};
+    console.log('[DEBUG]', debugData3);
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(debugData3)}).catch((e)=>console.error('[DEBUG] Fetch failed:',e));
     // #endregion
 
     // Filter events with valid coordinates (Las Vegas area: lat ~36.1, lng ~-115.2)
@@ -359,19 +375,20 @@ export function MapScreen({
     const eventsWithValidCoords: Event[] = [];
 
     futureEvents.forEach((event) => {
-      // Check for missing coordinates
-      if (!event.lat || !event.lng || event.lat === null || event.lng === null) {
+      // Check for null/undefined/NaN coordinates first
+      if (event.lat === null || event.lat === undefined || isNaN(event.lat) || 
+          event.lng === null || event.lng === undefined || isNaN(event.lng)) {
         eventsWithMissingCoords.push(event);
         return;
       }
 
-      // Check for zero coordinates (from null transformation)
+      // Check for zero coordinates (from null transformation in App.tsx or missing data)
       if (event.lat === 0 || event.lng === 0) {
         eventsWithZeroCoords.push(event);
         return;
       }
 
-      // Check for invalid numbers
+      // Check for invalid numbers (NaN)
       if (isNaN(event.lat) || isNaN(event.lng)) {
         eventsWithMissingCoords.push(event);
         return;
@@ -399,7 +416,9 @@ export function MapScreen({
     console.log(`  📍 Displayed on map: ${eventsWithValidCoords.length} of ${futureEvents.length} future events`);
     
     // #region agent log
-    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MapScreen.tsx:386',message:'Coordinate validation results',data:{totalEvents:events.length,futureCount:futureEvents.length,validCoords:eventsWithValidCoords.length,missingCoords:eventsWithMissingCoords.length,zeroCoords:eventsWithZeroCoords.length,outOfBounds:eventsOutOfBounds.length,minLat:MIN_LAT,maxLat:MAX_LAT,minLng:MIN_LNG,maxLng:MAX_LNG,sampleMissing:eventsWithMissingCoords.slice(0,3).map(e=>({id:e.id,title:e.title.substring(0,30),lat:e.lat,lng:e.lng})),sampleOutOfBounds:eventsOutOfBounds.slice(0,3).map(e=>({id:e.id,title:e.title.substring(0,30),lat:e.lat,lng:e.lng}))},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'D'})}).catch(()=>{});
+    const debugData4 = {location:'MapScreen.tsx:386',message:'Coordinate validation results',data:{totalEvents:events.length,futureCount:futureEvents.length,validCoords:eventsWithValidCoords.length,missingCoords:eventsWithMissingCoords.length,zeroCoords:eventsWithZeroCoords.length,outOfBounds:eventsOutOfBounds.length,minLat:MIN_LAT,maxLat:MAX_LAT,minLng:MIN_LNG,maxLng:MAX_LNG,sampleMissing:eventsWithMissingCoords.slice(0,3).map(e=>({id:e.id,title:e.title.substring(0,30),lat:e.lat,lng:e.lng})),sampleOutOfBounds:eventsOutOfBounds.slice(0,3).map(e=>({id:e.id,title:e.title.substring(0,30),lat:e.lat,lng:e.lng}))},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'D'};
+    console.log('[DEBUG]', debugData4);
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(debugData4)}).catch((e)=>console.error('[DEBUG] Fetch failed:',e));
     // #endregion
 
     // Log examples of filtered events
@@ -435,6 +454,25 @@ export function MapScreen({
     }
 
     // Add event markers only for events with valid coordinates
+    // #region agent log
+    const sampleEventCoords = eventsWithValidCoords.slice(0, 10).map(e => ({id: e.id, title: e.title.substring(0, 30), lat: e.lat, lng: e.lng}));
+    console.log('[DEBUG] Sample event coordinates before marker creation:', sampleEventCoords);
+    
+    // Check for duplicate coordinates (indicates old hardcoded values)
+    const coordMap = new Map<string, number>();
+    eventsWithValidCoords.forEach(e => {
+      const key = `${e.lat.toFixed(4)},${e.lng.toFixed(4)}`;
+      coordMap.set(key, (coordMap.get(key) || 0) + 1);
+    });
+    const duplicateCoords = Array.from(coordMap.entries()).filter(([_, count]) => count > 1);
+    if (duplicateCoords.length > 0) {
+      console.warn(`[MapScreen] ⚠️ Found ${duplicateCoords.length} duplicate coordinate sets (likely old hardcoded values). Run sync to geocode all events.`);
+      console.warn(`[MapScreen] Duplicate coordinates:`, duplicateCoords.slice(0, 5));
+    }
+    
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MapScreen.tsx:455',message:'Event coordinates before marker creation',data:{sampleCoords:sampleEventCoords,totalValid:eventsWithValidCoords.length,duplicateCoordsCount:duplicateCoords.length,uniqueCoords:coordMap.size},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'G'})}).catch((e)=>console.error('[DEBUG] Fetch failed:',e));
+    // #endregion
+    
     markersRef.current = eventsWithValidCoords.map((event) => {
       const isInRoute = routeEvents.includes(event.id);
       const marker = new window.google.maps.Marker({
@@ -467,7 +505,9 @@ export function MapScreen({
     console.log(`[MapScreen] ✅ Created ${markersRef.current.length} markers on the map`);
     
     // #region agent log
-    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MapScreen.tsx:427',message:'Markers created',data:{markersCreated:markersRef.current.length,validEventsCount:eventsWithValidCoords.length,markerPositions:markersRef.current.slice(0,5).map(m=>({lat:m.position.lat(),lng:m.position.lng()}))},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'E'})}).catch(()=>{});
+    const debugData5 = {location:'MapScreen.tsx:427',message:'Markers created',data:{markersCreated:markersRef.current.length,validEventsCount:eventsWithValidCoords.length,markerPositions:markersRef.current.slice(0,5).map(m=>({lat:m.position.lat(),lng:m.position.lng()}))},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'E'};
+    console.log('[DEBUG]', debugData5);
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(debugData5)}).catch((e)=>console.error('[DEBUG] Fetch failed:',e));
     // #endregion
 
     // Add parking markers only when there are events

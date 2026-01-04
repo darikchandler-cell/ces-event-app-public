@@ -197,18 +197,109 @@ export default function EventDetailScreen() {
     );
   }
 
-  const zoneColor = zoneColors[event.zone] || zoneColors['off-strip'];
-  // Special handling for LVCC - show "LVCC" instead of "Convention Center"
-  const getZoneDisplayName = (zone: string, location?: string): string => {
-    if (zone === 'convention' && location) {
+  // Use convention color for Fontainebleau/Westgate even if zone is incorrectly set
+  const getZoneColor = (zone: string, location?: string): string => {
+    if (location) {
       const locationLower = location.toLowerCase();
-      if (locationLower.includes('lvcc') || locationLower.includes('las vegas convention center')) {
-        return 'LVCC';
+      if (locationLower.includes('fontainebleau') || 
+          locationLower.includes('fountain blue') ||
+          locationLower.includes('fountainblue') ||
+          locationLower.includes('westgate')) {
+        return zoneColors['convention'];
       }
+    }
+    return zoneColors[zone] || zoneColors['off-strip'];
+  };
+  // Use location or address field (some events might have location in address)
+  const locationString = event.location || event.address || '';
+  const zoneColor = getZoneColor(event.zone, locationString);
+  // Special handling for LVCC and nearby locations using coordinate-based proximity
+  const getZoneDisplayName = (zone: string, location?: string, lat?: number, lng?: number): string => {
+    // Check for Fontainebleau/Westgate even if zone is incorrectly set to 'off-strip'
+    if (location) {
+      const locationLower = location.toLowerCase();
+      if (locationLower.includes('fontainebleau') || 
+          locationLower.includes('fountain blue') ||
+          locationLower.includes('fountainblue') ||
+          locationLower.includes('westgate')) {
+        // These should be convention zone - check proximity to LVCC
+        const LVCC_LAT = 36.1330;
+        const LVCC_LNG = -115.1545;
+        const LVCC_RADIUS_MILES = 1.5;
+        
+        if (lat !== undefined && lng !== undefined && !isNaN(lat) && !isNaN(lng)) {
+          const R = 3959;
+          const dLat = ((LVCC_LAT - lat) * Math.PI) / 180;
+          const dLng = ((LVCC_LNG - lng) * Math.PI) / 180;
+          const a =
+            Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos((lat * Math.PI) / 180) *
+              Math.cos((LVCC_LAT * Math.PI) / 180) *
+              Math.sin(dLng / 2) * Math.sin(dLng / 2);
+          const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+          const distance = R * c;
+          
+          if (distance <= LVCC_RADIUS_MILES) {
+            return 'LVCC Area';
+          }
+        } else {
+          // No coordinates, but we know it's Fontainebleau/Westgate
+          return 'LVCC Area';
+        }
+      }
+    }
+    
+    if (zone === 'convention') {
+      // LVCC coordinates (approximately)
+      const LVCC_LAT = 36.1330;
+      const LVCC_LNG = -115.1545;
+      const LVCC_RADIUS_MILES = 1.5; // Show "LVCC Area" if within 1.5 miles of LVCC
+      
+      if (location) {
+        const locationLower = location.toLowerCase();
+        // Specific LVCC location
+        if (locationLower.includes('lvcc') || locationLower.includes('las vegas convention center')) {
+          return 'LVCC';
+        }
+      }
+      
+      // Check proximity using coordinates if available
+      if (lat !== undefined && lng !== undefined && !isNaN(lat) && !isNaN(lng)) {
+        const R = 3959; // Earth radius in miles
+        const dLat = ((LVCC_LAT - lat) * Math.PI) / 180;
+        const dLng = ((LVCC_LNG - lng) * Math.PI) / 180;
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos((lat * Math.PI) / 180) *
+            Math.cos((LVCC_LAT * Math.PI) / 180) *
+            Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        const distance = R * c;
+        
+        if (distance <= LVCC_RADIUS_MILES) {
+          return 'LVCC Area';
+        }
+      }
+      
+      // Fallback: check location string for known nearby venues
+      if (location) {
+        const locationLower = location.toLowerCase();
+        if (locationLower.includes('fountain blue') || 
+            locationLower.includes('fountainblue') ||
+            locationLower.includes('fontainebleau') ||
+            locationLower.includes('westgate')) {
+          return 'LVCC Area';
+        }
+      }
+      
+      // Fallback to generic convention center
+      return 'Convention Center';
     }
     return zoneNames[zone] || 'Off-Strip';
   };
-  const zoneName = getZoneDisplayName(event.zone, event.location);
+  // Use location or address field (some events might have location in address)
+  const locationString = event.location || event.address || '';
+  const zoneName = getZoneDisplayName(event.zone, locationString, event.lat, event.lng);
 
   // Use countdown for events starting within 1 hour
   const startTime = new Date(event.startTime);

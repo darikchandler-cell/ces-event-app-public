@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Navigation, MapPin, Clock, Locate } from 'lucide-react';
 import { MobileLayout } from '../MobileLayout';
-import { Event, zoneColors, zoneNames, getZoneDisplayName } from '../../data/mockData';
+import { Event, zoneColors, zoneNames, getZoneDisplayName, getZoneColor } from '../../data/mockData';
 import { formatDistanceToNow, format } from 'date-fns';
 import { EventPreviewPopup } from '../EventPreviewPopup';
 import { Slider } from '../ui/slider';
@@ -81,7 +81,7 @@ export function NearestEventScreen({
             >
               <div
                 className="w-8 h-8 rounded-full flex items-center justify-center shadow-lg border-2 border-white"
-                style={{ backgroundColor: zoneColors[event.zone] }}
+                style={{ backgroundColor: getZoneColor(event.zone, event.location || event.address) }}
               >
                 <MapPin className="w-4 h-4 text-white" />
               </div>
@@ -173,7 +173,7 @@ export function NearestEventScreen({
                     {/* Zone Color Bar */}
                     <div
                       className="absolute left-0 top-0 bottom-0 w-1"
-                      style={{ backgroundColor: zoneColors[event.zone] }}
+                      style={{ backgroundColor: getZoneColor(event.zone, event.location || event.address) }}
                     />
 
                     <div className="pl-3 pr-10">
@@ -182,10 +182,10 @@ export function NearestEventScreen({
                         <div className="flex items-center gap-2 mb-1">
                           <div
                             className="w-2 h-2 rounded-full"
-                            style={{ backgroundColor: zoneColors[event.zone] }}
+                            style={{ backgroundColor: getZoneColor(event.zone, event.location || event.address) }}
                           />
                           <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                            {getZoneDisplayName(event.zone, event.location)}
+                            {getZoneDisplayName(event.zone, event.location || event.address, event.lat, event.lng)}
                           </span>
                         </div>
                         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">

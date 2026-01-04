@@ -58,6 +58,104 @@ const getInitialAuthState = (): boolean => {
 
 function App() {
   const [currentScreen, setCurrentScreen] = useState<Screen>('welcome');
+  
+  // Fix toast positioning after Sonner initializes (overrides inline styles)
+  useEffect(() => {
+    // Inject a style tag with maximum specificity to override Sonner's inline styles
+    const styleId = 'sonner-toast-position-fix';
+    if (!document.getElementById(styleId)) {
+      const style = document.createElement('style');
+      style.id = styleId;
+      style.textContent = `
+        [data-sonner-toaster] {
+          left: 0 !important;
+          right: 0 !important;
+          transform: none !important;
+          bottom: 80px !important;
+          top: auto !important;
+          margin-left: 0 !important;
+          margin-right: 0 !important;
+          padding-left: 1rem !important;
+          padding-right: 1rem !important;
+          position: fixed !important;
+          width: 100% !important;
+          max-width: 100vw !important;
+          box-sizing: border-box !important;
+          display: flex !important;
+          justify-content: center !important;
+          pointer-events: none !important;
+        }
+        [data-sonner-toast] {
+          pointer-events: auto !important;
+        }
+      `;
+      document.head.appendChild(style);
+    }
+    
+    const fixToastPosition = () => {
+      const toaster = document.querySelector('[data-sonner-toaster]') as HTMLElement;
+      if (toaster) {
+        // Directly set styles - will be overridden by CSS but helps with timing
+        requestAnimationFrame(() => {
+          toaster.style.left = '0';
+          toaster.style.right = '0';
+          toaster.style.transform = 'none';
+          toaster.style.bottom = '80px';
+          toaster.style.top = 'auto';
+          toaster.style.marginLeft = '0';
+          toaster.style.marginRight = '0';
+          toaster.style.paddingLeft = '1rem';
+          toaster.style.paddingRight = '1rem';
+          toaster.style.position = 'fixed';
+          toaster.style.width = '100%';
+          toaster.style.maxWidth = '100vw';
+          toaster.style.boxSizing = 'border-box';
+          toaster.style.display = 'flex';
+          toaster.style.justifyContent = 'center';
+          toaster.style.pointerEvents = 'none';
+        });
+      }
+    };
+    
+    // Run immediately and after delays to catch all render phases
+    fixToastPosition();
+    setTimeout(fixToastPosition, 0);
+    setTimeout(fixToastPosition, 100);
+    setTimeout(fixToastPosition, 300);
+    
+    // Use MutationObserver to catch when Sonner creates/updates the toaster
+    const observer = new MutationObserver(() => {
+      requestAnimationFrame(() => {
+        fixToastPosition();
+      });
+    });
+    
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['style', 'class'],
+    });
+    
+    // Also fix on window resize
+    const handleResize = () => {
+      requestAnimationFrame(() => {
+        fixToastPosition();
+      });
+    };
+    window.addEventListener('resize', handleResize);
+    
+    // Periodic check to ensure positioning stays correct
+    const interval = setInterval(() => {
+      requestAnimationFrame(fixToastPosition);
+    }, 200);
+    
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', handleResize);
+      clearInterval(interval);
+    };
+  }, []);
   const [currentTab, setCurrentTab] = useState<Tab>('events');
   const [isAuthenticated, setIsAuthenticated] = useState(getInitialAuthState());
   const [userEmail, setUserEmail] = useState('');
@@ -365,18 +463,38 @@ function App() {
         // #endregion
 
         // Transform API events to match Event interface
-        const transformedEvents: Event[] = allEvents.map((e: any) => ({
-          id: e.id,
-          title: e.title || 'Untitled Event',
-          location: e.location || 'Location TBD',
-          address: e.address || e.location || 'Location TBD',
-          startTime: new Date(e.startTime),
-          endTime: new Date(e.endTime),
-          zone: (e.zone || 'off-strip') as StripZone,
-          description: e.description || '',
-          lat: e.lat && !isNaN(parseFloat(e.lat)) ? parseFloat(e.lat) : 0,
-          lng: e.lng && !isNaN(parseFloat(e.lng)) ? parseFloat(e.lng) : 0,
-        }));
+        const transformedEvents: Event[] = allEvents.map((e: any) => {
+          // Parse coordinates - preserve null values, don't default to 0
+          let lat: number | null = null;
+          let lng: number | null = null;
+          
+          if (e.lat !== null && e.lat !== undefined) {
+            const parsedLat = typeof e.lat === 'string' ? parseFloat(e.lat) : e.lat;
+            if (!isNaN(parsedLat) && parsedLat !== 0) {
+              lat = parsedLat;
+            }
+          }
+          
+          if (e.lng !== null && e.lng !== undefined) {
+            const parsedLng = typeof e.lng === 'string' ? parseFloat(e.lng) : e.lng;
+            if (!isNaN(parsedLng) && parsedLng !== 0) {
+              lng = parsedLng;
+            }
+          }
+          
+          return {
+            id: e.id,
+            title: e.title || 'Untitled Event',
+            location: e.location || 'Location TBD',
+            address: e.address || e.location || 'Location TBD',
+            startTime: new Date(e.startTime),
+            endTime: new Date(e.endTime),
+            zone: (e.zone || 'off-strip') as StripZone,
+            description: e.description || '',
+            lat,
+            lng,
+          };
+        });
 
         console.log(`[App] Fetched ${transformedEvents.length} events from API`);
         
@@ -820,13 +938,41 @@ function App() {
             }
           }}
           lastSync={lastSync}
-          onSyncNow={() => {
-            const syncToastId = toast.info('Syncing events...');
-            setTimeout(() => {
-              setLastSync(new Date());
+          onSyncNow={async () => {
+            const syncToastId = toast.info('Syncing events from Google Calendar...');
+            
+            try {
+              const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+              if (!token) {
+                toast.error('Please log in to sync events');
+                return;
+              }
+
+              const response = await apiFetch('/calendar/sync', {
+                method: 'POST',
+                headers: {
+                  'Authorization': `Bearer ${token}`,
+                },
+              });
+
+              if (!response.ok) {
+                const errorData = await response.json().catch(() => ({ error: 'Failed to sync events' }));
+                throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+              }
+
+              const data = await response.json();
               toast.dismiss(syncToastId);
-              toast.success('Sync complete');
-            }, 1500);
+              
+              // Refresh events after sync
+              await fetchEvents();
+              
+              setLastSync(new Date());
+              toast.success(`Sync complete! ${data.synced || 0} events synced, ${data.updated || 0} updated`);
+            } catch (err: any) {
+              console.error('Error syncing events:', err);
+              toast.dismiss(syncToastId);
+              toast.error(err.message || 'Failed to sync events. Please try again.');
+            }
           }}
         />
       )}

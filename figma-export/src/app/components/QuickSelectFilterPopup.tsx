@@ -50,7 +50,7 @@ export function QuickSelectFilterPopup({
     { value: 'convention', label: zoneNames.convention, color: 'purple' },
     { value: 'downtown', label: zoneNames.downtown, color: 'amber' },
     { value: 'airport', label: zoneNames.airport, color: 'cyan' },
-    { value: 'off-strip', label: zoneNames['off-strip'], color: 'gray' },
+    { value: 'off-strip', label: zoneNames['off-strip'], color: 'orange' },
   ];
 
   const durationOptions = [

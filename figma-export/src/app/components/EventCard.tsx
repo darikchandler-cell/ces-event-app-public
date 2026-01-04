@@ -1,7 +1,8 @@
 import React from 'react';
-import { MapPin, Clock, Navigation, Star } from 'lucide-react';
-import { Event, zoneColors, zoneNames, getZoneDisplayName } from '../data/mockData';
+import { MapPin, Clock, Navigation, Star, Car } from 'lucide-react';
+import { Event, zoneColors, zoneNames, getZoneDisplayName, getZoneColor } from '../data/mockData';
 import { formatDistanceToNow, format, isTomorrow, isToday } from 'date-fns';
+import { apiFetch } from '../../utils/api';
 
 // Helper function to abbreviate long text
 const abbreviateText = (text: string, maxLength: number = 50): string => {
@@ -102,10 +103,72 @@ export function EventCard({
     return minutesUntil > 0 && minutesUntil <= 30;
   }, [event.startTime, currentTime]);
 
-  const zoneColor = zoneColors[event.zone] || zoneColors['off-strip'];
-  const borderColor = isStarred 
-    ? undefined // Use Tailwind class for amber
-    : zoneColor; // Use inline style for zone color
+  // Parking information state
+  const [parkingInfo, setParkingInfo] = React.useState<{
+    name: string;
+    distance: number;
+    isMGM: boolean;
+  } | null>(null);
+
+  // Fetch closest parking when event coordinates or address are available
+  React.useEffect(() => {
+    // Use coordinates if available, otherwise use address
+    const hasCoordinates = event.lat && event.lng && !isNaN(event.lat) && !isNaN(event.lng);
+    const hasAddress = event.address || event.location;
+    
+    if (!hasCoordinates && !hasAddress) {
+      console.log('[EventCard] Missing both coordinates and address:', { 
+        lat: event.lat, 
+        lng: event.lng, 
+        address: event.address,
+        location: event.location 
+      });
+      return;
+    }
+
+    const fetchParking = async () => {
+      try {
+        // Build URL with coordinates or address
+        let url = '/parking/closest?';
+        if (hasCoordinates) {
+          url += `lat=${event.lat}&lng=${event.lng}`;
+        } else {
+          const addressToUse = event.address || event.location;
+          url += `address=${encodeURIComponent(addressToUse)}`;
+        }
+        
+        console.log('[EventCard] Fetching parking from:', url);
+        const response = await apiFetch(url);
+        console.log('[EventCard] Parking response status:', response.status);
+        
+        if (response.ok) {
+          const data = await response.json();
+          console.log('[EventCard] Parking response data:', data);
+          if (data.parking) {
+            setParkingInfo({
+              name: data.parking.name,
+              distance: data.parking.distance,
+              isMGM: data.parking.isMGM,
+            });
+            console.log('[EventCard] Parking info set:', data.parking);
+          } else {
+            console.log('[EventCard] No parking found in response');
+          }
+        } else {
+          const errorText = await response.text();
+          console.error('[EventCard] Parking API error:', response.status, errorText);
+        }
+      } catch (error) {
+        console.error('[EventCard] Failed to fetch parking info:', error);
+      }
+    };
+
+    fetchParking();
+  }, [event.lat, event.lng, event.address, event.location]);
+
+  // Use location or address field (some events might have location in address)
+  const locationString = event.location || event.address || '';
+  const zoneColor = getZoneColor(event.zone, locationString);
 
   return (
     <div
@@ -119,10 +182,10 @@ export function EventCard({
         ${compact ? 'p-3' : 'p-4'}
         transition-all duration-200 shadow-sm hover:shadow-md dark:shadow-gray-900/50 
         border-l-4
-        ${isStarred ? 'border-l-amber-400 dark:border-l-amber-500' : ''}
+        ${isStarred ? 'border-r-4 border-r-amber-400 dark:border-r-amber-500' : ''}
         ${shouldPulse ? 'animate-pulse ring-2 ring-orange-500 dark:ring-orange-400 shadow-orange-500/50' : ''}
       `}
-      style={!isStarred ? { borderLeftColor: borderColor } : undefined}
+      style={{ borderLeftColor: zoneColor }}
     >
       <div className="w-full max-w-full box-border overflow-hidden">
         {/* Header */}
@@ -154,14 +217,14 @@ export function EventCard({
           </div>
 
           {/* Zone Badge and Star */}
-          <div className="flex items-center gap-2 flex-shrink-0 ml-2">
+          <div className="flex items-start gap-2 flex-shrink-0 ml-2">
             {onStar && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();
                   onStar();
                 }}
-                className="p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors flex-shrink-0"
+                className="p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors flex-shrink-0 mt-0.5"
                 title={isStarred ? 'Unstar event' : 'Star event'}
               >
                 <Star
@@ -173,14 +236,25 @@ export function EventCard({
                 />
               </button>
             )}
-            <div className="flex items-center gap-1.5 flex-shrink-0">
-              <div
-                className="w-2 h-2 rounded-full flex-shrink-0"
-                style={{ backgroundColor: zoneColors[event.zone] || zoneColors['off-strip'] }}
-              />
-              <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                {getZoneDisplayName(event.zone, event.location)}
-              </span>
+            <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
+              <div className="flex items-center gap-1.5 flex-shrink-0">
+                <div
+                  className="w-2 h-2 rounded-full flex-shrink-0"
+                  style={{ backgroundColor: zoneColor }}
+                />
+                <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                  {getZoneDisplayName(event.zone, locationString, event.lat, event.lng)}
+                </span>
+              </div>
+              {/* Parking Info - micro text below zone badge */}
+              {parkingInfo && (
+                <div className="flex items-center gap-1 flex-shrink-0">
+                  <Car className="w-2.5 h-2.5 text-gray-500 dark:text-gray-400 flex-shrink-0" />
+                  <span className="text-[10px] leading-tight text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                    {parkingInfo.isMGM ? 'MGM' : 'Free'}: {parkingInfo.name} ({parkingInfo.distance}mi)
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </div>

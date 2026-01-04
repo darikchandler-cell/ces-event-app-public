@@ -10,30 +10,35 @@ export function determineStripZone(location: string): string {
 
   const locationLower = location.toLowerCase();
 
-  // Convention Center area (LVCC, Venetian Sands Expo, Westgate, Thomas & Mack at UNLV)
+  // South Strip landmarks (including venues at South Strip hotels) - CHECK FIRST
+  // This must come before convention check to catch Mandalay Bay Convention Center
   if (
-    locationLower.includes('lvcc') ||
-    locationLower.includes('las vegas convention center') ||
-    locationLower.includes('venetian sands') ||
-    locationLower.includes('sands expo') ||
-    locationLower.includes('venetian expo') ||
-    locationLower.includes('westgate las vegas') ||
-    locationLower.includes('westgate resort') ||
-    locationLower.includes('thomas & mack center') ||
-    locationLower.includes('thomas and mack') ||
-    locationLower.includes('thomas & mack') ||
-    locationLower.includes('unlv') ||
-    locationLower.includes('convention center') ||
-    locationLower.includes('convention') ||
-    locationLower.includes('expo')
+    locationLower.includes('mgm') ||
+    locationLower.includes('mgm grand garden arena') ||
+    locationLower.includes('mgm grand arena') ||
+    locationLower.includes('grand garden arena') ||
+    locationLower.includes('park mgm') ||
+    locationLower.includes('parkmgm') ||
+    locationLower.includes('t-mobile arena') ||
+    locationLower.includes('tmobile arena') ||
+    locationLower.includes('t mobile arena') ||
+    locationLower.includes('park theater') ||
+    locationLower.includes('dolby live') ||
+    locationLower.includes('mandalay') || // This catches Mandalay Bay Convention Center
+    locationLower.includes('luxor') ||
+    locationLower.includes('excalibur') ||
+    locationLower.includes('tropicana')
   ) {
-    return 'convention';
+    return 'south';
   }
 
-  // North Strip landmarks (exclude Venetian Expo/Sands from this check)
+  // North Strip landmarks (including Venetian Sands Expo) - CHECK BEFORE CONVENTION
   if (
     locationLower.includes('wynn') ||
     locationLower.includes('encore') ||
+    locationLower.includes('venetian sands') ||
+    locationLower.includes('sands expo') ||
+    locationLower.includes('venetian expo') ||
     (locationLower.includes('venetian') && !locationLower.includes('expo') && !locationLower.includes('sands')) ||
     locationLower.includes('palazzo') ||
     locationLower.includes('treasure island')
@@ -44,6 +49,7 @@ export function determineStripZone(location: string): string {
   // Central Strip landmarks (including venues at Central Strip hotels)
   if (
     locationLower.includes('caesars') ||
+    locationLower.includes('forum') || // Forum Shops is at Caesars (central)
     locationLower.includes('bellagio') ||
     locationLower.includes('aria') ||
     locationLower.includes('cosmopolitan') ||
@@ -57,23 +63,64 @@ export function determineStripZone(location: string): string {
     return 'central';
   }
 
-  // South Strip landmarks (including venues at South Strip hotels)
+  // Convention Center area (LVCC, Fountain Blue, Westgate, Thomas & Mack at UNLV)
+  // Only specific convention centers, NOT hotel convention centers (those are handled above)
   if (
-    locationLower.includes('mgm') ||
-    locationLower.includes('mgm grand garden arena') ||
-    locationLower.includes('mgm grand arena') ||
-    locationLower.includes('grand garden arena') ||
-    locationLower.includes('t-mobile arena') ||
-    locationLower.includes('tmobile arena') ||
-    locationLower.includes('t mobile arena') ||
-    locationLower.includes('park theater') ||
-    locationLower.includes('dolby live') ||
-    locationLower.includes('mandalay') ||
-    locationLower.includes('luxor') ||
-    locationLower.includes('excalibur') ||
-    locationLower.includes('tropicana')
+    locationLower.includes('lvcc') ||
+    locationLower.includes('las vegas convention center') ||
+    locationLower.includes('fountain blue') ||
+    locationLower.includes('fountainblue') ||
+    locationLower.includes('fontainebleau') ||
+    locationLower.includes('westgate las vegas') ||
+    locationLower.includes('westgate resort') ||
+    locationLower.includes('westgate') ||
+    locationLower.includes('thomas & mack center') ||
+    locationLower.includes('thomas and mack') ||
+    locationLower.includes('thomas & mack') ||
+    locationLower.includes('unlv') ||
+    // Only generic "convention center" if it's NOT part of a hotel name
+    (locationLower.includes('convention center') && 
+     !locationLower.includes('mandalay') && 
+     !locationLower.includes('mgm') &&
+     !locationLower.includes('caesars') &&
+     !locationLower.includes('venetian') &&
+     !locationLower.includes('wynn') &&
+     !locationLower.includes('bellagio') &&
+     !locationLower.includes('aria') &&
+     !locationLower.includes('cosmopolitan') &&
+     !locationLower.includes('paris') &&
+     !locationLower.includes('planet hollywood') &&
+     !locationLower.includes('luxor') &&
+     !locationLower.includes('excalibur') &&
+     !locationLower.includes('tropicana') &&
+     !locationLower.includes('palazzo') &&
+     !locationLower.includes('treasure island') &&
+     !locationLower.includes('forum')) ||
+    (locationLower.includes('convention') && 
+     !locationLower.includes('mandalay') && 
+     !locationLower.includes('mgm') &&
+     !locationLower.includes('caesars') &&
+     !locationLower.includes('venetian') &&
+     !locationLower.includes('wynn') &&
+     !locationLower.includes('bellagio') &&
+     !locationLower.includes('aria') &&
+     !locationLower.includes('cosmopolitan') &&
+     !locationLower.includes('paris') &&
+     !locationLower.includes('planet hollywood') &&
+     !locationLower.includes('luxor') &&
+     !locationLower.includes('excalibur') &&
+     !locationLower.includes('tropicana') &&
+     !locationLower.includes('palazzo') &&
+     !locationLower.includes('treasure island') &&
+     !locationLower.includes('forum')) ||
+    (locationLower.includes('expo') && 
+     !locationLower.includes('venetian') && 
+     !locationLower.includes('sands') &&
+     !locationLower.includes('south point') &&
+     !locationLower.includes('southpoint') &&
+     !locationLower.includes('orleans'))
   ) {
-    return 'south';
+    return 'convention';
   }
 
   // Downtown/Fremont area
@@ -109,6 +156,7 @@ export function determineStripZone(location: string): string {
     locationLower.includes('orleans arena') ||
     locationLower.includes('the orleans arena') ||
     locationLower.includes('the orleans') ||
+    (locationLower.includes('orleans') && !locationLower.includes('forum')) || // Orleans Arena/Expo, but not Orleans Forum
     locationLower.includes('south point') ||
     locationLower.includes('southpoint')
   ) {
@@ -120,20 +168,19 @@ export function determineStripZone(location: string): string {
 
 /**
  * Geocodes a location string to coordinates using Google Geocoding API
- * Falls back to Las Vegas Strip center if geocoding fails
+ * Returns null if geocoding fails (no hardcoded defaults)
  */
-export async function geocodeLocation(location: string): Promise<{ lat: number; lng: number }> {
-  // Default to Las Vegas Strip center if geocoding fails
-  const defaultCoords = { lat: 36.1147, lng: -115.1728 };
-
-  if (!location) return defaultCoords;
+export async function geocodeLocation(location: string): Promise<{ lat: number | null; lng: number | null }> {
+  if (!location || location.trim() === '') {
+    return { lat: null, lng: null };
+  }
 
   try {
     const apiKey = process.env.GOOGLE_MAPS_API_KEY || process.env.GOOGLE_GEOCODING_API_KEY || '';
     
     if (!apiKey) {
-      console.warn('Google Maps API key not configured, using default coordinates');
-      return defaultCoords;
+      console.warn(`[geocodeLocation] Google Maps API key not configured for location: ${location}`);
+      return { lat: null, lng: null };
     }
 
     // Use Google Geocoding API
@@ -157,11 +204,11 @@ export async function geocodeLocation(location: string): Promise<{ lat: number; 
       }
     }
 
-    console.warn(`Geocoding failed for location: ${location}, using default coordinates`);
-    return defaultCoords;
+    console.warn(`[geocodeLocation] No results found for location: ${location}`);
+    return { lat: null, lng: null };
   } catch (error) {
-    console.error('Geocoding error:', error);
-    return defaultCoords;
+    console.error(`[geocodeLocation] Error geocoding location "${location}":`, error);
+    return { lat: null, lng: null };
   }
 }
 

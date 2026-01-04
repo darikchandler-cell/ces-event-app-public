@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { MapPin, Clock, Navigation, Share2, Car, User } from 'lucide-react';
 import { MobileLayout } from '../MobileLayout';
-import { Event, zoneColors, zoneNames, getZoneDisplayName } from '../../data/mockData';
+import { Event, zoneColors, zoneNames, getZoneDisplayName, getZoneColor } from '../../data/mockData';
 import { format, formatDistanceToNow } from 'date-fns';
 import { EventMap } from '../EventMap';
 import { FormattedContent } from '../ui/FormattedContent';
@@ -230,10 +230,10 @@ export function EventDetailScreen({
             <div className="flex items-center gap-2 mb-2">
               <div
                 className="w-3 h-3 rounded-full"
-                style={{ backgroundColor: zoneColors[event.zone] }}
+                style={{ backgroundColor: getZoneColor(event.zone, event.location || event.address) }}
               />
               <span className="text-sm font-medium text-gray-600 dark:text-gray-400">
-                {getZoneDisplayName(event.zone, event.location)}
+                {getZoneDisplayName(event.zone, event.location || event.address, event.lat, event.lng)}
               </span>
             </div>
             <h1 

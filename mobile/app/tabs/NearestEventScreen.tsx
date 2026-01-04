@@ -135,16 +135,104 @@ function PulsingEventCard({
             <View
               style={[
                 styles.zoneDot,
-                { backgroundColor: zoneColors[event.zone] || zoneColors['off-strip'] },
+                { backgroundColor: (() => {
+                  // Use convention color for Fontainebleau/Westgate even if zone is incorrectly set
+                  const locationString = event.location || event.address || '';
+                  if (locationString) {
+                    const locationLower = locationString.toLowerCase();
+                    if (locationLower.includes('fontainebleau') || 
+                        locationLower.includes('fountain blue') ||
+                        locationLower.includes('fountainblue') ||
+                        locationLower.includes('westgate')) {
+                      return zoneColors['convention'];
+                    }
+                  }
+                  return zoneColors[event.zone] || zoneColors['off-strip'];
+                })() },
               ]}
             />
             <Text style={[styles.zoneText, dynamicStyles.zoneText]}>
               {(() => {
-                if (event.zone === 'convention' && event.location) {
-                  const locationLower = event.location.toLowerCase();
-                  if (locationLower.includes('lvcc') || locationLower.includes('las vegas convention center')) {
-                    return 'LVCC';
+                // Check for Fontainebleau/Westgate even if zone is incorrectly set to 'off-strip'
+                const locationString = event.location || event.address || '';
+                if (locationString) {
+                  const locationLower = locationString.toLowerCase();
+                  if (locationLower.includes('fontainebleau') || 
+                      locationLower.includes('fountain blue') ||
+                      locationLower.includes('fountainblue') ||
+                      locationLower.includes('westgate')) {
+                    // These should be convention zone - check proximity to LVCC
+                    const LVCC_LAT = 36.1330;
+                    const LVCC_LNG = -115.1545;
+                    const LVCC_RADIUS_MILES = 1.5;
+                    
+                    if (event.lat !== undefined && event.lng !== undefined && !isNaN(event.lat) && !isNaN(event.lng)) {
+                      const R = 3959;
+                      const dLat = ((LVCC_LAT - event.lat) * Math.PI) / 180;
+                      const dLng = ((LVCC_LNG - event.lng) * Math.PI) / 180;
+                      const a =
+                        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                        Math.cos((event.lat * Math.PI) / 180) *
+                          Math.cos((LVCC_LAT * Math.PI) / 180) *
+                          Math.sin(dLng / 2) * Math.sin(dLng / 2);
+                      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+                      const distance = R * c;
+                      
+                      if (distance <= LVCC_RADIUS_MILES) {
+                        return 'LVCC Area';
+                      }
+                    } else {
+                      // No coordinates, but we know it's Fontainebleau/Westgate
+                      return 'LVCC Area';
+                    }
                   }
+                }
+                
+                if (event.zone === 'convention') {
+                  // LVCC coordinates (approximately)
+                  const LVCC_LAT = 36.1330;
+                  const LVCC_LNG = -115.1545;
+                  const LVCC_RADIUS_MILES = 1.5; // Show "LVCC Area" if within 1.5 miles of LVCC
+                  
+                  if (event.location) {
+                    const locationLower = event.location.toLowerCase();
+                    // Specific LVCC location
+                    if (locationLower.includes('lvcc') || locationLower.includes('las vegas convention center')) {
+                      return 'LVCC';
+                    }
+                  }
+                  
+                  // Check proximity using coordinates if available
+                  if (event.lat !== undefined && event.lng !== undefined && !isNaN(event.lat) && !isNaN(event.lng)) {
+                    const R = 3959; // Earth radius in miles
+                    const dLat = ((LVCC_LAT - event.lat) * Math.PI) / 180;
+                    const dLng = ((LVCC_LNG - event.lng) * Math.PI) / 180;
+                    const a =
+                      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                      Math.cos((event.lat * Math.PI) / 180) *
+                        Math.cos((LVCC_LAT * Math.PI) / 180) *
+                        Math.sin(dLng / 2) * Math.sin(dLng / 2);
+                    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+                    const distance = R * c;
+                    
+                    if (distance <= LVCC_RADIUS_MILES) {
+                      return 'LVCC Area';
+                    }
+                  }
+                  
+                  // Fallback: check location string for known nearby venues
+                  if (event.location) {
+                    const locationLower = event.location.toLowerCase();
+                    if (locationLower.includes('fountain blue') || 
+                        locationLower.includes('fountainblue') ||
+                        locationLower.includes('fontainebleau') ||
+                        locationLower.includes('westgate')) {
+                      return 'LVCC Area';
+                    }
+                  }
+                  
+                  // Fallback to generic convention center
+                  return 'Convention Center';
                 }
                 return zoneNames[event.zone] || 'Off-Strip';
               })()}

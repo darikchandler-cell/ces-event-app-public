@@ -6,6 +6,7 @@ import { format, formatDistanceToNow, isToday, isTomorrow } from 'date-fns';
 import { zoneColors, zoneNames } from '../constants/colors';
 import { Event } from '../types';
 import { useCountdown } from '../hooks/useCountdown';
+import { apiService } from '../services/api';
 
 interface EventCardProps {
   event: Event;
@@ -32,20 +33,125 @@ export default function EventCard({
   compact = false,
   showActions = false,
 }: EventCardProps) {
-  const zoneColor = zoneColors[event.zone] || zoneColors['off-strip'];
-  // Special handling for LVCC - show "LVCC" instead of "Convention Center"
-  const getZoneDisplayName = (zone: string, location?: string): string => {
-    if (zone === 'convention' && location) {
-      const locationLower = location.toLowerCase();
-      if (locationLower.includes('lvcc') || locationLower.includes('las vegas convention center')) {
-        return 'LVCC';
+  // Use convention color for Fontainebleau/Westgate even if zone is incorrectly set
+  const getZoneColor = (zone: string, location?: string): string => {
+    if (location) {
+      const locationLower = location.toLowerCase().trim();
+      // More robust matching
+      if (locationLower.includes('fontainebleau') ||
+          locationLower.includes('fontainbleau') || // common typo
+          locationLower.includes('fountain blue') ||
+          locationLower.includes('fountainblue') ||
+          locationLower.includes('fountain-blue') ||
+          locationLower.includes('westgate')) {
+        return zoneColors['convention'];
       }
+    }
+    return zoneColors[zone] || zoneColors['off-strip'];
+  };
+  // Use location or address field (some events might have location in address)
+  const locationString = event.location || event.address || '';
+  const zoneColor = getZoneColor(event.zone, locationString);
+  // Special handling for LVCC and nearby locations using coordinate-based proximity
+  const getZoneDisplayName = (zone: string, location?: string, lat?: number, lng?: number): string => {
+    // Check for Fontainebleau/Westgate even if zone is incorrectly set to 'off-strip'
+    // This handles cases where database hasn't been updated yet
+    if (location) {
+      const locationLower = location.toLowerCase().trim();
+      // More robust matching - check for fontainebleau anywhere in the string
+      if (locationLower.includes('fontainebleau') ||
+          locationLower.includes('fontainbleau') || // common typo
+          locationLower.includes('fountain blue') ||
+          locationLower.includes('fountainblue') ||
+          locationLower.includes('fountain-blue') ||
+          locationLower.includes('westgate')) {
+        // These should be convention zone - check proximity to LVCC
+        const LVCC_LAT = 36.1330;
+        const LVCC_LNG = -115.1545;
+        const LVCC_RADIUS_MILES = 1.5;
+        
+        if (lat !== undefined && lng !== undefined && !isNaN(lat) && !isNaN(lng)) {
+          const R = 3959;
+          const dLat = ((LVCC_LAT - lat) * Math.PI) / 180;
+          const dLng = ((LVCC_LNG - lng) * Math.PI) / 180;
+          const a =
+            Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos((lat * Math.PI) / 180) *
+              Math.cos((LVCC_LAT * Math.PI) / 180) *
+              Math.sin(dLng / 2) * Math.sin(dLng / 2);
+          const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+          const distance = R * c;
+          
+          if (distance <= LVCC_RADIUS_MILES) {
+            return 'LVCC Area';
+          }
+        } else {
+          // No coordinates, but we know it's Fontainebleau/Westgate
+          return 'LVCC Area';
+        }
+      }
+    }
+    
+    if (zone === 'convention') {
+      // LVCC coordinates (approximately)
+      const LVCC_LAT = 36.1330;
+      const LVCC_LNG = -115.1545;
+      const LVCC_RADIUS_MILES = 1.5; // Show "LVCC Area" if within 1.5 miles of LVCC
+      
+      if (location) {
+        const locationLower = location.toLowerCase();
+        // Specific LVCC location
+        if (locationLower.includes('lvcc') || locationLower.includes('las vegas convention center')) {
+          return 'LVCC';
+        }
+      }
+      
+      // Check proximity using coordinates if available
+      if (lat !== undefined && lng !== undefined && !isNaN(lat) && !isNaN(lng)) {
+        const R = 3959; // Earth radius in miles
+        const dLat = ((LVCC_LAT - lat) * Math.PI) / 180;
+        const dLng = ((LVCC_LNG - lng) * Math.PI) / 180;
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos((lat * Math.PI) / 180) *
+            Math.cos((LVCC_LAT * Math.PI) / 180) *
+            Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        const distance = R * c;
+        
+        if (distance <= LVCC_RADIUS_MILES) {
+          return 'LVCC Area';
+        }
+      }
+      
+      // Fallback: check location string for known nearby venues
+      if (location) {
+        const locationLower = location.toLowerCase();
+        if (locationLower.includes('fountain blue') || 
+            locationLower.includes('fountainblue') ||
+            locationLower.includes('fontainebleau') ||
+            locationLower.includes('westgate')) {
+          return 'LVCC Area';
+        }
+      }
+      
+      // Fallback to generic convention center
+      return 'Convention Center';
     }
     return zoneNames[zone] || 'Off-Strip';
   };
-  const zoneName = getZoneDisplayName(event.zone, event.location);
+  // Use location or address field (some events might have location in address)
+  const locationString = event.location || event.address || '';
+  const zoneName = getZoneDisplayName(event.zone, locationString, event.lat, event.lng);
   const translateX = React.useRef(new Animated.Value(0)).current;
   const [swipeDirection, setSwipeDirection] = React.useState<'left' | 'right' | null>(null);
+  
+  // Parking information state
+  const [parkingInfo, setParkingInfo] = React.useState<{
+    name: string;
+    distance: number;
+    isMGM: boolean;
+  } | null>(null);
   
   // Pulse animation for events starting in 30 minutes
   const pulseAnim = React.useRef(new Animated.Value(1)).current;
@@ -110,6 +216,53 @@ export default function EventCard({
       };
     }
   }, [isStartingSoon, pulseAnim, pulseOpacity]);
+
+  // Fetch closest parking when event coordinates or address are available
+  React.useEffect(() => {
+    // Use coordinates if available, otherwise use address
+    const hasCoordinates = event.lat && event.lng && !isNaN(event.lat) && !isNaN(event.lng);
+    const hasAddress = event.address || event.location;
+    
+    if (!hasCoordinates && !hasAddress) {
+      console.log('[EventCard Mobile] Missing both coordinates and address:', { 
+        lat: event.lat, 
+        lng: event.lng, 
+        address: event.address,
+        location: event.location 
+      });
+      return;
+    }
+
+    const fetchParking = async () => {
+      try {
+        let data;
+        if (hasCoordinates) {
+          console.log('[EventCard Mobile] Fetching parking for coordinates:', { lat: event.lat, lng: event.lng });
+          data = await apiService.getClosestParking(event.lat, event.lng);
+        } else {
+          const addressToUse = event.address || event.location;
+          console.log('[EventCard Mobile] Fetching parking for address:', addressToUse);
+          data = await apiService.getClosestParking(undefined, undefined, addressToUse);
+        }
+        
+        console.log('[EventCard Mobile] Parking response:', data);
+        if (data.parking) {
+          setParkingInfo({
+            name: data.parking.name,
+            distance: data.parking.distance,
+            isMGM: data.parking.isMGM,
+          });
+          console.log('[EventCard Mobile] Parking info set:', data.parking);
+        } else {
+          console.log('[EventCard Mobile] No parking found in response');
+        }
+      } catch (error) {
+        console.error('[EventCard Mobile] Failed to fetch parking info:', error);
+      }
+    };
+
+    fetchParking();
+  }, [event.lat, event.lng, event.address, event.location]);
 
   const panResponder = React.useRef(
     PanResponder.create({
@@ -286,9 +439,20 @@ export default function EventCard({
                     />
                   </TouchableOpacity>
                 )}
-                <View style={[styles.zoneBadge, { backgroundColor: zoneColor + '20' }]}>
-                  <View style={[styles.zoneDot, { backgroundColor: zoneColor }]} />
-                  <Text style={[styles.zoneText, { color: zoneColor }]}>{zoneName}</Text>
+                <View style={styles.zoneBadgeContainer}>
+                  <View style={[styles.zoneBadge, { backgroundColor: zoneColor + '20' }]}>
+                    <View style={[styles.zoneDot, { backgroundColor: zoneColor }]} />
+                    <Text style={[styles.zoneText, { color: zoneColor }]}>{zoneName}</Text>
+                  </View>
+                  {/* Parking Info - micro text below zone badge */}
+                  {parkingInfo && (
+                    <View style={styles.parkingRowCompact}>
+                      <Ionicons name="car-outline" size={10} color="#9ca3af" />
+                      <Text style={styles.parkingTextCompact}>
+                        {parkingInfo.isMGM ? 'MGM' : 'Free'}: {parkingInfo.name} ({parkingInfo.distance}mi)
+                      </Text>
+                    </View>
+                  )}
                 </View>
               </View>
             </View>
@@ -461,6 +625,11 @@ const styles = StyleSheet.create({
   starButton: {
     padding: 4,
   },
+  zoneBadgeContainer: {
+    flexDirection: 'column',
+    alignItems: 'flex-end',
+    gap: 2,
+  },
   zoneBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -478,6 +647,17 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
+  parkingRowCompact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 2,
+  },
+  parkingTextCompact: {
+    fontSize: 10, // micro text
+    color: '#9ca3af', // text-gray-400
+    lineHeight: 12,
+  },
   locationRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -492,6 +672,16 @@ const styles = StyleSheet.create({
   locationLink: {
     color: '#2563eb', // blue-600 for link
     textDecorationLine: 'underline',
+  },
+  parkingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 8,
+  },
+  parkingText: {
+    fontSize: 12, // text-xs
+    color: '#6b7280', // text-gray-600
   },
   footer: {
     flexDirection: 'row',

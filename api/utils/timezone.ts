@@ -60,27 +60,56 @@ export function parseGoogleCalendarDate(dateString: string, timezone?: string): 
   // If it's a date-only string (YYYY-MM-DD), treat as all-day event
   if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
     // For all-day events, interpret as midnight in Pacific timezone
-    // Create date in UTC that represents midnight Pacific
-    const date = new Date(`${dateString}T00:00:00`);
+    // To find the UTC time that corresponds to midnight Pacific, we:
+    // 1. Create a date at midnight UTC on the target date
+    // 2. Format it in Pacific timezone to see what time it is there
+    // 3. Calculate the offset needed to get to midnight Pacific
     
-    // Get the offset for Pacific timezone on this date
-    // We'll create a date at midnight UTC and see what time it is in Pacific
     const utcMidnight = new Date(`${dateString}T00:00:00Z`);
-    const pacificMidnight = new Date(utcMidnight.toLocaleString('en-US', { timeZone: EVENT_TIMEZONE }));
     
-    // Calculate the offset
-    const offset = utcMidnight.getTime() - pacificMidnight.getTime();
+    // Get the Pacific time representation of this UTC midnight
+    const pacificFormatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone: EVENT_TIMEZONE,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false
+    });
     
-    // Return the UTC time that corresponds to midnight Pacific
-    return new Date(utcMidnight.getTime() + offset);
+    const pacificParts = pacificFormatter.formatToParts(utcMidnight);
+    const pacificHour = parseInt(pacificParts.find(p => p.type === 'hour')?.value || '0');
+    const pacificDay = pacificParts.find(p => p.type === 'day')?.value || '';
+    const targetDay = dateString.split('-')[2];
+    
+    // Calculate hours from midnight Pacific to get to UTC midnight
+    // If UTC midnight is 4 AM Pacific, then midnight Pacific is 4 hours before UTC midnight
+    // But we need to account for day changes too
+    let hoursOffset = pacificHour;
+    if (pacificDay !== targetDay) {
+      // Day changed, adjust accordingly
+      if (parseInt(pacificDay) < parseInt(targetDay)) {
+        // Pacific is a day behind, so we need to go forward
+        hoursOffset = 24 - pacificHour;
+      } else {
+        // Pacific is a day ahead, so we need to go backward
+        hoursOffset = -pacificHour;
+      }
+    }
+    
+    // Return UTC time that corresponds to midnight Pacific
+    return new Date(utcMidnight.getTime() - (hoursOffset * 60 * 60 * 1000));
   }
 
   // If it has timezone info, JavaScript Date.parse() handles it correctly
   // This includes formats like:
-  // - "2024-01-01T15:00:00-08:00"
-  // - "2024-01-01T15:00:00+00:00"
-  // - "2024-01-01T15:00:00Z"
-  if (dateString.includes('+') || dateString.includes('-') || dateString.endsWith('Z')) {
+  // - "2024-01-01T15:00:00-08:00" (timezone offset)
+  // - "2024-01-01T15:00:00+00:00" (timezone offset)
+  // - "2024-01-01T15:00:00Z" (UTC indicator)
+  // Check for timezone offset pattern: -HH:mm or +HH:mm at the end, or Z at the end
+  if (dateString.endsWith('Z') || /[+-]\d{2}:\d{2}$/.test(dateString)) {
     return new Date(dateString);
   }
 

@@ -6,7 +6,7 @@ export const zoneColors = {
   convention: '#8b5cf6',   // Purple - Chart color
   downtown: '#f59e0b',     // Amber - Warning color
   airport: '#06b6d4',      // Cyan - Info/teal variant
-  'off-strip': '#6b7280'   // Gray - Neutral
+  'off-strip': '#f97316'   // Orange - Distinct color for unmatched locations
 };
 
 export const zoneNames: Record<string, string> = {
