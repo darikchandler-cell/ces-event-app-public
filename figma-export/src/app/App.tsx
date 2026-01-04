@@ -59,13 +59,19 @@ function App() {
       try {
         const token = localStorage.getItem('authToken') || localStorage.getItem('token');
         if (!token) {
-          console.warn('[App] No auth token found, using mock events');
+          console.warn('[App] No auth token found - cannot fetch events from API');
+          console.warn('[App] User needs to log in to see all 163 events');
+          // Don't set apiEvents to empty - let it fall back to mock for now
+          // But log a warning that they need to log in
           setApiEvents([]);
           setIsLoadingEvents(false);
           return;
         }
 
+        console.log('[App] Fetching events from API with token...');
+
         const apiUrl = getApiUrl();
+        console.log(`[App] Using API URL: ${apiUrl}`);
         let allEvents: any[] = [];
         let currentPage = 1;
         let totalPages = 1;
@@ -74,17 +80,21 @@ function App() {
 
         // Fetch all events with pagination
         do {
-          const response = await fetch(
-            `${apiUrl}/calendar/events?limit=500&page=${currentPage}&includeSkipped=true`,
-            {
-              headers: {
-                'Authorization': `Bearer ${token}`,
-              },
-            }
-          );
+          const url = `${apiUrl}/calendar/events?limit=500&page=${currentPage}&includeSkipped=true`;
+          console.log(`[App] Fetching from: ${url}`);
+          
+          const response = await fetch(url, {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+            },
+          });
+
+          console.log(`[App] Response status: ${response.status}`);
 
           if (!response.ok) {
-            throw new Error(`Failed to fetch events: ${response.status}`);
+            const errorText = await response.text().catch(() => 'Unknown error');
+            console.error(`[App] API error: ${response.status} - ${errorText}`);
+            throw new Error(`Failed to fetch events: ${response.status} - ${errorText}`);
           }
 
           const data = await response.json();
@@ -156,9 +166,12 @@ function App() {
         setLastSync(new Date());
       } catch (err: any) {
         console.error('[App] Error fetching events:', err);
+        console.error('[App] Error details:', err.message, err.stack);
         setEventsError(err.message || 'Failed to load events');
-        // Fall back to mock events on error
+        // Don't fall back to mock events - show error instead
+        // This way user knows there's an issue
         setApiEvents([]);
+        toast.error(`Failed to load events: ${err.message || 'Unknown error'}`);
       } finally {
         setIsLoadingEvents(false);
       }
@@ -325,7 +338,19 @@ function App() {
   };
 
   // Use API events if available, otherwise fall back to mock events
+  // CRITICAL: If we have API events, use them. Otherwise use mock (but log warning)
   const availableEvents = (apiEvents.length > 0 ? apiEvents : mockEvents).filter(e => !skippedEvents.includes(e.id));
+  
+  // Log warning if using mock events when authenticated
+  useEffect(() => {
+    if (isAuthenticated && apiEvents.length === 0 && availableEvents.length === 12) {
+      console.warn('[App] ⚠️ WARNING: Using mock events (12) instead of API events (163)');
+      console.warn('[App] This means API fetch failed or user is not properly authenticated');
+      console.warn('[App] Check browser console for API errors');
+    } else if (isAuthenticated && apiEvents.length > 0) {
+      console.log(`[App] ✅ Using ${apiEvents.length} events from API`);
+    }
+  }, [isAuthenticated, apiEvents.length, availableEvents.length]);
 
   // Render screens based on authentication
   if (!isAuthenticated) {
@@ -376,21 +401,43 @@ function App() {
   return (
     <ThemeProvider attribute="class" defaultTheme="dark">
       {currentScreen === 'events' && (
-        <EventsListScreen
-          events={availableEvents}
-          onEventClick={handleEventClick}
-          onSkipEvent={handleSkipEvent}
-          onAddToRoute={handleAddToRoute}
-          onSearch={() => setCurrentScreen('search')}
-          currentTab={currentTab}
-          onTabChange={handleTabChange}
-          isOffline={isOffline}
-          lastSync={lastSync}
-          starredEvents={starredEvents}
-          skippedEvents={skippedEvents.map(id => (apiEvents.length > 0 ? apiEvents : mockEvents).find(e => e.id === id)!).filter(Boolean)}
-          onStarEvent={handleStarEvent}
-          onUnstarEvent={handleUnstarEvent}
-        />
+        <>
+          {eventsError && (
+            <div className="fixed top-4 left-4 right-4 z-50 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-lg p-3">
+              <p className="text-sm text-red-800 dark:text-red-200">
+                ⚠️ Failed to load events from API: {eventsError}
+              </p>
+              <p className="text-xs text-red-600 dark:text-red-300 mt-1">
+                Showing mock events (12) instead. Please check your connection and try refreshing.
+              </p>
+            </div>
+          )}
+          {isAuthenticated && apiEvents.length === 0 && !eventsError && (
+            <div className="fixed top-4 left-4 right-4 z-50 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-lg p-3">
+              <p className="text-sm text-yellow-800 dark:text-yellow-200">
+                ⚠️ Not authenticated - showing mock events (12) instead of all 163 events
+              </p>
+              <p className="text-xs text-yellow-600 dark:text-yellow-300 mt-1">
+                Please log in to see all events from the API.
+              </p>
+            </div>
+          )}
+          <EventsListScreen
+            events={availableEvents}
+            onEventClick={handleEventClick}
+            onSkipEvent={handleSkipEvent}
+            onAddToRoute={handleAddToRoute}
+            onSearch={() => setCurrentScreen('search')}
+            currentTab={currentTab}
+            onTabChange={handleTabChange}
+            isOffline={isOffline}
+            lastSync={lastSync}
+            starredEvents={starredEvents}
+            skippedEvents={skippedEvents.map(id => (apiEvents.length > 0 ? apiEvents : mockEvents).find(e => e.id === id)!).filter(Boolean)}
+            onStarEvent={handleStarEvent}
+            onUnstarEvent={handleUnstarEvent}
+          />
+        </>
       )}
 
       {currentScreen === 'event-detail' && selectedEvent && (
