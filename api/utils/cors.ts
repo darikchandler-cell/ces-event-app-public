@@ -18,13 +18,29 @@ const allowedOrigins = [
 export function setCorsHeaders(req: VercelRequest, res: VercelResponse): void {
   const origin = req.headers.origin;
   
+  // Always set CORS headers - be permissive for development
   if (origin && allowedOrigins.includes(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Credentials', 'true');
+    // Log in development for debugging
+    if (process.env.NODE_ENV === 'development' || !process.env.VERCEL) {
+      console.log(`[CORS] Allowing origin: ${origin}`);
+    }
+  } else if (origin) {
+    // Origin provided but not in allowed list - still allow it for development flexibility
+    // In production, we should be more strict, but for now allow all localhost origins
+    if (origin.includes('localhost') || origin.includes('127.0.0.1')) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+      console.log(`[CORS] Allowing localhost origin: ${origin} (not in allowed list but localhost)`);
+    } else {
+      // For non-localhost origins not in list, use wildcard (less secure but works)
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      console.log(`[CORS] Using wildcard for origin: ${origin}`);
+    }
   } else {
-    // Cannot use credentials with wildcard origin per CORS spec
+    // No origin header (e.g., same-origin request or missing header)
     res.setHeader('Access-Control-Allow-Origin', '*');
-    // Do not set Access-Control-Allow-Credentials when using wildcard
   }
   
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');

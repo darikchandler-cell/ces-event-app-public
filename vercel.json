@@ -4,11 +4,6 @@
   "installCommand": "cd figma-export && npm install && cd ../api && npm install",
   "outputDirectory": "public",
   "devCommand": "cd api && npm install",
-  "functions": {
-    "api/**/*.ts": {
-      "runtime": "@vercel/node"
-    }
-  },
   "rewrites": [
     {
       "source": "/((?!api|_next|favicon.ico|robots.txt|sitemap.xml).*)",
