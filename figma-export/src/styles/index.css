@@ -30,7 +30,12 @@ html [data-sonner-toaster],
   right: auto !important;
 }
 
-[data-sonner-toast] {
+/* Standardized toast styling - all toast types (success, error, info, warning) */
+[data-sonner-toast],
+[data-sonner-toast][data-type="success"],
+[data-sonner-toast][data-type="error"],
+[data-sonner-toast][data-type="info"],
+[data-sonner-toast][data-type="warning"] {
   width: 320px !important; /* Standardized width */
   max-width: 320px !important; /* Standardized max width */
   min-width: 320px !important; /* Ensure consistent width */
@@ -44,6 +49,7 @@ html [data-sonner-toaster],
   margin-right: auto !important; /* Center the toast */
   margin-top: 0 !important;
   margin-bottom: 0 !important;
+  /* Text alignment left for proper icon-text-close button layout */
 }
 
 [data-sonner-toast] [data-title] {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RefreshCw, WifiOff, Star, Eye, EyeOff, Filter, ArrowUpDown } from 'lucide-react';
+import { RefreshCw, WifiOff, Star, Eye, EyeOff, Filter, ArrowUpDown, Clock } from 'lucide-react';
 import { MobileLayout } from '../MobileLayout';
 import { EventCard } from '../EventCard';
 import { Event, StripZone } from '../../data/mockData';
@@ -60,6 +60,7 @@ export function EventsListScreen({
   const [selectedSort, setSelectedSort] = useState<SortOption>('start-time');
   const [showSortPopup, setShowSortPopup] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [showPastEvents, setShowPastEvents] = useState(false);
 
   const handleRefresh = () => {
     setIsRefreshing(true);
@@ -90,6 +91,12 @@ export function EventsListScreen({
     return hasFoodKeyword || isRestaurant;
   };
 
+  // Helper function to check if an event is past (ended)
+  const isPastEvent = (event: Event): boolean => {
+    const now = new Date();
+    return event.endTime < now;
+  };
+
   // Combine events with skipped events if showing skipped
   let allEvents = showSkippedEvents 
     ? [...events, ...skippedEvents.filter(e => !events.find(ev => ev.id === e.id))]
@@ -103,6 +110,12 @@ export function EventsListScreen({
         event.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
         event.description?.toLowerCase().includes(searchQuery.toLowerCase())
       );
+
+  // Apply past events filter (only when no search query)
+  // Past events should always appear in search results
+  if (searchQuery === '' && !showPastEvents) {
+    filteredEvents = filteredEvents.filter(event => !isPastEvent(event));
+  }
 
   // Apply starred filter
   if (showStarredOnly) {
@@ -252,6 +265,19 @@ export function EventsListScreen({
                 )}
               </button>
               <button
+                onClick={() => setShowPastEvents(!showPastEvents)}
+                className={`
+                  flex items-center justify-center px-2.5 py-1 rounded-md text-sm font-medium transition-colors
+                  ${showPastEvents
+                    ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400'
+                    : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
+                  }
+                `}
+                title={showPastEvents ? 'Hide past events' : 'Show past events'}
+              >
+                <Clock className="w-4 h-4" />
+              </button>
+              <button
                 onClick={() => setShowSortPopup(true)}
                 className={`
                   flex items-center gap-1.5 px-2.5 py-1 rounded-md text-sm font-medium transition-colors
@@ -300,6 +326,8 @@ export function EventsListScreen({
                 ? 'No starred events'
                 : searchQuery
                 ? 'No events found'
+                : showPastEvents
+                ? 'No events'
                 : 'No upcoming events'}
             </p>
             <p className="text-sm text-gray-400 dark:text-gray-500">
@@ -307,7 +335,9 @@ export function EventsListScreen({
                 ? 'Star events to see them here'
                 : searchQuery
                 ? 'Try adjusting your search'
-                : 'Pull down to refresh'}
+                : showPastEvents
+                ? 'Pull down to refresh'
+                : 'Pull down to refresh or show past events'}
             </p>
           </div>
         ) : (

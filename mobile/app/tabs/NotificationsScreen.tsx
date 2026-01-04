@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { formatDistanceToNow, format, isFuture } from 'date-fns';
@@ -13,6 +13,8 @@ import { useEvents } from '../../hooks/useEvents';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useColorScheme } from 'react-native';
 import { MainTabParamList } from '../../types/navigation';
+import { getRouteEventIds } from '../../utils/routeStorage';
+import { useCallback } from 'react';
 
 type NavigationProp = BottomTabNavigationProp<MainTabParamList>;
 
@@ -33,12 +35,30 @@ export default function NotificationsScreen() {
   const { events } = useEvents({ autoSync: true });
   const [activeTab] = useState<'upcoming' | 'history'>('upcoming');
   const [notificationTiming, setNotificationTiming] = useState(30);
+  const [routeEventIds, setRouteEventIds] = useState<string[]>([]);
 
   const isDark = theme.colors.background === '#111827' || (theme.mode === 'auto' && systemColorScheme === 'dark');
   const dynamicStyles = getDynamicStyles(isDark);
 
-  // Get events in route (would need to track this)
-  const routeEventIds: string[] = []; // This would come from route state
+  // Load route event IDs from storage
+  const loadRouteEventIds = useCallback(async () => {
+    const ids = await getRouteEventIds();
+    setRouteEventIds(ids);
+  }, []);
+
+  // Load route event IDs on mount
+  useEffect(() => {
+    loadRouteEventIds();
+  }, [loadRouteEventIds]);
+
+  // Reload route event IDs when screen is focused
+  useFocusEffect(
+    useCallback(() => {
+      loadRouteEventIds();
+    }, [loadRouteEventIds])
+  );
+
+  // Get events in route
   const routeEvents = events.filter((e) => routeEventIds.includes(e.id));
 
   const upcomingEvents = routeEvents

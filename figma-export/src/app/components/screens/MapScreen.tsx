@@ -129,6 +129,10 @@ export function MapScreen({
   onSignOut,
   onSettingsClick
 }: MapScreenProps) {
+  // #region agent log
+  fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MapScreen.tsx:132',message:'MapScreen component rendered',data:{eventsCount:events.length,routeEventsCount:routeEvents.length},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'F'})}).catch(()=>{});
+  // #endregion
+  
   const [showBottomSheet, setShowBottomSheet] = useState(true);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -321,33 +325,113 @@ export function MapScreen({
 
     console.log(`[MapScreen] Updating markers for ${events.length} events`);
 
+    // #region agent log
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MapScreen.tsx:322',message:'MapScreen received events',data:{eventsCount:events.length,eventIds:events.slice(0,5).map(e=>e.id)},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'C'})}).catch(()=>{});
+    // #endregion
+
     // Remove existing markers
     markersRef.current.forEach(marker => marker.setMap(null));
     markerToEventMap.current.clear();
 
+    // Filter to only show future events (same as event list)
+    // An event is past if its endTime has passed
+    const now = new Date();
+    const futureEvents = events.filter(event => event.endTime >= now);
+    
+    console.log(`[MapScreen] Filtered to ${futureEvents.length} future events (from ${events.length} total)`);
+    
+    // #region agent log
+    const pastEvents = events.filter(event => event.endTime < now);
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MapScreen.tsx:333',message:'Future event filter results',data:{totalEvents:events.length,futureCount:futureEvents.length,pastCount:pastEvents.length,now:now.toISOString(),samplePastEvents:pastEvents.slice(0,3).map(e=>({id:e.id,title:e.title.substring(0,30),endTime:e.endTime.toISOString()}))},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'C'})}).catch(()=>{});
+    // #endregion
+
     // Filter events with valid coordinates (Las Vegas area: lat ~36.1, lng ~-115.2)
-    // Valid coordinates should be: lat between 35-37, lng between -116 to -114
-    const eventsWithValidCoords = events.filter((event) => {
-      const hasValidLat = event.lat && !isNaN(event.lat) && event.lat !== 0 && event.lat >= 35 && event.lat <= 37;
-      const hasValidLng = event.lng && !isNaN(event.lng) && event.lng !== 0 && event.lng >= -116 && event.lng <= -114;
-      return hasValidLat && hasValidLng;
+    // Valid coordinates: lat between 34.5-37.5, lng between -116.5 to -114.5 (expanded bounds for wider metro area)
+    const MIN_LAT = 34.5;
+    const MAX_LAT = 37.5;
+    const MIN_LNG = -116.5;
+    const MAX_LNG = -114.5;
+
+    // Categorize events for diagnostic logging
+    const eventsWithMissingCoords: Event[] = [];
+    const eventsWithZeroCoords: Event[] = [];
+    const eventsOutOfBounds: Event[] = [];
+    const eventsWithValidCoords: Event[] = [];
+
+    futureEvents.forEach((event) => {
+      // Check for missing coordinates
+      if (!event.lat || !event.lng || event.lat === null || event.lng === null) {
+        eventsWithMissingCoords.push(event);
+        return;
+      }
+
+      // Check for zero coordinates (from null transformation)
+      if (event.lat === 0 || event.lng === 0) {
+        eventsWithZeroCoords.push(event);
+        return;
+      }
+
+      // Check for invalid numbers
+      if (isNaN(event.lat) || isNaN(event.lng)) {
+        eventsWithMissingCoords.push(event);
+        return;
+      }
+
+      // Check bounds
+      const hasValidLat = event.lat >= MIN_LAT && event.lat <= MAX_LAT;
+      const hasValidLng = event.lng >= MIN_LNG && event.lng <= MAX_LNG;
+
+      if (hasValidLat && hasValidLng) {
+        eventsWithValidCoords.push(event);
+      } else {
+        eventsOutOfBounds.push(event);
+      }
     });
 
-    console.log(`[MapScreen] Total events: ${events.length}, Events with valid coordinates: ${eventsWithValidCoords.length}`);
+    // Comprehensive diagnostic logging
+    console.log(`[MapScreen] 📊 Event Coordinate Analysis:`);
+    console.log(`  Total events received: ${events.length}`);
+    console.log(`  Future events (after filtering): ${futureEvents.length}`);
+    console.log(`  ✅ Valid coordinates: ${eventsWithValidCoords.length}`);
+    console.log(`  ❌ Missing coordinates: ${eventsWithMissingCoords.length}`);
+    console.log(`  ❌ Zero coordinates: ${eventsWithZeroCoords.length}`);
+    console.log(`  ❌ Out of bounds: ${eventsOutOfBounds.length}`);
+    console.log(`  📍 Displayed on map: ${eventsWithValidCoords.length} of ${futureEvents.length} future events`);
     
-    if (events.length > eventsWithValidCoords.length) {
-      const invalidEvents = events.length - eventsWithValidCoords.length;
-      console.warn(`[MapScreen] ⚠️ ${invalidEvents} events have invalid or missing coordinates and will not be displayed on the map`);
-      // Log some examples of invalid events
-      const invalidExamples = events
-        .filter(e => {
-          const hasValidLat = e.lat && !isNaN(e.lat) && e.lat !== 0 && e.lat >= 35 && e.lat <= 37;
-          const hasValidLng = e.lng && !isNaN(e.lng) && e.lng !== 0 && e.lng >= -116 && e.lng <= -114;
-          return !hasValidLat || !hasValidLng;
-        })
-        .slice(0, 5)
-        .map(e => ({ id: e.id, title: e.title, lat: e.lat, lng: e.lng }));
-      console.warn('[MapScreen] Examples of invalid events:', invalidExamples);
+    // #region agent log
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MapScreen.tsx:386',message:'Coordinate validation results',data:{totalEvents:events.length,futureCount:futureEvents.length,validCoords:eventsWithValidCoords.length,missingCoords:eventsWithMissingCoords.length,zeroCoords:eventsWithZeroCoords.length,outOfBounds:eventsOutOfBounds.length,minLat:MIN_LAT,maxLat:MAX_LAT,minLng:MIN_LNG,maxLng:MAX_LNG,sampleMissing:eventsWithMissingCoords.slice(0,3).map(e=>({id:e.id,title:e.title.substring(0,30),lat:e.lat,lng:e.lng})),sampleOutOfBounds:eventsOutOfBounds.slice(0,3).map(e=>({id:e.id,title:e.title.substring(0,30),lat:e.lat,lng:e.lng}))},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'D'})}).catch(()=>{});
+    // #endregion
+
+    // Log examples of filtered events
+    if (eventsWithMissingCoords.length > 0) {
+      const examples = eventsWithMissingCoords.slice(0, 3).map(e => ({ 
+        id: e.id, 
+        title: e.title.substring(0, 50), 
+        lat: e.lat, 
+        lng: e.lng 
+      }));
+      console.warn(`[MapScreen] ⚠️ ${eventsWithMissingCoords.length} events missing coordinates:`, examples);
+    }
+
+    if (eventsWithZeroCoords.length > 0) {
+      const examples = eventsWithZeroCoords.slice(0, 3).map(e => ({ 
+        id: e.id, 
+        title: e.title.substring(0, 50), 
+        lat: e.lat, 
+        lng: e.lng 
+      }));
+      console.warn(`[MapScreen] ⚠️ ${eventsWithZeroCoords.length} events with zero coordinates (likely null in database):`, examples);
+    }
+
+    if (eventsOutOfBounds.length > 0) {
+      const examples = eventsOutOfBounds.slice(0, 5).map(e => ({ 
+        id: e.id, 
+        title: e.title.substring(0, 50), 
+        lat: e.lat, 
+        lng: e.lng,
+        reason: `lat ${e.lat < MIN_LAT ? '<' : '>'} ${e.lat < MIN_LAT ? MIN_LAT : MAX_LAT} or lng ${e.lng < MIN_LNG ? '<' : '>'} ${e.lng < MIN_LNG ? MIN_LNG : MAX_LNG}`
+      }));
+      console.warn(`[MapScreen] ⚠️ ${eventsOutOfBounds.length} events outside Las Vegas bounds (${MIN_LAT}-${MAX_LAT}, ${MIN_LNG}-${MAX_LNG}):`, examples);
     }
 
     // Add event markers only for events with valid coordinates
@@ -381,10 +465,14 @@ export function MapScreen({
     });
 
     console.log(`[MapScreen] ✅ Created ${markersRef.current.length} markers on the map`);
+    
+    // #region agent log
+    fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'MapScreen.tsx:427',message:'Markers created',data:{markersCreated:markersRef.current.length,validEventsCount:eventsWithValidCoords.length,markerPositions:markersRef.current.slice(0,5).map(m=>({lat:m.position.lat(),lng:m.position.lng()}))},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'E'})}).catch(()=>{});
+    // #endregion
 
     // Add parking markers only when there are events
     parkingMarkersRef.current.forEach(marker => marker.setMap(null));
-    if (events.length > 0) {
+    if (futureEvents.length > 0) {
       parkingMarkersRef.current = parkingLocations.map((parking) => {
         const marker = new window.google.maps.Marker({
           position: { lat: parking.lat, lng: parking.lng },
@@ -405,16 +493,29 @@ export function MapScreen({
     } else {
       parkingMarkersRef.current = [];
     }
-  }, [events, routeEvents, mapLoaded]); // Update when events or routeEvents change
+  }, [events, routeEvents, mapLoaded]); // Update when events or routeEvents change (future filtering happens inside)
 
   // Separate effect to update route when routeEvents changes (after map is loaded)
   useEffect(() => {
     if (!mapLoaded || !mapInstanceRef.current || !window.google) return;
 
+    // Filter to only future events (same as main marker filtering)
+    const now = new Date();
+    const futureEvents = events.filter(event => event.endTime >= now);
+
     // Filter route events to only include those with valid coordinates
-    const routeEventObjects = events.filter(e => {
-      const hasValidLat = e.lat && !isNaN(e.lat) && e.lat !== 0 && e.lat >= 35 && e.lat <= 37;
-      const hasValidLng = e.lng && !isNaN(e.lng) && e.lng !== 0 && e.lng >= -116 && e.lng <= -114;
+    // Use same bounds as main marker filtering (34.5-37.5 lat, -116.5 to -114.5 lng)
+    const MIN_LAT = 34.5;
+    const MAX_LAT = 37.5;
+    const MIN_LNG = -116.5;
+    const MAX_LNG = -114.5;
+
+    const routeEventObjects = futureEvents.filter(e => {
+      if (!e.lat || !e.lng || e.lat === 0 || e.lng === 0 || isNaN(e.lat) || isNaN(e.lng)) {
+        return false;
+      }
+      const hasValidLat = e.lat >= MIN_LAT && e.lat <= MAX_LAT;
+      const hasValidLng = e.lng >= MIN_LNG && e.lng <= MAX_LNG;
       return routeEvents.includes(e.id) && hasValidLat && hasValidLng;
     });
 

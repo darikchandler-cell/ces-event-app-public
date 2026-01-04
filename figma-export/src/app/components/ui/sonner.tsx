@@ -3,7 +3,7 @@
 import { useTheme } from "next-themes";
 import { Toaster as Sonner, ToasterProps } from "sonner";
 
-const Toaster = ({ limit = 1, toastOptions = {}, ...props }: ToasterProps) => {
+const Toaster = ({ limit = 1, toastOptions = {}, position = "bottom-center", ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme();
 
   return (
@@ -11,6 +11,7 @@ const Toaster = ({ limit = 1, toastOptions = {}, ...props }: ToasterProps) => {
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
       limit={limit}
+      position={position}
       toastOptions={{
         duration: 3000, /* Standardized duration - 3 seconds */
         style: {

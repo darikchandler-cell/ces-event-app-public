@@ -5,6 +5,12 @@ import { google } from 'googleapis';
 import { getJwtSecret } from '../utils/auth';
 import { setCorsHeaders, handleCorsPreflight } from '../utils/cors';
 import { determineStripZone, geocodeLocation } from '../utils/location';
+import { 
+  formatDateForGoogleCalendar, 
+  parseGoogleCalendarDate, 
+  toISOStringForAPI,
+  getEventTimezone 
+} from '../utils/timezone';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Set CORS headers for all requests
@@ -268,20 +274,30 @@ async function handleEvents(req: VercelRequest, res: VercelResponse) {
   const hasMore = total > offset + events.length;
 
   return res.status(200).json({
-    events: events.map((event) => ({
-      id: event.id,
-      googleEventId: event.google_event_id,
-      title: event.title,
-      location: event.location,
-      address: event.address,
-      startTime: event.start_time,
-      endTime: event.end_time,
-      description: event.description,
-      zone: event.strip_zone,
-      lat: parseFloat(event.lat) || null,
-      lng: parseFloat(event.lng) || null,
-      starred: starredEventIds.includes(event.id),
-    })),
+    events: events.map((event) => {
+      // Convert database timestamps to ISO strings for API response
+      const startTime = event.start_time instanceof Date 
+        ? toISOStringForAPI(event.start_time)
+        : toISOStringForAPI(new Date(event.start_time));
+      const endTime = event.end_time instanceof Date
+        ? toISOStringForAPI(event.end_time)
+        : toISOStringForAPI(new Date(event.end_time));
+      
+      return {
+        id: event.id,
+        googleEventId: event.google_event_id,
+        title: event.title,
+        location: event.location,
+        address: event.address,
+        startTime,
+        endTime,
+        description: event.description,
+        zone: event.strip_zone,
+        lat: parseFloat(event.lat) || null,
+        lng: parseFloat(event.lng) || null,
+        starred: starredEventIds.includes(event.id),
+      };
+    }),
     count: events.length,
     total,
     page,
@@ -499,8 +515,17 @@ async function handleSync(req: VercelRequest, res: VercelResponse) {
 
         const existingId = existingEventsMap.get(event.id);
 
-        const startDate = new Date(startTime);
-        const endDate = new Date(endTime);
+        // Parse dates from Google Calendar with proper timezone handling
+        let startDate: Date;
+        let endDate: Date;
+        try {
+          startDate = parseGoogleCalendarDate(startTime, event.start?.timeZone);
+          endDate = parseGoogleCalendarDate(endTime, event.end?.timeZone);
+        } catch (parseError) {
+          console.error(`Error parsing dates for event ${event.id}:`, parseError);
+          errors++;
+          continue;
+        }
         
         if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
           errors++;
@@ -706,17 +731,18 @@ async function handleCreate(req: VercelRequest, res: VercelResponse) {
   const lng = geocodeResult?.lng || -115.1728;
 
   // Create event in Google Calendar
+  // Format dates in Pacific timezone for Google Calendar API
   const googleEvent = {
     summary: title,
     location: location || '',
     description: description || '',
     start: {
-      dateTime: startDate.toISOString(),
-      timeZone: 'America/Los_Angeles',
+      dateTime: formatDateForGoogleCalendar(startDate),
+      timeZone: getEventTimezone(),
     },
     end: {
-      dateTime: endDate.toISOString(),
-      timeZone: 'America/Los_Angeles',
+      dateTime: formatDateForGoogleCalendar(endDate),
+      timeZone: getEventTimezone(),
     },
   };
 
@@ -787,8 +813,8 @@ async function handleCreate(req: VercelRequest, res: VercelResponse) {
       title,
       location: location || '',
       address: location || '',
-      startTime: startDate.toISOString(),
-      endTime: endDate.toISOString(),
+      startTime: toISOStringForAPI(startDate),
+      endTime: toISOStringForAPI(endDate),
       description: description || '',
       zone: stripZone,
       lat: parseFloat(lat.toString()),

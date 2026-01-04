@@ -359,6 +359,10 @@ function App() {
         } while (currentPage <= maxPages);
 
         console.log(`[App] Fetched ${allEvents.length} total events across ${currentPage - 1} page(s)`);
+        
+        // #region agent log
+        fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:361',message:'Events fetched from API',data:{totalEvents:allEvents.length,pagesFetched:currentPage-1,totalPages,totalEvents},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+        // #endregion
 
         // Transform API events to match Event interface
         const transformedEvents: Event[] = allEvents.map((e: any) => ({
@@ -375,6 +379,11 @@ function App() {
         }));
 
         console.log(`[App] Fetched ${transformedEvents.length} events from API`);
+        
+        // #region agent log
+        fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:378',message:'Transformed events ready',data:{transformedCount:transformedEvents.length,eventsWithCoords:transformedEvents.filter(e=>e.lat&&e.lng&&e.lat!==0&&e.lng!==0).length,eventsWithoutCoords:transformedEvents.filter(e=>!e.lat||!e.lng||e.lat===0||e.lng===0).length},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+        // #endregion
+        
         setApiEvents(transformedEvents);
         setLastSync(new Date());
       } catch (err: any) {
@@ -612,6 +621,11 @@ function App() {
     if (isAuthenticated && apiEvents.length > 0) {
       console.log(`[App] ✅ Using ${apiEvents.length} events from API`);
       console.log(`[App] Available events (after filtering skipped): ${availableEvents.length}`);
+      
+      // #region agent log
+      fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:614',message:'Available events for MapScreen',data:{apiEventsCount:apiEvents.length,skippedCount:skippedEvents.length,availableCount:availableEvents.length,isMapScreen:currentScreen==='map'},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
+      // #endregion
+      
       if (currentScreen === 'map') {
         console.log(`[App] MapScreen is active with ${availableEvents.length} events`);
       }

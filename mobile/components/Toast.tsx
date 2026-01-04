@@ -19,7 +19,8 @@ export default function Toast({
   duration = 3000,
   onDismiss,
 }: ToastProps) {
-  const slideAnim = useRef(new Animated.Value(-100)).current;
+  // Slide up from bottom (positive value = slide up from off-screen)
+  const slideAnim = useRef(new Animated.Value(100)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -53,7 +54,7 @@ export default function Toast({
   const handleDismiss = () => {
     Animated.parallel([
       Animated.timing(slideAnim, {
-        toValue: -100,
+        toValue: 100, // Slide back down off-screen
         duration: 200,
         useNativeDriver: true,
       }),
@@ -117,7 +118,7 @@ export default function Toast({
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    top: 60,
+    bottom: 100, // Position above bottom navigation/footer (adjust as needed)
     left: 0,
     right: 0,
     alignItems: 'center',

@@ -32,6 +32,8 @@ import { isSameDay, isTomorrow, startOfDay, endOfDay } from 'date-fns';
 import { selectSmartRoute, SmartRouteResult } from '../../utils/smartRouteSelector';
 import AnimatedModal from '../../components/AnimatedModal';
 import { saveRouteEventIds } from '../../utils/routeStorage';
+import { useNotifications } from '../../hooks/useNotifications';
+import { useAuth } from '../../hooks/useAuth';
 
 type TabNavigationProp = BottomTabNavigationProp<MainTabParamList>;
 
@@ -50,6 +52,8 @@ export default function RoutePlanningScreen() {
   const { showToast } = useToast();
   const systemColorScheme = useColorScheme();
   const { events } = useEvents({ autoSync: true });
+  const { user } = useAuth();
+  const { scheduleEventNotifications, cancelAllNotifications } = useNotifications();
   const [selectedEventIds, setSelectedEventIds] = useState<Set<string>>(new Set());
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [optimizedRoute, setOptimizedRoute] = useState<any>(null);
@@ -96,6 +100,43 @@ export default function RoutePlanningScreen() {
   useEffect(() => {
     saveRouteEventIds(Array.from(selectedEventIds));
   }, [selectedEventIds]);
+
+  // Schedule notifications for route events when selection changes
+  useEffect(() => {
+    const scheduleNotificationsForRoute = async () => {
+      if (selectedEventIds.size === 0) {
+        // Cancel all notifications if route is empty
+        try {
+          await cancelAllNotifications();
+        } catch (error) {
+          console.error('Error canceling notifications:', error);
+        }
+        return;
+      }
+
+      // Get route events that are in the future
+      const routeEvents = events.filter(
+        (e) => selectedEventIds.has(e.id) && new Date(e.startTime) > new Date()
+      );
+
+      if (routeEvents.length > 0) {
+        try {
+          // Cancel all existing notifications first to avoid duplicates
+          await cancelAllNotifications();
+          // Schedule notifications for route events
+          await scheduleEventNotifications(routeEvents);
+          console.log(`Scheduled notifications for ${routeEvents.length} route events`);
+        } catch (error) {
+          console.error('Error scheduling notifications:', error);
+        }
+      }
+    };
+
+    // Only schedule if we have events loaded
+    if (events.length > 0) {
+      scheduleNotificationsForRoute();
+    }
+  }, [selectedEventIds, events, scheduleEventNotifications, cancelAllNotifications]);
 
   // Filter and group events
   const filteredAndGroupedEvents = useMemo(() => {

@@ -264,6 +264,9 @@ export function useEvents(options: UseEventsOptions = {}) {
         .filter((e: any) => e && e.id && e.title) // Filter out invalid events
         .map((e: any) => {
           // Validate and parse dates
+          // API returns ISO 8601 strings (UTC), which JavaScript Date.parse() handles correctly
+          // Dates are stored internally as UTC but represent events in Pacific timezone
+          // When displaying, format in Pacific timezone or user's local timezone as needed
           const startTime = e.startTime ? new Date(e.startTime) : new Date();
           const endTime = e.endTime ? new Date(e.endTime) : new Date();
           const validStartTime = isNaN(startTime.getTime()) ? new Date() : startTime;
