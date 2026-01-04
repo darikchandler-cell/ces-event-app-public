@@ -30,11 +30,18 @@ class ApiService {
         await storage.setItem('authToken', result.token);
         await storage.setItem('refreshToken', result.refreshToken);
         return true;
-      } catch (error) {
+      } catch (error: any) {
         console.error('Token refresh failed:', error);
-        // Clear tokens on refresh failure
-        await storage.removeItem('authToken');
-        await storage.removeItem('refreshToken');
+        // Only clear tokens if refresh token is actually invalid (401)
+        // Don't clear on network errors or other temporary failures
+        if (error?.statusCode === 401 || error?.message?.includes('401') || error?.message?.includes('Invalid or expired refresh token')) {
+          console.log('🔄 Refresh token is invalid (401), clearing tokens');
+          await storage.removeItem('authToken');
+          await storage.removeItem('refreshToken');
+        } else {
+          // Network error or other issue - keep tokens, might be temporary
+          console.log('⚠️ Refresh failed but keeping tokens (might be network issue):', error?.message);
+        }
         return false;
       } finally {
         this.isRefreshing = false;

@@ -14,8 +14,8 @@ import { SettingsScreen } from './components/screens/SettingsScreen';
 import { SearchScreen } from './components/screens/SearchScreen';
 import { ConflictResolutionScreen } from './components/screens/ConflictResolutionScreen';
 import { NearestEventScreen } from './components/screens/NearestEventScreen';
-import { mockEvents, Event } from './data/mockData';
-import { getApiUrl } from '../utils/api';
+import { Event } from './data/mockData';
+import { apiFetch } from '../utils/api';
 
 type Screen =
   | 'welcome'
@@ -70,8 +70,6 @@ function App() {
 
         console.log('[App] Fetching events from API with token...');
 
-        const apiUrl = getApiUrl();
-        console.log(`[App] Using API URL: ${apiUrl}`);
         let allEvents: any[] = [];
         let currentPage = 1;
         let totalPages = 1;
@@ -80,10 +78,10 @@ function App() {
 
         // Fetch all events with pagination
         do {
-          const url = `${apiUrl}/calendar/events?limit=500&page=${currentPage}&includeSkipped=true`;
-          console.log(`[App] Fetching from: ${url}`);
+          const endpoint = `/calendar/events?limit=500&page=${currentPage}&includeSkipped=true`;
+          console.log(`[App] Fetching from: ${endpoint}`);
           
-          const response = await fetch(url, {
+          const response = await apiFetch(endpoint, {
             headers: {
               'Authorization': `Bearer ${token}`,
             },
@@ -182,11 +180,21 @@ function App() {
       } catch (err: any) {
         console.error('[App] Error fetching events:', err);
         console.error('[App] Error details:', err.message, err.stack);
-        setEventsError(err.message || 'Failed to load events');
+        
+        // Provide helpful error messages based on error type
+        let errorMessage = err.message || 'Failed to load events';
+        if (err.message?.includes('Failed to fetch') || err.message?.includes('ERR_CONNECTION_REFUSED') || err.message?.includes('ERR_CONNECTION_RESET')) {
+          errorMessage = 'Unable to connect to the API server. Please ensure the API server is running on localhost:3000 or check your internet connection.';
+          console.error('[App] Connection error - API server may not be running. Start it with: ./start-api.sh');
+        } else if (err.message?.includes('Unable to connect to the server')) {
+          errorMessage = 'Unable to connect to the server. Please check your internet connection or try again later.';
+        }
+        
+        setEventsError(errorMessage);
         // Don't fall back to mock events - show error instead
         // This way user knows there's an issue
         setApiEvents([]);
-        toast.error(`Failed to load events: ${err.message || 'Unknown error'}`);
+        toast.error(errorMessage);
       } finally {
         setIsLoadingEvents(false);
       }
@@ -331,8 +339,8 @@ function App() {
     setTimeout(() => {
       // Sort by time for simple optimization
       const sortedEvents = [...routeEvents].sort((a, b) => {
-        const eventA = mockEvents.find(e => e.id === a);
-        const eventB = mockEvents.find(e => e.id === b);
+        const eventA = apiEvents.find(e => e.id === a);
+        const eventB = apiEvents.find(e => e.id === b);
         return (eventA?.startTime.getTime() || 0) - (eventB?.startTime.getTime() || 0);
       });
       setRouteEvents(sortedEvents);
@@ -352,20 +360,37 @@ function App() {
     toast.success('Signed out successfully');
   };
 
-  // Use API events if available, otherwise fall back to mock events
-  // CRITICAL: If we have API events, use them. Otherwise use mock (but log warning)
-  const availableEvents = (apiEvents.length > 0 ? apiEvents : mockEvents).filter(e => !skippedEvents.includes(e.id));
+  // Use only API events - no mock data fallback
+  // Filter out skipped events
+  const availableEvents = apiEvents.filter(e => !skippedEvents.includes(e.id));
   
-  // Log warning if using mock events when authenticated
+  // Log API events status
   useEffect(() => {
-    if (isAuthenticated && apiEvents.length === 0 && availableEvents.length === 12) {
-      console.warn('[App] ⚠️ WARNING: Using mock events (12) instead of API events (163)');
-      console.warn('[App] This means API fetch failed or user is not properly authenticated');
-      console.warn('[App] Check browser console for API errors');
-    } else if (isAuthenticated && apiEvents.length > 0) {
+    if (isAuthenticated && apiEvents.length > 0) {
       console.log(`[App] ✅ Using ${apiEvents.length} events from API`);
+    } else if (isAuthenticated && apiEvents.length === 0 && !isLoadingEvents) {
+      console.warn('[App] ⚠️ No events loaded from API');
+      console.warn('[App] Check browser console for API errors');
     }
-  }, [isAuthenticated, apiEvents.length, availableEvents.length]);
+  }, [isAuthenticated, apiEvents.length, isLoadingEvents]);
+
+  // Show error toast when eventsError changes
+  useEffect(() => {
+    if (eventsError) {
+      toast.error(`Failed to load events: ${eventsError}. Please check your connection and try refreshing.`);
+    }
+  }, [eventsError]);
+
+  // Show warning toast when no events are loaded (only once)
+  const [hasShownNoEventsWarning, setHasShownNoEventsWarning] = useState(false);
+  useEffect(() => {
+    if (isAuthenticated && apiEvents.length === 0 && !eventsError && !isLoadingEvents && !hasShownNoEventsWarning) {
+      toast.warning('No events loaded. Please log in or refresh to load events from the API.');
+      setHasShownNoEventsWarning(true);
+    } else if (apiEvents.length > 0) {
+      setHasShownNoEventsWarning(false); // Reset when events are loaded
+    }
+  }, [isAuthenticated, apiEvents.length, eventsError, isLoadingEvents, hasShownNoEventsWarning]);
 
   // Render screens based on authentication
   if (!isAuthenticated) {
@@ -376,7 +401,7 @@ function App() {
             <WelcomeScreen onGetStarted={() => setCurrentScreen('access-code')} />
             <Toaster 
               richColors 
-              position="bottom-right"
+              position="bottom-center"
             />
           </ThemeProvider>
         );
@@ -389,7 +414,7 @@ function App() {
             />
             <Toaster 
               richColors 
-              position="bottom-right"
+              position="bottom-center"
             />
           </ThemeProvider>
         );
@@ -403,7 +428,7 @@ function App() {
             />
             <Toaster 
               richColors 
-              position="bottom-right"
+              position="bottom-center"
             />
           </ThemeProvider>
         );
@@ -417,23 +442,10 @@ function App() {
     <ThemeProvider attribute="class" defaultTheme="dark">
       {currentScreen === 'events' && (
         <>
-          {eventsError && (
-            <div className="fixed top-4 left-4 right-4 z-50 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-lg p-3">
-              <p className="text-sm text-red-800 dark:text-red-200">
-                ⚠️ Failed to load events from API: {eventsError}
-              </p>
-              <p className="text-xs text-red-600 dark:text-red-300 mt-1">
-                Showing mock events (12) instead. Please check your connection and try refreshing.
-              </p>
-            </div>
-          )}
-          {isAuthenticated && apiEvents.length === 0 && !eventsError && (
-            <div className="fixed top-4 left-4 right-4 z-50 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-lg p-3">
-              <p className="text-sm text-yellow-800 dark:text-yellow-200">
-                ⚠️ Not authenticated - showing mock events (12) instead of all 163 events
-              </p>
-              <p className="text-xs text-yellow-600 dark:text-yellow-300 mt-1">
-                Please log in to see all events from the API.
+          {isLoadingEvents && (
+            <div className="fixed top-4 left-4 right-4 z-50 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg p-3">
+              <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                ⏳ Loading events from API...
               </p>
             </div>
           )}
@@ -448,7 +460,7 @@ function App() {
             isOffline={isOffline}
             lastSync={lastSync}
             starredEvents={starredEvents}
-            skippedEvents={skippedEvents.map(id => (apiEvents.length > 0 ? apiEvents : mockEvents).find(e => e.id === id)!).filter(Boolean)}
+            skippedEvents={skippedEvents.map(id => apiEvents.find(e => e.id === id)!).filter(Boolean)}
             onStarEvent={handleStarEvent}
             onUnstarEvent={handleUnstarEvent}
           />
@@ -519,7 +531,7 @@ function App() {
           userEmail={userEmail}
           onSignOut={handleSignOut}
           onBack={() => setCurrentScreen('events')}
-          skippedEvents={skippedEvents.map(id => mockEvents.find(e => e.id === id)!).filter(Boolean)}
+          skippedEvents={skippedEvents.map(id => apiEvents.find(e => e.id === id)!).filter(Boolean)}
           onRestoreEvent={(eventId) => {
             setSkippedEvents(skippedEvents.filter(id => id !== eventId));
             toast.success('Event restored');
@@ -582,7 +594,7 @@ function App() {
 
       <Toaster 
         richColors 
-        position="bottom-right"
+        position="bottom-center"
       />
     </ThemeProvider>
   );

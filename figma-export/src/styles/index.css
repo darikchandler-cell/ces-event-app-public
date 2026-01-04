@@ -2,19 +2,26 @@
 @import './tailwind.css';
 @import './theme.css';
 
-/* Global toast styling - smaller size, no stacking */
+/* Global toast styling - standardized size and style */
+/* Position toasts at bottom-center, above footer */
 [data-sonner-toaster] {
-  --width: 160px;
+  bottom: 80px !important; /* Position above footer - matches bottom-20 (80px) */
+  left: 50% !important; /* Center horizontally */
+  right: auto !important; /* Remove right positioning */
+  top: auto !important; /* Override any top positioning */
+  transform: translateX(-50%) !important; /* Center the toaster */
 }
 
 [data-sonner-toast] {
-  width: 160px !important;
-  max-width: 160px !important;
-  font-size: 0.875rem !important;
-  padding: 0.5rem 0.75rem !important;
+  width: 320px !important; /* Standardized width */
+  max-width: 320px !important; /* Standardized max width */
+  min-width: 320px !important; /* Ensure consistent width */
+  font-size: 0.875rem !important; /* 14px - consistent text size */
+  padding: 0.75rem 1rem !important; /* Consistent padding */
   min-height: auto !important;
-  max-height: 60px !important;
-  border-radius: 0.5rem !important;
+  max-height: none !important; /* Allow content to expand */
+  border-radius: 0.5rem !important; /* 8px - consistent border radius */
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05) !important; /* Consistent shadow */
 }
 
 [data-sonner-toast] [data-title] {
@@ -26,4 +33,15 @@
 [data-sonner-toast] [data-icon] {
   width: 16px !important;
   height: 16px !important;
+}
+
+/* Hide Google Maps camera controls and zoom controls */
+gmp-internal-camera-control,
+gmp-internal-camera-control *,
+.gmp-internal-camera-control,
+.gmp-internal-camera-control *,
+.gmnoprint.gm-bundled-control,
+.gmnoprint.gm-bundled-control * {
+  display: none !important;
+  visibility: hidden !important;
 }

@@ -202,8 +202,6 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 24,
     justifyContent: 'center',
-    maxWidth: 448,
-    alignSelf: 'center',
     width: '100%',
   },
   titleSection: {

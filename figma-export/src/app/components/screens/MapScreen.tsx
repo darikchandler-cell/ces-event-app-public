@@ -6,6 +6,7 @@ import { EventCard } from '../EventCard';
 import { ThemeToggle } from '../ThemeToggle';
 import { AddEventButton } from '../AddEventButton';
 import { AddEventModal } from '../AddEventModal';
+import { EventPreviewPopup } from '../EventPreviewPopup';
 
 declare global {
   interface Window {
@@ -127,6 +128,8 @@ export function MapScreen({
   const [showBottomSheet, setShowBottomSheet] = useState(true);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [mapLoaded, setMapLoaded] = useState(false);
+  const [previewEvent, setPreviewEvent] = useState<Event | null>(null);
+  const [showPreviewPopup, setShowPreviewPopup] = useState(false);
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
@@ -161,7 +164,8 @@ export function MapScreen({
         mapTypeControl: false,
         streetViewControl: false,
         fullscreenControl: false,
-        zoomControl: true,
+        zoomControl: false,
+        gestureHandling: 'greedy',
         styles: isDarkMode ? darkMapStyles : lightMapStyles
       });
 
@@ -215,9 +219,10 @@ export function MapScreen({
           zIndex: isInRoute ? 100 : 50
         });
 
-        // Add click listener
+        // Add click listener - show preview popup instead of going directly to detail
         marker.addListener('click', () => {
-          onEventClick(event);
+          setPreviewEvent(event);
+          setShowPreviewPopup(true);
         });
 
         // Note: Route circles will be added in updateRoute function
@@ -225,24 +230,28 @@ export function MapScreen({
         return marker;
       });
 
-      // Add parking markers
-      parkingMarkersRef.current = parkingLocations.map((parking) => {
-        const marker = new window.google.maps.Marker({
-          position: { lat: parking.lat, lng: parking.lng },
-          map: map,
-          title: parking.name,
-          icon: {
-            path: window.google.maps.SymbolPath.CIRCLE,
-            scale: 8,
-            fillColor: '#10B981',
-            fillOpacity: 1,
-            strokeColor: '#FFFFFF',
-            strokeWeight: 2
-          },
-          zIndex: 30
+      // Add parking markers only when there are events
+      if (events.length > 0) {
+        parkingMarkersRef.current = parkingLocations.map((parking) => {
+          const marker = new window.google.maps.Marker({
+            position: { lat: parking.lat, lng: parking.lng },
+            map: map,
+            title: parking.name,
+            icon: {
+              path: window.google.maps.SymbolPath.CIRCLE,
+              scale: 8,
+              fillColor: '#10B981',
+              fillOpacity: 1,
+              strokeColor: '#FFFFFF',
+              strokeWeight: 2
+            },
+            zIndex: 30
+          });
+          return marker;
         });
-        return marker;
-      });
+      } else {
+        parkingMarkersRef.current = [];
+      }
 
       // Watch for theme changes
       const observer = new MutationObserver(() => {
@@ -374,12 +383,12 @@ export function MapScreen({
         </div>
       }
     >
-      <div className="relative h-full">
+      <div className="relative h-full w-full">
         {/* Google Maps Container */}
         <div 
           ref={mapRef} 
           className="absolute inset-0 w-full h-full"
-          style={{ minHeight: '100%' }}
+          style={{ minHeight: '100%', width: '100%', left: 0, right: 0 }}
         />
 
         {/* Loading Fallback */}
@@ -393,10 +402,10 @@ export function MapScreen({
         )}
 
         {/* Floating Action Buttons */}
-        <div className="absolute bottom-32 right-4 space-y-3 z-10">
+        <div className="absolute bottom-40 right-4 sm:right-6 flex flex-col gap-4 z-50 pointer-events-auto">
           <button
             onClick={onFindNearestEvent}
-            className="w-14 h-14 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-full shadow-lg hover:from-indigo-700 hover:to-purple-700 transition-all flex items-center justify-center"
+            className="w-14 h-14 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-full shadow-lg hover:from-indigo-700 hover:to-purple-700 transition-all flex items-center justify-center pointer-events-auto"
           >
             <NavigationIcon className="w-6 h-6" />
           </button>
@@ -407,7 +416,7 @@ export function MapScreen({
                 mapInstanceRef.current.setZoom(13);
               }
             }}
-            className="w-14 h-14 bg-white dark:bg-[#1e2a3a] text-gray-700 dark:text-gray-200 rounded-full shadow-lg hover:bg-gray-100 dark:hover:bg-[#2d4a6f] transition-colors flex items-center justify-center border border-gray-200 dark:border-[#2d4a6f]"
+            className="w-14 h-14 bg-white dark:bg-[#1e2a3a] text-gray-700 dark:text-gray-200 rounded-full shadow-lg hover:bg-gray-100 dark:hover:bg-[#2d4a6f] transition-colors flex items-center justify-center border border-gray-200 dark:border-[#2d4a6f] pointer-events-auto"
           >
             <Locate className="w-6 h-6" />
           </button>
@@ -421,20 +430,24 @@ export function MapScreen({
             {/* Drag Handle */}
             <button
               onClick={() => setIsCollapsed(!isCollapsed)}
-              className="w-full flex justify-center pt-3 pb-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-[#2d4a6f]/50 transition-colors active:bg-gray-100 dark:active:bg-gray-700/50"
+              className={`w-full flex justify-center cursor-pointer hover:bg-gray-50 dark:hover:bg-[#2d4a6f]/50 transition-colors active:bg-gray-100 dark:active:bg-gray-700/50 ${
+                routeEventObjects.length === 0 ? 'pt-1.5 pb-1' : 'pt-3 pb-2'
+              }`}
               aria-label={isCollapsed ? 'Expand bottom sheet' : 'Collapse bottom sheet'}
             >
-              <div className="w-12 h-1.5 bg-gray-300 dark:bg-gray-600 rounded-full" />
+              <div className={`bg-gray-300 dark:bg-gray-600 rounded-full ${
+                routeEventObjects.length === 0 ? 'w-8 h-1' : 'w-12 h-1.5'
+              }`} />
             </button>
 
             <div className={`px-4 pb-4 overflow-y-auto transition-all duration-300 ease-in-out ${
               isCollapsed ? 'max-h-0 opacity-0 overflow-hidden' : 'max-h-[calc(60vh-40px)] opacity-100'
             }`}>
               {routeEventObjects.length === 0 ? (
-                <div className="py-12 text-center">
-                  <RouteIcon className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-                  <p className="text-gray-500 dark:text-gray-400 mb-1">No events selected</p>
-                  <p className="text-sm text-gray-400 dark:text-gray-500">
+                <div className="py-6 text-center">
+                  <RouteIcon className="w-8 h-8 text-gray-400 mx-auto mb-2" />
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mb-0.5">No events selected</p>
+                  <p className="text-xs text-gray-400 dark:text-gray-500">
                     Tap events on map or add from list
                   </p>
                 </div>
@@ -481,7 +494,10 @@ export function MapScreen({
                           <EventCard
                             event={event}
                             compact
-                            onClick={() => onEventClick(event)}
+                            onClick={() => {
+                              setPreviewEvent(event);
+                              setShowPreviewPopup(true);
+                            }}
                           />
                         </div>
                         <button
@@ -517,6 +533,23 @@ export function MapScreen({
           </div>
         )}
       </div>
+
+      {/* Event Preview Popup - Only on Maps Page */}
+      <EventPreviewPopup
+        event={previewEvent}
+        isOpen={showPreviewPopup}
+        onClose={() => {
+          setShowPreviewPopup(false);
+          setPreviewEvent(null);
+        }}
+        onView={() => {
+          if (previewEvent) {
+            onEventClick(previewEvent);
+            setShowPreviewPopup(false);
+            setPreviewEvent(null);
+          }
+        }}
+      />
     </MobileLayout>
   );
 }

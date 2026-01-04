@@ -196,34 +196,34 @@ export function QuickSelectFilterPopup({
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-[#1e2a3a] rounded-2xl shadow-2xl max-w-sm w-full mx-4 max-h-[85vh] overflow-y-auto border border-gray-200 dark:border-[#2d4a6f]"
+        className="bg-white dark:bg-[#1e2a3a] rounded-2xl shadow-2xl max-w-sm w-full mx-4 border border-gray-200 dark:border-[#2d4a6f]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="sticky top-0 bg-white dark:bg-[#1e2a3a] border-b border-gray-200 dark:border-[#2d4a6f] px-6 py-4 flex items-center justify-between rounded-t-2xl z-10">
-          <div className="flex items-center gap-2">
-            <Filter className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white">Quick Select Filters</h2>
+        <div className="bg-white dark:bg-[#1e2a3a] border-b border-gray-200 dark:border-[#2d4a6f] px-4 py-2 flex items-center justify-between rounded-t-2xl">
+          <div className="flex items-center gap-1.5">
+            <Filter className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            <h2 className="text-base font-semibold text-gray-900 dark:text-white">Quick Select Filters</h2>
           </div>
           <button
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-[#2d4a6f] rounded-full transition-colors"
+            className="p-1.5 hover:bg-gray-100 dark:hover:bg-[#2d4a6f] rounded-full transition-colors"
           >
-            <X className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+            <X className="w-4 h-4 text-gray-600 dark:text-gray-400" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="px-6 py-5 space-y-6">
+        <div className="px-4 py-3 space-y-3">
           {/* Time Range Section */}
           <div>
-            <div className="flex items-center gap-2 mb-3">
-              <Clock className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              <h3 className="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wide">
+            <div className="flex items-center gap-1.5 mb-2">
+              <Clock className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <h3 className="text-xs font-semibold text-gray-900 dark:text-white uppercase tracking-wide">
                 Time Range
               </h3>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-1.5">
               {timeRangeOptions.map((option) => {
                 const IconComponent = option.icon;
                 return (
@@ -231,15 +231,15 @@ export function QuickSelectFilterPopup({
                     key={option.value}
                     onClick={() => toggleTimeRange(option.value)}
                     className={`
-                      px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
-                      flex items-center gap-2
+                      px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors
+                      flex items-center gap-1.5
                       ${filters.timeRange === option.value
                         ? 'bg-blue-600 text-white dark:bg-blue-500'
                         : 'bg-gray-100 dark:bg-[#1e2a3a] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
                       }
                     `}
                   >
-                    <IconComponent className="w-4 h-4 flex-shrink-0" />
+                    <IconComponent className="w-3.5 h-3.5 flex-shrink-0" />
                     <span className="text-left">{option.label}</span>
                   </button>
                 );
@@ -249,13 +249,13 @@ export function QuickSelectFilterPopup({
 
           {/* Zone Section */}
           <div>
-            <div className="flex items-center gap-2 mb-3">
-              <MapPin className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              <h3 className="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wide">
+            <div className="flex items-center gap-1.5 mb-2">
+              <MapPin className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <h3 className="text-xs font-semibold text-gray-900 dark:text-white uppercase tracking-wide">
                 Zones
               </h3>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-1.5">
               {zoneOptions.map((option) => {
                 const isSelected = filters.zones?.includes(option.value);
                 const colorClasses = {
@@ -285,7 +285,7 @@ export function QuickSelectFilterPopup({
                   <button
                     key={option.value}
                     onClick={() => toggleZone(option.value)}
-                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${colorClasses[option.color as keyof typeof colorClasses]}`}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${colorClasses[option.color as keyof typeof colorClasses]}`}
                   >
                     {option.label}
                   </button>
@@ -296,19 +296,19 @@ export function QuickSelectFilterPopup({
 
           {/* Duration Section */}
           <div>
-            <div className="flex items-center gap-2 mb-3">
-              <Clock className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              <h3 className="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wide">
+            <div className="flex items-center gap-1.5 mb-2">
+              <Clock className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <h3 className="text-xs font-semibold text-gray-900 dark:text-white uppercase tracking-wide">
                 Duration
               </h3>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               {durationOptions.map((option) => (
                 <button
                   key={option.value}
                   onClick={() => toggleFilter('duration', option.value)}
                   className={`
-                    w-full px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left
+                    w-full px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors text-left
                     ${filters.duration === option.value
                       ? 'bg-blue-600 text-white dark:bg-blue-500'
                       : 'bg-gray-100 dark:bg-[#1e2a3a] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
@@ -323,17 +323,17 @@ export function QuickSelectFilterPopup({
 
           {/* Status Section */}
           <div>
-            <div className="flex items-center gap-2 mb-3">
-              <Calendar className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              <h3 className="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wide">
+            <div className="flex items-center gap-1.5 mb-2">
+              <Calendar className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <h3 className="text-xs font-semibold text-gray-900 dark:text-white uppercase tracking-wide">
                 Status
               </h3>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <button
                 onClick={() => toggleFilter('upcoming', true)}
                 className={`
-                  w-full px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left
+                  w-full px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors text-left
                   ${filters.upcoming
                     ? 'bg-blue-600 text-white dark:bg-blue-500'
                     : 'bg-gray-100 dark:bg-[#1e2a3a] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
@@ -345,7 +345,7 @@ export function QuickSelectFilterPopup({
               <button
                 onClick={() => toggleFilter('past', true)}
                 className={`
-                  w-full px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left
+                  w-full px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors text-left
                   ${filters.past
                     ? 'bg-blue-600 text-white dark:bg-blue-500'
                     : 'bg-gray-100 dark:bg-[#1e2a3a] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
@@ -359,16 +359,16 @@ export function QuickSelectFilterPopup({
         </div>
 
         {/* Footer */}
-        <div className="sticky bottom-0 px-6 py-4 border-t border-gray-200 dark:border-[#2d4a6f] bg-white dark:bg-[#1e2a3a] rounded-b-2xl flex gap-3">
+        <div className="px-4 py-2 border-t border-gray-200 dark:border-[#2d4a6f] bg-white dark:bg-[#1e2a3a] rounded-b-2xl flex gap-2">
           <button
             onClick={clearFilters}
-            className="flex-1 px-4 py-2.5 border border-gray-300 dark:border-[#1e3a5f] text-gray-700 dark:text-gray-300 rounded-lg font-medium hover:bg-gray-100 dark:hover:bg-[#2d4a6f] transition-colors"
+            className="flex-1 px-3 py-1.5 text-sm border border-gray-300 dark:border-[#1e3a5f] text-gray-700 dark:text-gray-300 rounded-lg font-medium hover:bg-gray-100 dark:hover:bg-[#2d4a6f] transition-colors"
           >
             Clear
           </button>
           <button
             onClick={applyFilters}
-            className="flex-1 px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg font-semibold hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl"
+            className="flex-1 px-3 py-1.5 text-sm bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg font-semibold hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl"
           >
             Apply Filters
           </button>

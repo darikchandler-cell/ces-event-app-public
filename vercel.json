@@ -3,6 +3,7 @@
   "buildCommand": "cd api && npm install && npx tsc --noEmit --skipLibCheck && cd ../figma-export && npm install && npm run build && mkdir -p ../public && cp -r dist/* ../public/",
   "installCommand": "cd figma-export && npm install && cd ../api && npm install",
   "outputDirectory": "public",
+  "devCommand": "cd api && npm install",
   "rewrites": [
     {
       "source": "/api/(.*)",
@@ -15,7 +16,7 @@
   ],
   "crons": [
     {
-      "path": "/api/calendar/sync",
+      "path": "/api/calendar/sync?action=sync",
       "schedule": "*/15 * * * *"
     }
   ]

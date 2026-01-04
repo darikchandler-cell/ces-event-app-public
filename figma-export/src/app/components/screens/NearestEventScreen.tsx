@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Navigation, MapPin, Clock, Locate } from 'lucide-react';
 import { MobileLayout } from '../MobileLayout';
 import { Event, zoneColors, zoneNames, getZoneDisplayName } from '../../data/mockData';
 import { formatDistanceToNow, format } from 'date-fns';
+import { EventPreviewPopup } from '../EventPreviewPopup';
 
 interface NearestEventScreenProps {
   events: Event[];
@@ -18,6 +19,8 @@ export function NearestEventScreen({
   onNavigate
 }: NearestEventScreenProps) {
   const [proximityRadius, setProximityRadius] = useState(5);
+  const [previewEvent, setPreviewEvent] = useState<Event | null>(null);
+  const [showPreviewPopup, setShowPreviewPopup] = useState(false);
 
   // Mock current location (Las Vegas Strip center)
   const currentLat = 36.1147;
@@ -36,6 +39,15 @@ export function NearestEventScreen({
 
   // Filter by proximity radius
   const nearbyEvents = eventsWithDistance.filter(e => e.distance <= proximityRadius);
+
+  // Helper function to check if event is starting within the next 30 minutes
+  const isStartingSoon = (event: Event) => {
+    const now = new Date();
+    const diff = event.startTime.getTime() - now.getTime();
+    const minutesUntil = diff / (60 * 1000);
+    // Pulse if event starts within the next 30 minutes and hasn't started yet
+    return minutesUntil > 0 && minutesUntil <= 30;
+  };
 
   return (
     <MobileLayout
@@ -141,10 +153,18 @@ export function NearestEventScreen({
               </div>
             ) : (
               <div className="space-y-3">
-                {nearbyEvents.map((event, idx) => (
+                {nearbyEvents.map((event, idx) => {
+                  const shouldPulse = isStartingSoon(event);
+                  return (
                   <div
                     key={event.id}
-                    className="bg-white dark:bg-[#1e2a3a] rounded-lg border border-gray-200 dark:border-[#2d4a6f] p-4 relative overflow-hidden"
+                    onClick={() => {
+                      setPreviewEvent(event);
+                      setShowPreviewPopup(true);
+                    }}
+                    className={`bg-white dark:bg-[#1e2a3a] rounded-lg border border-gray-200 dark:border-[#2d4a6f] p-4 relative overflow-hidden cursor-pointer hover:shadow-md transition-shadow ${
+                      shouldPulse ? 'animate-pulse ring-2 ring-orange-500 dark:ring-orange-400 shadow-orange-500/50' : ''
+                    }`}
                   >
                     {/* Rank Badge */}
                     <div className="absolute top-3 right-3 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-bold">
@@ -218,7 +238,11 @@ export function NearestEventScreen({
                           Navigate
                         </button>
                         <button
-                          onClick={() => onEventClick(event)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setPreviewEvent(event);
+                            setShowPreviewPopup(true);
+                          }}
                           className="border border-gray-300 dark:border-[#1e3a5f] text-gray-700 dark:text-gray-300 py-2 px-3 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-[#1e3a5f] transition-colors"
                         >
                           Details
@@ -226,12 +250,26 @@ export function NearestEventScreen({
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
         </div>
       </div>
+      <EventPreviewPopup
+        event={previewEvent}
+        isOpen={showPreviewPopup}
+        onClose={() => {
+          setShowPreviewPopup(false);
+          setPreviewEvent(null);
+        }}
+        onView={() => {
+          if (previewEvent) {
+            onEventClick(previewEvent);
+          }
+        }}
+      />
     </MobileLayout>
   );
 }

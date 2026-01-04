@@ -18,15 +18,50 @@ fi
 # Check if .env.local exists
 if [ ! -f "api/.env.local" ]; then
     echo "❌ Error: api/.env.local not found"
-    echo "   Run: cd api && vercel env pull .env.local"
+    echo ""
+    echo "   To fix this, run:"
+    echo "   cd api && vercel env pull .env.local"
+    echo ""
+    echo "   Or if you haven't set up Vercel yet:"
+    echo "   cd api && vercel login"
+    echo "   cd api && vercel link"
+    echo "   cd api && vercel env pull .env.local"
+    exit 1
+fi
+
+# Check if vercel CLI is installed
+if ! command -v vercel &> /dev/null; then
+    echo "❌ Error: Vercel CLI is not installed"
+    echo ""
+    echo "   To fix this, run:"
+    echo "   npm install -g vercel"
+    echo ""
     exit 1
 fi
 
 # Start vercel dev
 echo "📡 Starting Vercel dev server..."
 echo "   API will be available at: http://localhost:3000/api"
+echo "   CORS is configured for: http://localhost:5173 (Vite dev server)"
+echo ""
 echo "   Press Ctrl+C to stop"
 echo ""
+echo "   ⚠️  If you see connection errors in the browser:"
+echo "      - Make sure this server is running"
+echo "      - Check that port 3000 is not blocked"
+echo "      - Verify CORS headers are being sent (check Network tab)"
+echo ""
 
-vercel dev --listen 3000 --yes
+# Start vercel dev and catch errors
+if ! vercel dev --listen 3000 --yes; then
+    echo ""
+    echo "❌ Failed to start API server"
+    echo ""
+    echo "   Common issues:"
+    echo "   - Port 3000 may be in use by another application"
+    echo "   - Vercel CLI may need to be updated: npm install -g vercel@latest"
+    echo "   - Check api/.env.local exists and has required environment variables"
+    echo ""
+    exit 1
+fi
 

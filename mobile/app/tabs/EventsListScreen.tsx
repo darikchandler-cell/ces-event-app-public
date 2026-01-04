@@ -22,6 +22,9 @@ import { Event } from '../../types';
 import { apiService } from '../../services/api';
 import { useAnalytics } from '../../hooks/useAnalytics';
 import { analytics } from '../../services/analytics';
+import EventPreviewPopup from '../../components/EventPreviewPopup';
+import { useTheme } from '../../contexts/ThemeContext';
+import { useColorScheme } from 'react-native';
 import { MainTabParamList, RootStackParamList } from '../../types/navigation';
 import { getRecentSearches, saveRecentSearch } from '../../utils/recentSearches';
 import { getRouteEventIds } from '../../utils/routeStorage';
@@ -43,6 +46,11 @@ export default function EventsListScreen() {
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [autocompleteSuggestions, setAutocompleteSuggestions] = useState<string[]>([]);
   const searchInputRef = useRef<TextInput>(null);
+  const [previewEvent, setPreviewEvent] = useState<Event | null>(null);
+  const [showPreviewPopup, setShowPreviewPopup] = useState(false);
+  const { theme } = useTheme();
+  const systemColorScheme = useColorScheme();
+  const isDark = theme.colors.background === '#111827' || (theme.mode === 'auto' && systemColorScheme === 'dark');
   
   const { events, isLoading, isRefreshing, error, lastSync, isOffline, refresh } = useEvents({
     autoSync: true,
@@ -179,6 +187,11 @@ export default function EventsListScreen() {
   );
 
   const handleEventPress = (event: Event) => {
+    setPreviewEvent(event);
+    setShowPreviewPopup(true);
+  };
+
+  const handleViewEvent = (event: Event) => {
     analytics.trackEventInteraction(event.id, 'view');
     stackNavigation.navigate('EventDetail', { event });
   };
@@ -443,6 +456,20 @@ export default function EventsListScreen() {
           <Text style={styles.errorText}>{error}</Text>
         </View>
       )}
+      <EventPreviewPopup
+        event={previewEvent}
+        visible={showPreviewPopup}
+        onClose={() => {
+          setShowPreviewPopup(false);
+          setPreviewEvent(null);
+        }}
+        onView={() => {
+          if (previewEvent) {
+            handleViewEvent(previewEvent);
+          }
+        }}
+        isDark={isDark}
+      />
     </View>
   );
 }

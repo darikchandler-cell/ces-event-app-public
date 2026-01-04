@@ -1,4 +1,4 @@
-import { Moon, Sun } from 'lucide-react';
+import { Lightbulb } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
 
@@ -22,9 +22,9 @@ export function ThemeToggle() {
       aria-label="Toggle theme"
     >
       {theme === 'dark' ? (
-        <Sun className="w-5 h-5 text-gray-700 dark:text-gray-300" />
+        <Lightbulb className="w-5 h-5 text-gray-700 dark:text-gray-300" strokeWidth={2} fill="none" />
       ) : (
-        <Moon className="w-5 h-5 text-gray-700 dark:text-gray-300" />
+        <Lightbulb className="w-5 h-5 text-gray-700 dark:text-gray-300" strokeWidth={1.5} fill="currentColor" />
       )}
     </button>
   );

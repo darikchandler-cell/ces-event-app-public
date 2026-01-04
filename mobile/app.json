@@ -19,6 +19,9 @@
         "NSLocationWhenInUseUsageDescription": "We need your location to find nearby events and optimize routes.",
         "NSLocationAlwaysUsageDescription": "We need your location to find nearby events and optimize routes.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "We need your location to find nearby events and optimize routes."
+      },
+      "config": {
+        "googleMapsApiKey": "REDACTED_GOOGLE_API_KEY"
       }
     },
     "android": {
@@ -33,7 +36,12 @@
         "RECEIVE_BOOT_COMPLETED"
       ],
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "config": {
+        "googleMaps": {
+          "apiKey": "REDACTED_GOOGLE_API_KEY"
+        }
+      }
     },
     "web": {
       "favicon": "./assets/favicon.png",

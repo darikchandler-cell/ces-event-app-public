@@ -119,31 +119,31 @@ export function AddEventModal({ isOpen, onClose, onSuccess }: AddEventModalProps
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/70">
-      <div className="bg-white dark:bg-[#1e2a3a] rounded-lg shadow-xl w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto">
+      <div className="bg-white dark:bg-[#1e2a3a] rounded-lg shadow-xl w-full max-w-md md:max-w-2xl mx-4">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-[#2d4a6f]">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Add New Event</h2>
+        <div className="flex items-center justify-between p-3 border-b border-gray-200 dark:border-[#2d4a6f]">
+          <h2 className="text-base font-semibold text-gray-900 dark:text-white">Add New Event</h2>
           <button
             onClick={handleClose}
             disabled={isSubmitting}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-[#2d4a6f] rounded-full transition-colors disabled:opacity-50"
+            className="p-1.5 hover:bg-gray-100 dark:hover:bg-[#2d4a6f] rounded-full transition-colors disabled:opacity-50"
           >
-            <X className="w-5 h-5 text-gray-700 dark:text-gray-300" />
+            <X className="w-4 h-4 text-gray-700 dark:text-gray-300" />
           </button>
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-4 space-y-4">
+        <form onSubmit={handleSubmit} className="p-3 space-y-3">
           {error && (
-            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3">
-              <p className="text-sm text-red-800 dark:text-red-200">{error}</p>
+            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-2">
+              <p className="text-xs text-red-800 dark:text-red-200">{error}</p>
             </div>
           )}
 
           {/* Title */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              <Calendar className="w-4 h-4 inline mr-1" />
+            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <Calendar className="w-3.5 h-3.5 inline mr-1" />
               Event Title *
             </label>
             <input
@@ -151,30 +151,30 @@ export function AddEventModal({ isOpen, onClose, onSuccess }: AddEventModalProps
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               required
-              className="w-full px-3 py-2 border border-gray-300 dark:border-[#1e3a5f] rounded-lg bg-white dark:bg-[#0d1b2a] text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
+              className="w-full px-2.5 py-1.5 text-sm border border-gray-300 dark:border-[#1e3a5f] rounded-lg bg-white dark:bg-[#0d1b2a] text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
               placeholder="Enter event title"
             />
           </div>
 
           {/* Location */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              <MapPin className="w-4 h-4 inline mr-1" />
+            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <MapPin className="w-3.5 h-3.5 inline mr-1" />
               Location
             </label>
             <input
               type="text"
               value={formData.location}
               onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-[#1e3a5f] rounded-lg bg-white dark:bg-[#0d1b2a] text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
+              className="w-full px-2.5 py-1.5 text-sm border border-gray-300 dark:border-[#1e3a5f] rounded-lg bg-white dark:bg-[#0d1b2a] text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
               placeholder="Enter location (optional)"
             />
           </div>
 
           {/* Start Time */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              <Clock className="w-4 h-4 inline mr-1" />
+            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <Clock className="w-3.5 h-3.5 inline mr-1" />
               Start Time *
             </label>
             <DateTimePicker
@@ -187,8 +187,8 @@ export function AddEventModal({ isOpen, onClose, onSuccess }: AddEventModalProps
 
           {/* End Time */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              <Clock className="w-4 h-4 inline mr-1" />
+            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <Clock className="w-3.5 h-3.5 inline mr-1" />
               End Time *
             </label>
             <DateTimePicker
@@ -201,33 +201,33 @@ export function AddEventModal({ isOpen, onClose, onSuccess }: AddEventModalProps
 
           {/* Description */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              <FileText className="w-4 h-4 inline mr-1" />
+            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <FileText className="w-3.5 h-3.5 inline mr-1" />
               Description
             </label>
             <textarea
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              rows={3}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-[#1e3a5f] rounded-lg bg-white dark:bg-[#0d1b2a] text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent resize-none"
+              rows={2}
+              className="w-full px-2.5 py-1.5 text-sm border border-gray-300 dark:border-[#1e3a5f] rounded-lg bg-white dark:bg-[#0d1b2a] text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent resize-none"
               placeholder="Enter event description (optional)"
             />
           </div>
 
           {/* Actions */}
-          <div className="flex gap-3 pt-2">
+          <div className="flex gap-2 pt-1">
             <button
               type="button"
               onClick={handleClose}
               disabled={isSubmitting}
-              className="flex-1 px-4 py-2 border border-gray-300 dark:border-[#1e3a5f] rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#2d4a6f] transition-colors disabled:opacity-50"
+              className="flex-1 px-3 py-1.5 text-sm border border-gray-300 dark:border-[#1e3a5f] rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#2d4a6f] transition-colors disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !formData.title || !formData.startTime || !formData.endTime}
-              className="flex-1 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 dark:from-indigo-500 dark:to-purple-500 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 dark:hover:from-indigo-600 dark:hover:to-purple-600 transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 px-3 py-1.5 text-sm bg-gradient-to-r from-indigo-600 to-purple-600 dark:from-indigo-500 dark:to-purple-500 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 dark:hover:from-indigo-600 dark:hover:to-purple-600 transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? 'Creating...' : 'Create Event'}
             </button>

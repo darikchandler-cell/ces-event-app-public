@@ -79,21 +79,23 @@ export default function MapScreen() {
   }, []);
 
   const getLocation = async () => {
-    const { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert(
-        'Location Permission Required',
-        'Please enable location permissions in your device settings to view your location on the map.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Open Settings', onPress: () => Linking.openSettings() }
-        ]
-      );
-      return;
-    }
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        console.warn('Location permission not granted, using default region');
+        // Don't show alert immediately - let map show with default region
+        // User can still interact with the map
+        return;
+      }
 
-    const location = await Location.getCurrentPositionAsync({});
-    setUserLocation(location);
+      const location = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+      setUserLocation(location);
+    } catch (error) {
+      console.error('Error getting location:', error);
+      // Map will still show with default Las Vegas region
+    }
   };
 
   const handleFindNextEvent = () => {
@@ -338,9 +340,22 @@ export default function MapScreen() {
       <MapView
         style={styles.map}
         initialRegion={region}
+        region={userLocation ? {
+          latitude: userLocation.coords.latitude,
+          longitude: userLocation.coords.longitude,
+          latitudeDelta: 0.1,
+          longitudeDelta: 0.1,
+        } : undefined}
         provider={PROVIDER_GOOGLE}
-        showsUserLocation={true}
+        showsUserLocation={!!userLocation}
         showsMyLocationButton={false}
+        loadingEnabled={true}
+        onMapReady={() => {
+          console.log('Map is ready');
+        }}
+        onError={(error: any) => {
+          console.error('Map error:', error);
+        }}
       >
         {/* Event Markers */}
         {events

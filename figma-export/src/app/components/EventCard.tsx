@@ -1,3 +1,4 @@
+import React from 'react';
 import { MapPin, Clock, Navigation, Star } from 'lucide-react';
 import { Event, zoneColors, zoneNames, getZoneDisplayName } from '../data/mockData';
 import { formatDistanceToNow, format, isTomorrow, isToday } from 'date-fns';
@@ -49,6 +50,26 @@ export function EventCard({
     return `In ${Math.round(diff / (60 * 60 * 1000))}h`;
   };
 
+  // Check if event is starting within the next 30 minutes
+  // Update every minute to recalculate as time passes
+  const [currentTime, setCurrentTime] = React.useState(new Date());
+  
+  React.useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 60000); // Update every minute
+    
+    return () => clearInterval(interval);
+  }, []);
+  
+  const shouldPulse = React.useMemo(() => {
+    const startTime = event.startTime instanceof Date ? event.startTime : new Date(event.startTime);
+    const diff = startTime.getTime() - currentTime.getTime();
+    const minutesUntil = diff / (60 * 1000);
+    // Pulse if event starts within the next 30 minutes and hasn't started yet
+    return minutesUntil > 0 && minutesUntil <= 30;
+  }, [event.startTime, currentTime]);
+
   const zoneColor = zoneColors[event.zone] || zoneColors['off-strip'];
   const borderColor = isStarred 
     ? undefined // Use Tailwind class for amber
@@ -66,6 +87,7 @@ export function EventCard({
         transition-all duration-200 shadow-sm hover:shadow-md dark:shadow-gray-900/50 
         border-l-4
         ${isStarred ? 'border-l-amber-400 dark:border-l-amber-500' : ''}
+        ${shouldPulse ? 'animate-pulse ring-2 ring-orange-500 dark:ring-orange-400 shadow-orange-500/50' : ''}
       `}
       style={!isStarred ? { borderLeftColor: borderColor } : undefined}
     >

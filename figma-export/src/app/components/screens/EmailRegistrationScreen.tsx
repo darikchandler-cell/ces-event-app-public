@@ -125,7 +125,10 @@ export function EmailRegistrationScreen({ onSubmit, onBack, accessCode }: EmailR
     } catch (err: any) {
       console.error('Error:', err);
       // Provide more helpful error message for connection issues
-      if (err.message?.includes('Failed to fetch') || err.message?.includes('ERR_CONNECTION_REFUSED')) {
+      if (err.message?.includes('Failed to fetch') || err.message?.includes('ERR_CONNECTION_REFUSED') || err.message?.includes('ERR_CONNECTION_RESET')) {
+        setError('Unable to connect to the API server. Please ensure the API server is running on localhost:3000. Start it with: ./start-api.sh');
+        console.error('[Auth] Connection error - API server may not be running. Start it with: ./start-api.sh');
+      } else if (err.message?.includes('Unable to connect to the server')) {
         setError('Unable to connect to the server. Please check your internet connection or try again later.');
       } else {
         setError(err.message || 'An error occurred. Please try again.');
@@ -136,19 +139,17 @@ export function EmailRegistrationScreen({ onSubmit, onBack, accessCode }: EmailR
   };
 
   return (
-    <div className="h-screen bg-gray-50 dark:bg-[#0d1b2a] flex flex-col max-w-md md:max-w-full mx-auto w-full overflow-hidden">
-      {/* Header */}
-      <div className="bg-white dark:bg-[#1e2a3a] border-b border-gray-200 dark:border-[#2d4a6f] px-4 py-3 shadow-sm">
+    <div className="h-screen bg-gray-50 dark:bg-[#0d1b2a] flex flex-col w-full overflow-hidden">
+      {/* Content */}
+      <div className="flex-1 p-6 flex flex-col justify-center relative">
+        {/* Back Button - Floating Middle Bottom */}
         <button
           onClick={onBack}
-          className="p-2 -ml-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
+          className="absolute bottom-6 left-1/2 -translate-x-1/2 p-3 border border-gray-300 dark:border-gray-600 rounded-full bg-white/80 dark:bg-[#1e2a3a]/80 backdrop-blur-sm hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors z-10 shadow-lg"
         >
           <ArrowLeft className="w-5 h-5 text-gray-700 dark:text-gray-300" />
         </button>
-      </div>
-
-      {/* Content */}
-      <div className="flex-1 p-6 flex flex-col justify-center">
+        
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
             Continue

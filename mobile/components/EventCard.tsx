@@ -44,6 +44,70 @@ export default function EventCard({
   const zoneName = getZoneDisplayName(event.zone, event.location);
   const translateX = React.useRef(new Animated.Value(0)).current;
   const [swipeDirection, setSwipeDirection] = React.useState<'left' | 'right' | null>(null);
+  
+  // Pulse animation for events starting in 30 minutes
+  const pulseAnim = React.useRef(new Animated.Value(1)).current;
+  const pulseOpacity = React.useRef(new Animated.Value(0.8)).current;
+  
+  // Check if event is starting within the next 30 minutes
+  // Update every minute to recalculate as time passes
+  const [currentTime, setCurrentTime] = React.useState(new Date());
+  
+  React.useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 60000); // Update every minute
+    
+    return () => clearInterval(interval);
+  }, []);
+  
+  const isStartingSoon = React.useMemo(() => {
+    const startTime = event.startTime instanceof Date ? event.startTime : new Date(event.startTime);
+    const diff = startTime.getTime() - currentTime.getTime();
+    const minutesUntil = diff / (60 * 1000);
+    // Pulse if event starts within the next 30 minutes and hasn't started yet
+    return minutesUntil > 0 && minutesUntil <= 30;
+  }, [event.startTime, currentTime]);
+  
+  // Start pulse animation if event is starting soon
+  React.useEffect(() => {
+    if (isStartingSoon) {
+      const pulse = Animated.loop(
+        Animated.parallel([
+          Animated.sequence([
+            Animated.timing(pulseAnim, {
+              toValue: 1.03,
+              duration: 1000,
+              useNativeDriver: true,
+            }),
+            Animated.timing(pulseAnim, {
+              toValue: 1,
+              duration: 1000,
+              useNativeDriver: true,
+            }),
+          ]),
+          Animated.sequence([
+            Animated.timing(pulseOpacity, {
+              toValue: 1,
+              duration: 1000,
+              useNativeDriver: true,
+            }),
+            Animated.timing(pulseOpacity, {
+              toValue: 0.8,
+              duration: 1000,
+              useNativeDriver: true,
+            }),
+          ]),
+        ])
+      );
+      pulse.start();
+      return () => {
+        pulse.stop();
+        pulseAnim.setValue(1);
+        pulseOpacity.setValue(0.8);
+      };
+    }
+  }, [isStartingSoon, pulseAnim, pulseOpacity]);
 
   const panResponder = React.useRef(
     PanResponder.create({
@@ -145,8 +209,20 @@ export default function EventCard({
         style={[
           styles.card,
           isSelected && styles.selectedCard,
+          isStartingSoon && {
+            borderWidth: 2,
+            borderColor: '#f97316', // orange-500
+            shadowColor: '#f97316',
+            shadowOffset: { width: 0, height: 0 },
+            shadowOpacity: isStartingSoon ? pulseOpacity : 0.3,
+            shadowRadius: 8,
+            elevation: 8,
+          },
           {
-            transform: [{ translateX }],
+            transform: [
+              { translateX },
+              { scale: isStartingSoon ? pulseAnim : 1 },
+            ],
           },
         ]}
         {...(onSkip || onAddToRoute ? panResponder.panHandlers : {})}

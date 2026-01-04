@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { MapPin, Clock, Navigation, Share2, Car, User } from 'lucide-react';
 import { MobileLayout } from '../MobileLayout';
 import { Event, zoneColors, zoneNames, getZoneDisplayName } from '../../data/mockData';
@@ -23,6 +23,9 @@ export function EventDetailScreen({
   const [distance, setDistance] = useState<{ miles: number; driveTime: number; walkTime: number } | null>(null);
   const [isLoadingDistance, setIsLoadingDistance] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
+  const [isTitleSticky, setIsTitleSticky] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const mainContentRef = useRef<HTMLElement>(null);
 
   // Calculate distance using Haversine formula
   const calculateDistance = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
@@ -89,6 +92,47 @@ export function EventDetailScreen({
     );
   }, [event]);
 
+  // Handle scroll to detect when title scrolls past
+  useEffect(() => {
+    const mainElement = document.querySelector('main.flex-1.overflow-y-auto') as HTMLElement;
+    if (!mainElement || !titleRef.current) return;
+
+    const handleScroll = () => {
+      const titleRect = titleRef.current?.getBoundingClientRect();
+      if (!titleRect) return;
+
+      // Check if title has scrolled past the top of the viewport
+      // Account for header height (approximately 60px)
+      // Use a small threshold for smoother transition
+      const headerHeight = 60;
+      const threshold = 10;
+      const isScrolledPast = titleRect.top < (headerHeight + threshold);
+
+      setIsTitleSticky(isScrolledPast);
+    };
+
+    // Use requestAnimationFrame for smoother scroll handling
+    let ticking = false;
+    const optimizedScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          handleScroll();
+          ticking = false;
+        });
+        ticking = true;
+      }
+    };
+
+    mainElement.addEventListener('scroll', optimizedScroll, { passive: true });
+    
+    // Initial check
+    handleScroll();
+
+    return () => {
+      mainElement.removeEventListener('scroll', optimizedScroll);
+    };
+  }, [event]);
+
   const handleShare = async () => {
     const shareData = {
       title: event.title,
@@ -122,10 +166,30 @@ export function EventDetailScreen({
     }
   };
 
+  const handleGetDirections = () => {
+    if (!event) {
+      alert('Error: Event information is not available');
+      return;
+    }
+    
+    if (!event.lat || !event.lng || isNaN(event.lat) || isNaN(event.lng)) {
+      alert('Error: Event location is not available');
+      return;
+    }
+
+    // Use Google Maps URL scheme that works on both web and mobile
+    // This will open Google Maps app on mobile devices if installed, or browser on desktop
+    const url = `https://www.google.com/maps/dir/?api=1&destination=${event.lat},${event.lng}`;
+    
+    // Open in new tab/window (or app on mobile)
+    window.open(url, '_blank');
+  };
+
   return (
     <MobileLayout
       showHeader={true}
-      headerTitle="Event Details"
+      headerTitle={isTitleSticky ? event.title : "Event Details"}
+      headerTitleClassName={isTitleSticky ? "text-lg font-bold text-gray-900 dark:text-white" : "text-xl font-semibold text-gray-900 dark:text-white"}
       showBackButton={true}
       onBack={onBack}
       showTabBar={false}
@@ -153,7 +217,12 @@ export function EventDetailScreen({
                 {getZoneDisplayName(event.zone, event.location)}
               </span>
             </div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
+            <h1 
+              ref={titleRef}
+              className={`text-2xl font-bold text-gray-900 dark:text-white mb-1 transition-all duration-300 ease-in-out ${
+                isTitleSticky ? 'opacity-0 -translate-y-2' : 'opacity-100 translate-y-0'
+              }`}
+            >
               {event.title}
             </h1>
           </div>
@@ -225,7 +294,10 @@ export function EventDetailScreen({
           )}
 
           {/* Get Directions Button */}
-          <button className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-3 px-4 rounded-lg font-medium hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl">
+          <button 
+            onClick={handleGetDirections}
+            className="w-full flex items-center justify-center gap-2 bg-transparent border-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400 py-3 px-4 rounded-lg font-medium hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-all shadow-md hover:shadow-lg"
+          >
             <Navigation className="w-5 h-5" />
             Get Directions
           </button>
@@ -252,7 +324,7 @@ export function EventDetailScreen({
         </div>
 
         {/* Fixed Bottom Actions */}
-        <div className="fixed bottom-0 left-0 right-0 max-w-md md:max-w-full mx-auto w-full bg-white dark:bg-[#1e2a3a] border-t border-gray-200 dark:border-[#2d4a6f] p-4 shadow-lg">
+        <div className="fixed bottom-0 left-0 right-0 w-full bg-white dark:bg-[#1e2a3a] border-t border-gray-200 dark:border-[#2d4a6f] p-4 shadow-lg">
           <div className="flex gap-3">
             {!isInRoute ? (
               <button

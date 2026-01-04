@@ -1,4 +1,5 @@
-node_modules
-.git
-.env.local
-*.log
+# Ignore public directory in local development
+# This prevents the frontend build from intercepting API routes
+public/
+public.backup/
+figma-export/dist/

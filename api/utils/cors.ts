@@ -1,10 +1,12 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
 const allowedOrigins = [
-  'http://localhost:8081',
-  'http://localhost:19006',
-  'http://localhost:19000',
-  'http://localhost:3000',
+  'http://localhost:5173', // Vite dev server (web frontend)
+  'http://localhost:5174', // Vite dev server (alternate port)
+  'http://localhost:8081', // Expo web
+  'http://localhost:19006', // Expo
+  'http://localhost:19000', // Expo
+  'http://localhost:3000', // API server / Next.js
   'https://ces-event-app-makersdarik.vercel.app',
   'https://go.thecesbible.com',
   'http://go.thecesbible.com',

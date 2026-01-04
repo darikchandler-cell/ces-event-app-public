@@ -142,14 +142,7 @@ export function useEvents(options: UseEventsOptions = {}) {
       console.log(`[useEvents] Starting fetch with filters:`, JSON.stringify(filters));
       console.log(`[useEvents] includeSkipped filter value:`, filters?.includeSkipped);
       
-      // #region agent log
-      fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'mobile/hooks/useEvents.ts:121',message:'Starting pagination fetch',data:{filters,includeSkipped:filters?.includeSkipped,isRefresh,maxPages},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix',hypothesisId:'A'})}).catch(()=>{});
-      // #endregion
-      
       do {
-        // #region agent log
-        fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'mobile/hooks/useEvents.ts:128',message:'Fetching page',data:{currentPage,totalPages,accumulated:allEvents.length,requestLimit:500,requestFilters:filters,includeSkipped:filters?.includeSkipped},timestamp:Date.now(),sessionId:'debug-session',runId:'post-fix',hypothesisId:'A'})}).catch(()=>{});
-        // #endregion
         
         const requestFilters = {
           ...filters,
@@ -178,10 +171,6 @@ export function useEvents(options: UseEventsOptions = {}) {
           console.log(`[useEvents] DIAGNOSTIC: totalInDatabase=${diagnostic.totalInDatabase}, totalMatchingFilters=${diagnostic.totalMatchingFilters}, filteredOut=${diagnostic.filteredOut}, skippedCount=${diagnostic.skippedEventsCount}, includeSkipped=${diagnostic.includeSkipped}`);
           console.log(`[useEvents] DIAGNOSTIC: If filteredOut (${diagnostic.filteredOut}) ≈ skippedCount (${diagnostic.skippedEventsCount}), skipped filter is excluding events`);
         }
-        
-        // #region agent log
-        fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'mobile/hooks/useEvents.ts:145',message:'Page response received',data:{currentPage,totalPages,eventsInResponse:response.events.length,responseTotal:totalEvents,responseLimit:(response as any).limit,responseHasMore:hasMore,accumulated:allEvents.length,diagnostic},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'A'})}).catch(()=>{});
-        // #endregion
         
         // CRITICAL FIX: Continue pagination until we've fetched ALL events
         // Don't stop based on totalPages alone - it might be calculated incorrectly
@@ -270,10 +259,6 @@ export function useEvents(options: UseEventsOptions = {}) {
       // Log final state for debugging
       console.log(`[useEvents] FINAL STATE: accumulated=${allEvents.length}, expectedTotal=${totalEvents}, pagesFetched=${currentPage}, totalPages=${totalPages}`);
       
-      // #region agent log
-      fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'mobile/hooks/useEvents.ts:176',message:'Pagination complete',data:{accumulated:allEvents.length,expectedTotal:totalEvents,pagesFetched:currentPage,totalPages,hasWarning:totalEvents>0&&totalEvents>allEvents.length},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'E'})}).catch(()=>{});
-      // #endregion
-      
       // Transform API response to Event type with validation
       const transformedEvents: Event[] = allEvents
         .filter((e: any) => e && e.id && e.title) // Filter out invalid events
@@ -300,10 +285,6 @@ export function useEvents(options: UseEventsOptions = {}) {
         });
 
       console.log(`[useEvents] Transformed ${transformedEvents.length} events, isRefresh: ${isRefresh}`);
-      
-      // #region agent log
-      fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'mobile/hooks/useEvents.ts:212',message:'Setting events state',data:{transformedEventsCount:transformedEvents.length,rawEventsCount:allEvents.length,isRefresh},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'E'})}).catch(()=>{});
-      // #endregion
       
       setEvents(transformedEvents);
       setLastSync(new Date());

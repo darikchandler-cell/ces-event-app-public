@@ -36,7 +36,7 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
         />
       </div>
 
-      <div className="h-full flex flex-col items-center justify-center p-6 max-w-md md:max-w-none mx-auto w-full relative">
+      <div className="h-full flex flex-col items-center justify-center p-6 w-full relative">
         <motion.div
         initial={{ opacity: 0, y: 30, scale: 0.95 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -130,7 +130,7 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
           onClick={onGetStarted}
           className="w-full bg-gradient-to-r from-purple-950 via-purple-900 to-purple-950 text-white font-semibold py-4 px-8 rounded-full shadow-lg hover:shadow-xl hover:from-purple-900 hover:via-purple-800 hover:to-purple-900 transition-all"
         >
-          Get Started
+          Go Party
         </motion.button>
 
         <motion.p

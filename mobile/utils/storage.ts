@@ -2,6 +2,30 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
 /**
+ * Check if localStorage is available and accessible
+ */
+const isLocalStorageAvailable = (): boolean => {
+  if (Platform.OS !== 'web') {
+    return false;
+  }
+  
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return false;
+  }
+  
+  try {
+    const testKey = '__storage_test__';
+    localStorage.setItem(testKey, 'test');
+    localStorage.removeItem(testKey);
+    return true;
+  } catch (e) {
+    // SecurityError in private browsing mode, or other errors
+    console.warn('⚠️ localStorage not available:', e);
+    return false;
+  }
+};
+
+/**
  * Cross-platform storage utility
  * Uses SecureStore on native, localStorage on web
  */
@@ -9,6 +33,10 @@ export const storage = {
   async getItem(key: string): Promise<string | null> {
     try {
       if (Platform.OS === 'web') {
+        if (!isLocalStorageAvailable()) {
+          console.warn('⚠️ localStorage not available, cannot get item:', key);
+          return null;
+        }
         const value = localStorage.getItem(key);
         return value;
       } else {
@@ -27,6 +55,9 @@ export const storage = {
     for (let attempt = 1; attempt <= retries; attempt++) {
       try {
         if (Platform.OS === 'web') {
+          if (!isLocalStorageAvailable()) {
+            throw new Error('localStorage not available');
+          }
           localStorage.setItem(key, value);
           // Verify it was stored
           const stored = localStorage.getItem(key);
@@ -63,6 +94,10 @@ export const storage = {
   async removeItem(key: string): Promise<void> {
     try {
       if (Platform.OS === 'web') {
+        if (!isLocalStorageAvailable()) {
+          console.warn('⚠️ localStorage not available, cannot remove item:', key);
+          return;
+        }
         localStorage.removeItem(key);
       } else {
         await SecureStore.deleteItemAsync(key);

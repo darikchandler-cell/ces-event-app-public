@@ -12,11 +12,13 @@ const Toaster = ({ limit = 1, toastOptions = {}, ...props }: ToasterProps) => {
       className="toaster group"
       limit={limit}
       toastOptions={{
-        duration: 1500,
+        duration: 3000, /* Standardized duration - 3 seconds */
         style: {
-          fontSize: '0.875rem',
-          padding: '0.5rem 0.75rem',
+          fontSize: '0.875rem', /* 14px - consistent with CSS */
+          padding: '0.75rem 1rem', /* Consistent with CSS */
           minHeight: 'auto',
+          width: '320px', /* Standardized width */
+          maxWidth: '320px', /* Standardized max width */
         },
         ...toastOptions,
       }}

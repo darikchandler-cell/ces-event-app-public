@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { Client } from '@googlemaps/google-maps-services-js';
-import { setCorsHeaders, handleCorsPreflight } from '../utils/cors';
+import { setCorsHeaders, handleCorsPreflight } from './utils/cors';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Set CORS headers for all requests
@@ -85,5 +85,4 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(500).json({ error: 'Failed to search for parking' });
   }
 }
-
 

@@ -215,11 +215,6 @@ export function EventsListScreen({
               <p className="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
                 {sortedEvents.length} {showStarredOnly ? 'priority' : searchQuery ? 'results' : 'events'}
               </p>
-              {sortedEvents.length === 12 && !searchQuery && !showStarredOnly && (
-                <span className="text-xs text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-900/20 px-2 py-0.5 rounded">
-                  ⚠️ Using mock data - Log in to see all 163 events
-                </span>
-              )}
             </div>
             <div className="flex items-center gap-2">
               <button

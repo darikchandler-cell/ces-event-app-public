@@ -158,7 +158,7 @@ export default function WelcomeScreen() {
           onPress={() => navigation.navigate('AccessCode')}
           activeOpacity={0.95}
         >
-          <Text style={styles.buttonText}>Get Started</Text>
+          <Text style={styles.buttonText}>Go Party</Text>
         </TouchableOpacity>
 
         {/* Powered by text */}

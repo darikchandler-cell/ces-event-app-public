@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   Alert,
   Platform,
   FlatList,
+  Animated,
 } from 'react-native';
 import Slider from '@react-native-community/slider';
 import { useNavigation } from '@react-navigation/native';
@@ -20,6 +21,192 @@ import { zoneColors, zoneNames } from '../../constants/colors';
 import { formatDistanceToNow } from 'date-fns';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useColorScheme } from 'react-native';
+import EventPreviewPopup from '../../components/EventPreviewPopup';
+
+// Component for pulsing event card in nearest events list
+function PulsingEventCard({ 
+  event, 
+  index, 
+  isDark, 
+  dynamicStyles, 
+  onNavigate, 
+  onDetails,
+  onPreview
+}: { 
+  event: Event & { distance: number; walkTime: number; driveTime: number };
+  index: number;
+  isDark: boolean;
+  dynamicStyles: any;
+  onNavigate: (event: Event) => void;
+  onDetails: (event: Event) => void;
+  onPreview: (event: Event) => void;
+}) {
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const pulseOpacity = useRef(new Animated.Value(0.8)).current;
+  
+  // Check if event is starting within the next 30 minutes
+  const isStartingSoon = useMemo(() => {
+    const now = new Date();
+    const startTime = new Date(event.startTime);
+    const diff = startTime.getTime() - now.getTime();
+    const minutesUntil = diff / (60 * 1000);
+    // Pulse if event starts within the next 30 minutes and hasn't started yet
+    return minutesUntil > 0 && minutesUntil <= 30;
+  }, [event.startTime]);
+  
+  // Start pulse animation if event is starting soon
+  useEffect(() => {
+    if (isStartingSoon) {
+      const pulse = Animated.loop(
+        Animated.parallel([
+          Animated.sequence([
+            Animated.timing(pulseAnim, {
+              toValue: 1.03,
+              duration: 1000,
+              useNativeDriver: true,
+            }),
+            Animated.timing(pulseAnim, {
+              toValue: 1,
+              duration: 1000,
+              useNativeDriver: true,
+            }),
+          ]),
+          Animated.sequence([
+            Animated.timing(pulseOpacity, {
+              toValue: 1,
+              duration: 1000,
+              useNativeDriver: true,
+            }),
+            Animated.timing(pulseOpacity, {
+              toValue: 0.8,
+              duration: 1000,
+              useNativeDriver: true,
+            }),
+          ]),
+        ])
+      );
+      pulse.start();
+      return () => {
+        pulse.stop();
+        pulseAnim.setValue(1);
+        pulseOpacity.setValue(0.8);
+      };
+    }
+  }, [isStartingSoon, pulseAnim, pulseOpacity]);
+
+  return (
+    <Animated.View
+      style={[
+        styles.eventCard,
+        dynamicStyles.eventCard,
+        isStartingSoon && {
+          borderWidth: 2,
+          borderColor: '#f97316', // orange-500
+          shadowColor: '#f97316',
+          shadowOffset: { width: 0, height: 0 },
+          shadowOpacity: pulseOpacity,
+          shadowRadius: 8,
+          elevation: 8,
+        },
+        {
+          transform: [
+            { scale: isStartingSoon ? pulseAnim : 1 },
+          ],
+        },
+      ]}
+    >
+      {/* Rank Badge - Matching Figma */}
+      <View style={styles.rankBadge}>
+        <Text style={styles.rankBadgeText}>{index + 1}</Text>
+      </View>
+
+      {/* Zone Color Bar - Matching Figma */}
+      <View
+        style={[
+          styles.zoneBar,
+          { backgroundColor: zoneColors[event.zone] || zoneColors['off-strip'] },
+        ]}
+      />
+
+      <View style={styles.eventCardContent}>
+        {/* Title & Zone - Matching Figma */}
+        <View style={styles.eventHeader}>
+          <View style={styles.zoneRow}>
+            <View
+              style={[
+                styles.zoneDot,
+                { backgroundColor: zoneColors[event.zone] || zoneColors['off-strip'] },
+              ]}
+            />
+            <Text style={[styles.zoneText, dynamicStyles.zoneText]}>
+              {(() => {
+                if (event.zone === 'convention' && event.location) {
+                  const locationLower = event.location.toLowerCase();
+                  if (locationLower.includes('lvcc') || locationLower.includes('las vegas convention center')) {
+                    return 'LVCC';
+                  }
+                }
+                return zoneNames[event.zone] || 'Off-Strip';
+              })()}
+            </Text>
+          </View>
+          <Text style={[styles.eventTitle, dynamicStyles.eventTitle]} numberOfLines={2}>
+            {event.title}
+          </Text>
+        </View>
+
+        {/* Location & Time - Matching Figma */}
+        <View style={styles.eventInfo}>
+          <View style={styles.infoRow}>
+            <Ionicons name="location-outline" size={16} color={isDark ? '#9ca3af' : '#4b5563'} />
+            <Text style={[styles.infoText, dynamicStyles.infoText]} numberOfLines={1}>
+              {event.location}
+            </Text>
+          </View>
+          <View style={styles.infoRow}>
+            <Ionicons name="time-outline" size={16} color="#2563eb" />
+            <Text style={styles.infoTextHighlight}>
+              Starts {formatDistanceToNow(new Date(event.startTime), { addSuffix: true })}
+            </Text>
+          </View>
+        </View>
+
+        {/* Distance Info - Matching Figma */}
+        <View style={[styles.distanceInfo, dynamicStyles.distanceInfo]}>
+          <View style={styles.distanceItem}>
+            <Text style={[styles.distanceLabel, dynamicStyles.distanceLabel]}>Distance</Text>
+            <Text style={[styles.distanceValue, dynamicStyles.distanceValue]}>
+              {event.distance.toFixed(1)} miles
+            </Text>
+          </View>
+          <View style={styles.distanceItem}>
+            <Text style={[styles.distanceLabel, dynamicStyles.distanceLabel]}>Drive Time</Text>
+            <Text style={[styles.distanceValue, dynamicStyles.distanceValue]}>
+              {event.driveTime} min
+            </Text>
+          </View>
+        </View>
+
+        {/* Actions - Matching Figma */}
+        <View style={styles.actions}>
+          <TouchableOpacity
+            style={styles.navigateButton}
+            onPress={() => onNavigate(event)}
+          >
+            <Ionicons name="navigate" size={16} color="#ffffff" />
+            <Text style={styles.navigateButtonText}>Navigate</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.detailsButton, dynamicStyles.detailsButton]}
+            onPress={() => onPreview(event)}
+          >
+            <Text style={[styles.detailsButtonText, dynamicStyles.detailsButtonText]}>Details</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Animated.View>
+  );
+}
 
 export default function NearestEventScreen() {
   const navigation = useNavigation();
@@ -29,6 +216,8 @@ export default function NearestEventScreen() {
   const [nearbyEvents, setNearbyEvents] = useState<Array<Event & { distance: number; walkTime: number; driveTime: number }>>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [proximityRadius, setProximityRadius] = useState(5);
+  const [previewEvent, setPreviewEvent] = useState<Event | null>(null);
+  const [showPreviewPopup, setShowPreviewPopup] = useState(false);
 
   const isDark = theme.colors.background === '#111827' || (theme.mode === 'auto' && systemColorScheme === 'dark');
   const dynamicStyles = getDynamicStyles(isDark);
@@ -241,99 +430,20 @@ export default function NearestEventScreen() {
           </>
         }
         renderItem={({ item, index }) => (
-          <View style={[styles.eventCard, dynamicStyles.eventCard]}>
-            {/* Rank Badge - Matching Figma */}
-            <View style={styles.rankBadge}>
-              <Text style={styles.rankBadgeText}>{index + 1}</Text>
-            </View>
-
-            {/* Zone Color Bar - Matching Figma */}
-            <View
-              style={[
-                styles.zoneBar,
-                { backgroundColor: zoneColors[item.zone] || zoneColors['off-strip'] },
-              ]}
-            />
-
-            <View style={styles.eventCardContent}>
-              {/* Title & Zone - Matching Figma */}
-              <View style={styles.eventHeader}>
-                <View style={styles.zoneRow}>
-                  <View
-                    style={[
-                      styles.zoneDot,
-                      { backgroundColor: zoneColors[item.zone] || zoneColors['off-strip'] },
-                    ]}
-                  />
-                  <Text style={[styles.zoneText, dynamicStyles.zoneText]}>
-                    {(() => {
-                      if (item.zone === 'convention' && item.location) {
-                        const locationLower = item.location.toLowerCase();
-                        if (locationLower.includes('lvcc') || locationLower.includes('las vegas convention center')) {
-                          return 'LVCC';
-                        }
-                      }
-                      return zoneNames[item.zone] || 'Off-Strip';
-                    })()}
-                  </Text>
-                </View>
-                <Text style={[styles.eventTitle, dynamicStyles.eventTitle]} numberOfLines={2}>
-                  {item.title}
-                </Text>
-              </View>
-
-              {/* Location & Time - Matching Figma */}
-              <View style={styles.eventInfo}>
-                <View style={styles.infoRow}>
-                  <Ionicons name="location-outline" size={16} color={isDark ? '#9ca3af' : '#4b5563'} />
-                  <Text style={[styles.infoText, dynamicStyles.infoText]} numberOfLines={1}>
-                    {item.location}
-                  </Text>
-                </View>
-                <View style={styles.infoRow}>
-                  <Ionicons name="time-outline" size={16} color="#2563eb" />
-                  <Text style={styles.infoTextHighlight}>
-                    Starts {formatDistanceToNow(new Date(item.startTime), { addSuffix: true })}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Distance Info - Matching Figma */}
-              <View style={[styles.distanceInfo, dynamicStyles.distanceInfo]}>
-                <View style={styles.distanceItem}>
-                  <Text style={[styles.distanceLabel, dynamicStyles.distanceLabel]}>Distance</Text>
-                  <Text style={[styles.distanceValue, dynamicStyles.distanceValue]}>
-                    {item.distance.toFixed(1)} miles
-                  </Text>
-                </View>
-                <View style={styles.distanceItem}>
-                  <Text style={[styles.distanceLabel, dynamicStyles.distanceLabel]}>Drive Time</Text>
-                  <Text style={[styles.distanceValue, dynamicStyles.distanceValue]}>
-                    {item.driveTime} min
-                  </Text>
-                </View>
-              </View>
-
-              {/* Actions - Matching Figma */}
-              <View style={styles.actions}>
-                <TouchableOpacity
-                  style={styles.navigateButton}
-                  onPress={() => handleNavigate(item)}
-                >
-                  <Ionicons name="navigate" size={16} color="#ffffff" />
-                  <Text style={styles.navigateButtonText}>Navigate</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.detailsButton, dynamicStyles.detailsButton]}
-                  onPress={() => {
-                    (navigation as any).navigate('EventDetail', { event: item });
-                  }}
-                >
-                  <Text style={[styles.detailsButtonText, dynamicStyles.detailsButtonText]}>Details</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
+          <PulsingEventCard
+            event={item}
+            index={index}
+            isDark={isDark}
+            dynamicStyles={dynamicStyles}
+            onNavigate={handleNavigate}
+            onDetails={(event) => {
+              (navigation as any).navigate('EventDetail', { event });
+            }}
+            onPreview={(event) => {
+              setPreviewEvent(event);
+              setShowPreviewPopup(true);
+            }}
+          />
         )}
         ListEmptyComponent={
           <View style={[styles.emptyContainer, dynamicStyles.emptyContainer]}>
@@ -344,6 +454,20 @@ export default function NearestEventScreen() {
             </Text>
           </View>
         }
+      />
+      <EventPreviewPopup
+        event={previewEvent}
+        visible={showPreviewPopup}
+        onClose={() => {
+          setShowPreviewPopup(false);
+          setPreviewEvent(null);
+        }}
+        onView={() => {
+          if (previewEvent) {
+            (navigation as any).navigate('EventDetail', { event: previewEvent });
+          }
+        }}
+        isDark={isDark}
       />
     </View>
   );

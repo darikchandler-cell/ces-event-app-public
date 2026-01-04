@@ -147,7 +147,7 @@ export default function EmailRegistrationScreen() {
             <Text style={[styles.footerText, dynamicStyles.footerText]}>
               Already have an account?{' '}
             </Text>
-            <TouchableOpacity onPress={() => navigation.navigate('EmailSignIn')}>
+            <TouchableOpacity onPress={() => navigation.navigate('EmailSignIn', {})}>
               <Text style={styles.footerLink}>Sign In</Text>
             </TouchableOpacity>
           </View>
