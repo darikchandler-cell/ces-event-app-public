@@ -23,6 +23,7 @@ import SettingsScreen from './app/tabs/SettingsScreen';
 // Context
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
+import { ToastProvider } from './contexts/ToastContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { analytics } from './services/analytics';
 
@@ -240,10 +241,12 @@ export default function App() {
     <ErrorBoundary>
       <ThemeProvider>
         <SafeAreaProvider>
-          <AuthProvider>
-            <AppNavigator />
-      <StatusBar style="auto" />
-          </AuthProvider>
+          <ToastProvider>
+            <AuthProvider>
+              <AppNavigator />
+              <StatusBar style="auto" />
+            </AuthProvider>
+          </ToastProvider>
         </SafeAreaProvider>
       </ThemeProvider>
     </ErrorBoundary>

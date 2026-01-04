@@ -9,10 +9,12 @@ import {
   Alert,
   TextInput,
   ScrollView,
+  Platform,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { useEvents } from '../../hooks/useEvents';
 import { apiService } from '../../services/api';
 import EventCard from '../../components/EventCard';
@@ -24,6 +26,7 @@ import { analytics } from '../../services/analytics';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { MainTabParamList } from '../../types/navigation';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useToast } from '../../contexts/ToastContext';
 import { useColorScheme } from 'react-native';
 import { isSameDay, isTomorrow, startOfDay, endOfDay } from 'date-fns';
 import { selectSmartRoute, SmartRouteResult } from '../../utils/smartRouteSelector';
@@ -44,6 +47,7 @@ export default function RoutePlanningScreen() {
   const tabNavigation = useNavigation<TabNavigationProp>();
   const route = useRoute();
   const { theme } = useTheme();
+  const { showToast } = useToast();
   const systemColorScheme = useColorScheme();
   const { events } = useEvents({ autoSync: true });
   const [selectedEventIds, setSelectedEventIds] = useState<Set<string>>(new Set());
@@ -179,6 +183,9 @@ export default function RoutePlanningScreen() {
   }, [events, searchQuery, selectedZone, selectedDate, showStarredOnly, groupingMode]);
 
   const toggleEventSelection = (eventId: string) => {
+    if (Platform.OS !== 'web') {
+      Haptics.selectionAsync();
+    }
     const newSelection = new Set(selectedEventIds);
     if (newSelection.has(eventId)) {
       newSelection.delete(eventId);
@@ -191,6 +198,9 @@ export default function RoutePlanningScreen() {
   };
 
   const handleSelectAll = () => {
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
     const allEventIds = new Set<string>();
     filteredAndGroupedEvents.forEach((group) => {
       group.events.forEach((event) => allEventIds.add(event.id));
@@ -199,10 +209,16 @@ export default function RoutePlanningScreen() {
   };
 
   const handleDeselectAll = () => {
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
     setSelectedEventIds(new Set());
   };
 
   const handleQuickSelect = (zone: StripZone) => {
+    if (Platform.OS !== 'web') {
+      Haptics.selectionAsync();
+    }
     const zoneEvents = events.filter((e) => e.zone === zone);
     const newSelection = new Set(selectedEventIds);
     zoneEvents.forEach((e) => {
@@ -226,6 +242,9 @@ export default function RoutePlanningScreen() {
   };
 
   const handleSmartRoute = async (mode: 'auto-select' | 'suggest') => {
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    }
     setIsSmartRouting(true);
     setShowSmartRouteMenu(false);
     
@@ -245,18 +264,28 @@ export default function RoutePlanningScreen() {
           newSelection.add(event.id);
         });
         setSelectedEventIds(newSelection);
-        Alert.alert(
-          'Smart Route',
-          `Selected ${result.selectedEvents.length} events that fit your schedule with minimum 15 minutes at each.`,
-          [{ text: 'OK' }]
+        if (Platform.OS !== 'web') {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        }
+        showToast(
+          `Selected ${result.selectedEvents.length} events for smart route`,
+          'success',
+          4000
         );
       } else {
         // Show suggestions for user review
         setShowSmartRouteSuggestions(true);
+        if (Platform.OS !== 'web') {
+          Haptics.selectionAsync();
+        }
+        showToast('Smart route suggestions ready', 'info');
       }
     } catch (error: any) {
       console.error('Smart Route error:', error);
-      Alert.alert('Error', error.message || 'Failed to generate smart route');
+      if (Platform.OS !== 'web') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      }
+      showToast(error.message || 'Failed to generate smart route', 'error');
     } finally {
       setIsSmartRouting(false);
     }
@@ -280,6 +309,9 @@ export default function RoutePlanningScreen() {
   const handleOptimize = async () => {
     if (selectedEventIds.size === 0) return;
 
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    }
     setIsOptimizing(true);
     try {
       const result = await apiService.optimizeRoute(Array.from(selectedEventIds));
@@ -291,6 +323,14 @@ export default function RoutePlanningScreen() {
       
       setOptimizedRoute(result);
       
+      if (Platform.OS !== 'web') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+      
+      const savings = result.efficiencySavings || 0;
+      const savingsText = savings > 0 ? ` (saves ${Math.round(savings)} min)` : '';
+      showToast(`Route optimized${savingsText}`, 'success', 4000);
+      
       // Track analytics
       analytics.trackRouteOptimization(
         selectedEventIds.size,
@@ -299,7 +339,10 @@ export default function RoutePlanningScreen() {
       );
     } catch (error: any) {
       console.error('Route optimization error:', error);
-      Alert.alert('Error', error.message || 'Failed to optimize route');
+      if (Platform.OS !== 'web') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      }
+      showToast(error.message || 'Failed to optimize route', 'error');
     } finally {
       setIsOptimizing(false);
     }
@@ -578,9 +621,20 @@ export default function RoutePlanningScreen() {
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Ionicons name="search-outline" size={48} color={isDark ? '#6b7280' : '#9ca3af'} />
-            <Text style={[styles.emptyText, dynamicStyles.emptyText]}>No events found</Text>
-            <Text style={[styles.emptySubtext, dynamicStyles.emptySubtext]}>Try adjusting your filters</Text>
+            <Ionicons 
+              name={searchQuery.trim().length > 0 ? "search-outline" : "calendar-outline"} 
+              size={64} 
+              color={isDark ? '#6b7280' : '#9ca3af'} 
+              style={styles.emptyIcon} 
+            />
+            <Text style={[styles.emptyText, dynamicStyles.emptyText]}>
+              {searchQuery.trim().length > 0 ? 'No events found' : 'No events available'}
+            </Text>
+            <Text style={[styles.emptySubtext, dynamicStyles.emptySubtext]}>
+              {searchQuery.trim().length > 0 
+                ? `No events match "${searchQuery}". Try different search terms or adjust filters.`
+                : 'Try adjusting your filters or select events from the Events tab'}
+            </Text>
           </View>
         }
         ListFooterComponent={
@@ -973,17 +1027,25 @@ const styles = StyleSheet.create({
   emptyContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 48,
+    paddingVertical: 64,
+    paddingHorizontal: 32,
+  },
+  emptyIcon: {
+    marginBottom: 16,
+    opacity: 0.5,
   },
   emptyText: {
     fontSize: 18,
     fontWeight: '600',
     marginTop: 16,
+    textAlign: 'center',
   },
   emptySubtext: {
     fontSize: 14,
     marginTop: 8,
     color: '#9ca3af',
+    textAlign: 'center',
+    paddingHorizontal: 16,
   },
   routePreview: {
     borderRadius: 8,

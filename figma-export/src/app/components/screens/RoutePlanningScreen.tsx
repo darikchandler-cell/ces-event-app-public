@@ -4,8 +4,8 @@ import { MobileLayout } from '../MobileLayout';
 import { EventCard } from '../EventCard';
 import { Event, zoneNames, StripZone } from '../../data/mockData';
 import { isSameDay, differenceInMinutes } from 'date-fns';
-import { ThemeToggle } from '../ThemeToggle';
 import { AddEventButton } from '../AddEventButton';
+import { MenuButton } from '../MenuButton';
 import { AddEventModal } from '../AddEventModal';
 import { QuickSelectFilterPopup } from '../QuickSelectFilterPopup';
 
@@ -19,6 +19,8 @@ interface RoutePlanningScreenProps {
   onViewOnMap: () => void;
   currentTab: 'events' | 'map' | 'plan' | 'notifications' | 'settings';
   onTabChange: (tab: 'events' | 'map' | 'plan' | 'notifications' | 'settings') => void;
+  onSignOut?: () => void;
+  onSettingsClick?: () => void;
 }
 
 export function RoutePlanningScreen({
@@ -30,10 +32,14 @@ export function RoutePlanningScreen({
   onOptimizeRoute,
   onViewOnMap,
   currentTab,
-  onTabChange
+  onTabChange,
+  onSignOut,
+  onSettingsClick
 }: RoutePlanningScreenProps) {
   const [showQuickSelectPopup, setShowQuickSelectPopup] = useState(false);
   const [displayedEvents, setDisplayedEvents] = useState<Event[]>(events);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [showAddEventModal, setShowAddEventModal] = useState(false);
 
   const selectedEventObjects = events.filter(e => selectedEvents.includes(e.id));
   
@@ -100,18 +106,17 @@ export function RoutePlanningScreen({
       onTabChange={onTabChange}
       headerTitle="Plan Your Route"
       showHeader={true}
-      headerActions={
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-        </div>
-      }
+      onSignOut={onSignOut}
+      onSettingsClick={onSettingsClick}
+      isMenuOpen={isMenuOpen}
+      onMenuToggle={setIsMenuOpen}
     >
       <div className="p-4 space-y-4 pb-24">
         {/* Quick Select Actions */}
         <div className="flex items-center justify-between">
           <button
             onClick={() => setShowQuickSelectPopup(true)}
-            className="text-sm text-blue-600 dark:text-blue-400 font-medium hover:underline"
+            className="text-sm text-blue-600 dark:text-gray-400 font-medium hover:underline"
           >
             Show Quick Select
           </button>
@@ -171,7 +176,7 @@ export function RoutePlanningScreen({
                         });
                       }
                     }}
-                    className="text-sm text-blue-600 dark:text-blue-400 font-medium hover:underline"
+                    className="text-sm text-blue-600 dark:text-gray-400 font-medium hover:underline"
                   >
                     Select All
                   </button>
@@ -209,7 +214,7 @@ export function RoutePlanningScreen({
                       className={`w-5 h-5 border-2 rounded flex items-center justify-center transition-colors cursor-pointer ${
                         isSelected
                           ? 'bg-blue-600 border-blue-600'
-                          : 'border-gray-300 dark:border-[#1e3a5f]'
+                          : 'border-gray-300 dark:border-gray-700'
                       }`}
                     >
                       {isSelected && <Check className="w-3.5 h-3.5 text-white" />}
@@ -230,7 +235,7 @@ export function RoutePlanningScreen({
 
         {/* Selected Events Preview */}
         {selectedEvents.length > 0 && (
-          <div className="bg-gray-50 dark:bg-[#1e2a3a] rounded-lg p-4">
+          <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-4">
             <h3 className="font-semibold text-gray-900 dark:text-white mb-3">
               Your Route Preview
             </h3>
@@ -265,7 +270,7 @@ export function RoutePlanningScreen({
               </button>
               <button
                 onClick={onViewOnMap}
-                className="w-full border border-gray-300 dark:border-[#1e3a5f] text-gray-700 dark:text-gray-300 py-2.5 px-4 rounded-lg font-medium hover:bg-gray-100 dark:hover:bg-[#1e3a5f] transition-colors flex items-center justify-center gap-2"
+                className="w-full border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 py-2.5 px-4 rounded-lg font-medium hover:bg-gray-100 dark:hover:bg-[#1e3a5f] transition-colors flex items-center justify-center gap-2"
               >
                 <MapIcon className="w-4 h-4" />
                 View on Map
@@ -284,6 +289,20 @@ export function RoutePlanningScreen({
           selectedEvents={selectedEvents}
         />
       )}
+
+      {/* Add Event Modal */}
+      <AddEventModal
+        isOpen={showAddEventModal}
+        onClose={() => setShowAddEventModal(false)}
+        onSuccess={() => {
+          // Refresh events list after successful creation
+          window.dispatchEvent(new CustomEvent('refreshEvents'));
+        }}
+      />
+
+      {/* Floating Button Pair */}
+      <MenuButton onClick={() => setIsMenuOpen(true)} />
+      <AddEventButton onClick={() => setShowAddEventModal(true)} />
     </MobileLayout>
   );
 }

@@ -3,8 +3,8 @@ import { MapPin, Navigation as NavigationIcon, Route as RouteIcon, Locate, Parki
 import { MobileLayout } from '../MobileLayout';
 import { Event, zoneColors, parkingLocations } from '../../data/mockData';
 import { EventCard } from '../EventCard';
-import { ThemeToggle } from '../ThemeToggle';
 import { AddEventButton } from '../AddEventButton';
+import { MenuButton } from '../MenuButton';
 import { AddEventModal } from '../AddEventModal';
 import { EventPreviewPopup } from '../EventPreviewPopup';
 
@@ -23,6 +23,8 @@ interface MapScreenProps {
   onFindNearestEvent: () => void;
   currentTab: 'events' | 'map' | 'plan' | 'notifications' | 'settings';
   onTabChange: (tab: 'events' | 'map' | 'plan' | 'notifications' | 'settings') => void;
+  onSignOut?: () => void;
+  onSettingsClick?: () => void;
 }
 
 // Dark mode map styles
@@ -123,21 +125,29 @@ export function MapScreen({
   onOptimizeRoute,
   onFindNearestEvent,
   currentTab,
-  onTabChange
+  onTabChange,
+  onSignOut,
+  onSettingsClick
 }: MapScreenProps) {
   const [showBottomSheet, setShowBottomSheet] = useState(true);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [mapLoaded, setMapLoaded] = useState(false);
+  const [mapError, setMapError] = useState<string | null>(null);
   const [previewEvent, setPreviewEvent] = useState<Event | null>(null);
   const [showPreviewPopup, setShowPreviewPopup] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [showAddEventModal, setShowAddEventModal] = useState(false);
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
+  const markerToEventMap = useRef<Map<any, Event>>(new Map()); // Map to track marker -> event relationship
   const parkingMarkersRef = useRef<any[]>([]);
   const currentLocationMarkerRef = useRef<any>(null);
   const routePolylineRef = useRef<any>(null);
   const routeCirclesRef = useRef<any[]>([]);
   const observerRef = useRef<MutationObserver | null>(null);
+  const resizeObserverRef = useRef<ResizeObserver | null>(null);
+  const initializationAttemptedRef = useRef<boolean>(false);
   
   // Default center: Las Vegas Strip
   const defaultCenter = { lat: 36.1147, lng: -115.1728 };
@@ -146,175 +156,267 @@ export function MapScreen({
   const totalDistance = routeEventObjects.length > 1 ? routeEventObjects.length * 2.5 : 0;
   const totalTime = routeEventObjects.length > 1 ? routeEventObjects.length * 35 : 0;
 
-  // Initialize Google Maps
+  // Initialize Google Maps (only once)
   useEffect(() => {
     const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || 'REDACTED_GOOGLE_API_KEY';
 
     function initializeMap() {
-      if (!mapRef.current || !window.google) return;
-
-      // Detect dark mode
-      const isDarkMode = document.documentElement.classList.contains('dark') ||
-        window.matchMedia('(prefers-color-scheme: dark)').matches;
-
-      // Create map centered on Las Vegas Strip
-      const map = new window.google.maps.Map(mapRef.current, {
-        center: defaultCenter,
-        zoom: 13,
-        mapTypeControl: false,
-        streetViewControl: false,
-        fullscreenControl: false,
-        zoomControl: false,
-        gestureHandling: 'greedy',
-        styles: isDarkMode ? darkMapStyles : lightMapStyles
-      });
-
-      mapInstanceRef.current = map;
-      setMapLoaded(true);
-
-      // Add current location marker (Las Vegas Strip area)
-      currentLocationMarkerRef.current = new window.google.maps.Marker({
-        position: defaultCenter,
-        map: map,
-        icon: {
-          path: window.google.maps.SymbolPath.CIRCLE,
-          scale: 8,
-          fillColor: '#3B82F6',
-          fillOpacity: 1,
-          strokeColor: '#FFFFFF',
-          strokeWeight: 3
-        },
-        title: 'Current Location',
-        zIndex: 1000
-      });
-
-      // Add pulsing animation for current location
-      const pulseMarker = new window.google.maps.Circle({
-        strokeColor: '#3B82F6',
-        strokeOpacity: 0.8,
-        strokeWeight: 2,
-        fillColor: '#3B82F6',
-        fillOpacity: 0.35,
-        map: map,
-        center: defaultCenter,
-        radius: 500,
-        zIndex: 999
-      });
-
-      // Add event markers
-      markersRef.current = events.map((event) => {
-        const isInRoute = routeEvents.includes(event.id);
-        const marker = new window.google.maps.Marker({
-          position: { lat: event.lat, lng: event.lng },
-          map: map,
-          title: event.title,
-          icon: {
-            path: window.google.maps.SymbolPath.CIRCLE,
-            scale: 10,
-            fillColor: zoneColors[event.zone],
-            fillOpacity: 1,
-            strokeColor: '#FFFFFF',
-            strokeWeight: 2
-          },
-          zIndex: isInRoute ? 100 : 50
-        });
-
-        // Add click listener - show preview popup instead of going directly to detail
-        marker.addListener('click', () => {
-          setPreviewEvent(event);
-          setShowPreviewPopup(true);
-        });
-
-        // Note: Route circles will be added in updateRoute function
-
-        return marker;
-      });
-
-      // Add parking markers only when there are events
-      if (events.length > 0) {
-        parkingMarkersRef.current = parkingLocations.map((parking) => {
-          const marker = new window.google.maps.Marker({
-            position: { lat: parking.lat, lng: parking.lng },
-            map: map,
-            title: parking.name,
-            icon: {
-              path: window.google.maps.SymbolPath.CIRCLE,
-              scale: 8,
-              fillColor: '#10B981',
-              fillOpacity: 1,
-              strokeColor: '#FFFFFF',
-              strokeWeight: 2
-            },
-            zIndex: 30
-          });
-          return marker;
-        });
-      } else {
-        parkingMarkersRef.current = [];
+      if (!mapRef.current) {
+        console.error('Map container ref is not available');
+        return;
       }
 
-      // Watch for theme changes
-      const observer = new MutationObserver(() => {
-        const isDark = document.documentElement.classList.contains('dark') ||
+      if (!window.google || !window.google.maps) {
+        console.error('Google Maps API is not loaded');
+        return;
+      }
+
+      // Ensure map container has dimensions
+      const container = mapRef.current;
+      if (!container) {
+        console.error('Map container is null');
+        return;
+      }
+
+      // Check if container has dimensions, if not wait for layout
+      if (container.offsetWidth === 0 || container.offsetHeight === 0) {
+        console.warn('Map container has no dimensions, retrying in 100ms...', {
+          width: container.offsetWidth,
+          height: container.offsetHeight
+        });
+        setTimeout(initializeMap, 100);
+        return;
+      }
+
+      // Don't reinitialize if map already exists
+      if (mapInstanceRef.current) {
+        console.log('[MapScreen] Map already initialized, skipping...');
+        return;
+      }
+
+      try {
+        // Detect dark mode
+        const isDarkMode = document.documentElement.classList.contains('dark') ||
           window.matchMedia('(prefers-color-scheme: dark)').matches;
-        if (mapInstanceRef.current) {
-          mapInstanceRef.current.setOptions({
-            styles: isDark ? darkMapStyles : lightMapStyles
-          });
-        }
-      });
 
-      observer.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['class']
-      });
+        // Create map centered on Las Vegas Strip
+        const map = new window.google.maps.Map(container, {
+          center: defaultCenter,
+          zoom: 13,
+          mapTypeControl: false,
+          streetViewControl: false,
+          fullscreenControl: false,
+          zoomControl: false,
+          gestureHandling: 'greedy',
+          styles: isDarkMode ? darkMapStyles : lightMapStyles
+        });
 
-      observerRef.current = observer;
+        mapInstanceRef.current = map;
+        console.log('[MapScreen] Google Maps initialized successfully');
+        setMapLoaded(true);
+
+        // Add current location marker (Las Vegas Strip area)
+        currentLocationMarkerRef.current = new window.google.maps.Marker({
+          position: defaultCenter,
+          map: map,
+          icon: {
+            path: window.google.maps.SymbolPath.CIRCLE,
+            scale: 8,
+            fillColor: '#3B82F6',
+            fillOpacity: 1,
+            strokeColor: '#FFFFFF',
+            strokeWeight: 3
+          },
+          title: 'Current Location',
+          zIndex: 1000
+        });
+
+        // Add pulsing animation for current location
+        const pulseMarker = new window.google.maps.Circle({
+          strokeColor: '#3B82F6',
+          strokeOpacity: 0.8,
+          strokeWeight: 2,
+          fillColor: '#3B82F6',
+          fillOpacity: 0.35,
+          map: map,
+          center: defaultCenter,
+          radius: 500,
+          zIndex: 999
+        });
+
+        // Watch for theme changes
+        const observer = new MutationObserver(() => {
+          const isDark = document.documentElement.classList.contains('dark') ||
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (mapInstanceRef.current) {
+            mapInstanceRef.current.setOptions({
+              styles: isDark ? darkMapStyles : lightMapStyles
+            });
+          }
+        });
+
+        observer.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ['class']
+        });
+
+        observerRef.current = observer;
+      } catch (error) {
+        console.error('Error initializing Google Maps:', error);
+        setMapError('Failed to initialize map. Please refresh the page.');
+      }
     }
 
     // Check if Google Maps is already loaded
     if (window.google && window.google.maps) {
-      initializeMap();
+      console.log('[MapScreen] Google Maps API already loaded, initializing map...');
+      // Small delay to ensure DOM is ready
+      setTimeout(initializeMap, 100);
     } else {
       // Load Google Maps script if not already loaded
       const existingScript = document.querySelector('script[src*="maps.googleapis.com"]');
       if (existingScript) {
-        existingScript.addEventListener('load', initializeMap);
+        console.log('[MapScreen] Google Maps script found, waiting for load...');
+        existingScript.addEventListener('load', () => {
+          console.log('[MapScreen] Existing Google Maps script loaded');
+          setTimeout(initializeMap, 100);
+        });
+        // Also check if it's already loaded
+        if (window.google && window.google.maps) {
+          setTimeout(initializeMap, 100);
+        }
       } else {
+        console.log('[MapScreen] Loading Google Maps API script...');
         const script = document.createElement('script');
         script.src = `https://maps.googleapis.com/maps/api/js?key=${API_KEY}&libraries=places,geometry`;
         script.async = true;
         script.defer = true;
-        script.onload = initializeMap;
-        script.onerror = () => {
-          console.error('Failed to load Google Maps API');
+        script.onload = () => {
+          console.log('[MapScreen] Google Maps API script loaded successfully');
+          setTimeout(initializeMap, 100);
+        };
+        script.onerror = (error) => {
+          console.error('[MapScreen] Failed to load Google Maps API:', error);
+          console.error('[MapScreen] API Key used:', API_KEY ? `${API_KEY.substring(0, 10)}...` : 'NOT SET');
+          setMapError('Failed to load Google Maps. Please check your API key and network connection.');
         };
         document.head.appendChild(script);
       }
     }
 
     return () => {
-      // Cleanup
-      markersRef.current.forEach(marker => marker.setMap(null));
-      parkingMarkersRef.current.forEach(marker => marker.setMap(null));
-      routeCirclesRef.current.forEach(circle => circle.setMap(null));
-      if (currentLocationMarkerRef.current) {
-        currentLocationMarkerRef.current.setMap(null);
-      }
-      if (routePolylineRef.current) {
-        routePolylineRef.current.setMap(null);
-      }
+      // Cleanup only on unmount
       if (observerRef.current) {
         observerRef.current.disconnect();
       }
     };
-  }, [events, routeEvents, onEventClick]);
+  }, []); // Only run once on mount
+
+  // Update markers when events change (after map is loaded)
+  useEffect(() => {
+    if (!mapLoaded || !mapInstanceRef.current || !window.google) {
+      console.log('[MapScreen] Map not ready yet, waiting...', { mapLoaded, hasMap: !!mapInstanceRef.current, hasGoogle: !!window.google });
+      return;
+    }
+
+    console.log(`[MapScreen] Updating markers for ${events.length} events`);
+
+    // Remove existing markers
+    markersRef.current.forEach(marker => marker.setMap(null));
+    markerToEventMap.current.clear();
+
+    // Filter events with valid coordinates (Las Vegas area: lat ~36.1, lng ~-115.2)
+    // Valid coordinates should be: lat between 35-37, lng between -116 to -114
+    const eventsWithValidCoords = events.filter((event) => {
+      const hasValidLat = event.lat && !isNaN(event.lat) && event.lat !== 0 && event.lat >= 35 && event.lat <= 37;
+      const hasValidLng = event.lng && !isNaN(event.lng) && event.lng !== 0 && event.lng >= -116 && event.lng <= -114;
+      return hasValidLat && hasValidLng;
+    });
+
+    console.log(`[MapScreen] Total events: ${events.length}, Events with valid coordinates: ${eventsWithValidCoords.length}`);
+    
+    if (events.length > eventsWithValidCoords.length) {
+      const invalidEvents = events.length - eventsWithValidCoords.length;
+      console.warn(`[MapScreen] ⚠️ ${invalidEvents} events have invalid or missing coordinates and will not be displayed on the map`);
+      // Log some examples of invalid events
+      const invalidExamples = events
+        .filter(e => {
+          const hasValidLat = e.lat && !isNaN(e.lat) && e.lat !== 0 && e.lat >= 35 && e.lat <= 37;
+          const hasValidLng = e.lng && !isNaN(e.lng) && e.lng !== 0 && e.lng >= -116 && e.lng <= -114;
+          return !hasValidLat || !hasValidLng;
+        })
+        .slice(0, 5)
+        .map(e => ({ id: e.id, title: e.title, lat: e.lat, lng: e.lng }));
+      console.warn('[MapScreen] Examples of invalid events:', invalidExamples);
+    }
+
+    // Add event markers only for events with valid coordinates
+    markersRef.current = eventsWithValidCoords.map((event) => {
+      const isInRoute = routeEvents.includes(event.id);
+      const marker = new window.google.maps.Marker({
+        position: { lat: event.lat, lng: event.lng },
+        map: mapInstanceRef.current,
+        title: event.title,
+        icon: {
+          path: window.google.maps.SymbolPath.CIRCLE,
+          scale: 10,
+          fillColor: zoneColors[event.zone],
+          fillOpacity: 1,
+          strokeColor: '#FFFFFF',
+          strokeWeight: 2
+        },
+        zIndex: isInRoute ? 100 : 50
+      });
+
+      // Store the event-to-marker relationship
+      markerToEventMap.current.set(marker, event);
+
+      // Add click listener - show preview popup instead of going directly to detail
+      marker.addListener('click', () => {
+        setPreviewEvent(event);
+        setShowPreviewPopup(true);
+      });
+
+      return marker;
+    });
+
+    console.log(`[MapScreen] ✅ Created ${markersRef.current.length} markers on the map`);
+
+    // Add parking markers only when there are events
+    parkingMarkersRef.current.forEach(marker => marker.setMap(null));
+    if (events.length > 0) {
+      parkingMarkersRef.current = parkingLocations.map((parking) => {
+        const marker = new window.google.maps.Marker({
+          position: { lat: parking.lat, lng: parking.lng },
+          map: mapInstanceRef.current,
+          title: parking.name,
+          icon: {
+            path: window.google.maps.SymbolPath.CIRCLE,
+            scale: 8,
+            fillColor: '#10B981',
+            fillOpacity: 1,
+            strokeColor: '#FFFFFF',
+            strokeWeight: 2
+          },
+          zIndex: 30
+        });
+        return marker;
+      });
+    } else {
+      parkingMarkersRef.current = [];
+    }
+  }, [events, routeEvents, mapLoaded]); // Update when events or routeEvents change
 
   // Separate effect to update route when routeEvents changes (after map is loaded)
   useEffect(() => {
     if (!mapLoaded || !mapInstanceRef.current || !window.google) return;
 
-    const routeEventObjects = events.filter(e => routeEvents.includes(e.id));
+    // Filter route events to only include those with valid coordinates
+    const routeEventObjects = events.filter(e => {
+      const hasValidLat = e.lat && !isNaN(e.lat) && e.lat !== 0 && e.lat >= 35 && e.lat <= 37;
+      const hasValidLng = e.lng && !isNaN(e.lng) && e.lng !== 0 && e.lng >= -116 && e.lng <= -114;
+      return routeEvents.includes(e.id) && hasValidLat && hasValidLng;
+    });
 
     // Remove existing route circles
     routeCirclesRef.current.forEach(circle => circle.setMap(null));
@@ -327,32 +429,33 @@ export function MapScreen({
     }
 
     // Update markers and add route circles for route events
-    markersRef.current.forEach((marker, idx) => {
-      const event = events[idx];
-      if (event) {
-        const isInRoute = routeEvents.includes(event.id);
-        // Update marker z-index for route events
-        if (isInRoute) {
-          marker.setZIndex(100);
-          // Add ring for route events
-          const circle = new window.google.maps.Circle({
-            strokeColor: '#3B82F6',
-            strokeOpacity: 0.8,
-            strokeWeight: 3,
-            fillColor: '#3B82F6',
-            fillOpacity: 0.2,
-            map: mapInstanceRef.current,
-            center: { lat: event.lat, lng: event.lng },
-            radius: 200
-          });
-          routeCirclesRef.current.push(circle);
-        } else {
-          marker.setZIndex(50);
-        }
+    // Use the marker-to-event map to find the event for each marker
+    markersRef.current.forEach((marker) => {
+      const event = markerToEventMap.current.get(marker);
+      if (!event) return;
+
+      const isInRoute = routeEvents.includes(event.id);
+      // Update marker z-index for route events
+      if (isInRoute) {
+        marker.setZIndex(100);
+        // Add ring for route events
+        const circle = new window.google.maps.Circle({
+          strokeColor: '#3B82F6',
+          strokeOpacity: 0.8,
+          strokeWeight: 3,
+          fillColor: '#3B82F6',
+          fillOpacity: 0.2,
+          map: mapInstanceRef.current,
+          center: { lat: event.lat, lng: event.lng },
+          radius: 200
+        });
+        routeCirclesRef.current.push(circle);
+      } else {
+        marker.setZIndex(50);
       }
     });
 
-    // Draw route polyline if we have route events
+    // Draw route polyline if we have route events with valid coordinates
     if (routeEventObjects.length > 1) {
       const routePath = routeEventObjects.map(event => ({
         lat: event.lat,
@@ -377,26 +480,46 @@ export function MapScreen({
       onTabChange={onTabChange}
       headerTitle="Map & Routes"
       showHeader={true}
-      headerActions={
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-        </div>
-      }
+      onSignOut={onSignOut}
+      onSettingsClick={onSettingsClick}
+      isMenuOpen={isMenuOpen}
+      onMenuToggle={setIsMenuOpen}
     >
-      <div className="relative h-full w-full">
+      <div className="relative w-full h-full" style={{ flex: 1, minHeight: 0 }}>
         {/* Google Maps Container */}
         <div 
           ref={mapRef} 
           className="absolute inset-0 w-full h-full"
-          style={{ minHeight: '100%', width: '100%', left: 0, right: 0 }}
+          style={{ width: '100%', height: '100%' }}
         />
 
         {/* Loading Fallback */}
         {!mapLoaded && (
-          <div className="absolute inset-0 bg-gradient-to-br from-gray-200 to-gray-300 dark:from-gray-700 dark:to-gray-800 flex items-center justify-center">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-              <p className="text-gray-600 dark:text-gray-400">Loading map...</p>
+          <div className="absolute inset-0 bg-gradient-to-br from-gray-200 to-gray-300 dark:from-gray-700 dark:to-gray-800 flex items-center justify-center z-10 pointer-events-none">
+            <div className="text-center px-4">
+              {mapError ? (
+                <>
+                  <div className="text-red-500 text-4xl mb-4">⚠️</div>
+                  <p className="text-red-600 dark:text-red-400 font-semibold mb-2">Map Loading Error</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">{mapError}</p>
+                  <button
+                    onClick={() => {
+                      setMapError(null);
+                      setMapLoaded(false);
+                      window.location.reload();
+                    }}
+                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  >
+                    Retry
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                  <p className="text-gray-600 dark:text-gray-400">Loading map...</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">This may take a few seconds</p>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -416,7 +539,7 @@ export function MapScreen({
                 mapInstanceRef.current.setZoom(13);
               }
             }}
-            className="w-14 h-14 bg-white dark:bg-[#1e2a3a] text-gray-700 dark:text-gray-200 rounded-full shadow-lg hover:bg-gray-100 dark:hover:bg-[#2d4a6f] transition-colors flex items-center justify-center border border-gray-200 dark:border-[#2d4a6f] pointer-events-auto"
+            className="w-14 h-14 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 rounded-full shadow-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex items-center justify-center border border-gray-200 dark:border-gray-700 pointer-events-auto"
           >
             <Locate className="w-6 h-6" />
           </button>
@@ -424,13 +547,13 @@ export function MapScreen({
 
         {/* Bottom Sheet */}
         {showBottomSheet && (
-          <div className={`absolute bottom-0 left-0 right-0 bg-white dark:bg-[#1e2a3a] rounded-t-3xl shadow-2xl overflow-hidden border-t border-gray-200 dark:border-[#2d4a6f] transition-all duration-300 ease-in-out ${
+          <div className={`absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-900 rounded-t-3xl shadow-2xl overflow-hidden border-t border-gray-200 dark:border-gray-700 transition-all duration-300 ease-in-out ${
             isCollapsed ? 'max-h-[60px]' : 'max-h-[60vh]'
           }`}>
             {/* Drag Handle */}
             <button
               onClick={() => setIsCollapsed(!isCollapsed)}
-              className={`w-full flex justify-center cursor-pointer hover:bg-gray-50 dark:hover:bg-[#2d4a6f]/50 transition-colors active:bg-gray-100 dark:active:bg-gray-700/50 ${
+              className={`w-full flex justify-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors active:bg-gray-100 dark:active:bg-gray-700/50 ${
                 routeEventObjects.length === 0 ? 'pt-1.5 pb-1' : 'pt-3 pb-2'
               }`}
               aria-label={isCollapsed ? 'Expand bottom sheet' : 'Collapse bottom sheet'}
@@ -454,25 +577,25 @@ export function MapScreen({
               ) : (
                 <>
                   {/* Route Summary */}
-                  <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 mb-4">
+                  <div className="bg-blue-50 dark:bg-gray-900/20 rounded-lg p-4 mb-4">
                     <h3 className="font-semibold text-gray-900 dark:text-white mb-3">
                       Route Summary
                     </h3>
                     <div className="grid grid-cols-3 gap-4">
                       <div>
-                        <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                        <p className="text-2xl font-bold text-blue-600 dark:text-gray-400">
                           {routeEventObjects.length}
                         </p>
                         <p className="text-xs text-gray-600 dark:text-gray-400">Events</p>
                       </div>
                       <div>
-                        <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                        <p className="text-2xl font-bold text-blue-600 dark:text-gray-400">
                           {totalDistance.toFixed(1)}mi
                         </p>
                         <p className="text-xs text-gray-600 dark:text-gray-400">Distance</p>
                       </div>
                       <div>
-                        <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                        <p className="text-2xl font-bold text-blue-600 dark:text-gray-400">
                           {Math.floor(totalTime / 60)}h {totalTime % 60}m
                         </p>
                         <p className="text-xs text-gray-600 dark:text-gray-400">Total Time</p>
@@ -522,7 +645,7 @@ export function MapScreen({
                       onClick={() => {
                         routeEvents.forEach(id => onRemoveFromRoute(id));
                       }}
-                      className="w-full border border-gray-300 dark:border-[#1e3a5f] text-gray-700 dark:text-gray-300 py-3 px-4 rounded-lg font-semibold hover:bg-gray-50 dark:hover:bg-[#1e3a5f] transition-colors"
+                      className="w-full border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 py-3 px-4 rounded-lg font-semibold hover:bg-gray-50 dark:hover:bg-[#1e3a5f] transition-colors"
                     >
                       Clear Route
                     </button>
@@ -550,6 +673,20 @@ export function MapScreen({
           }
         }}
       />
+
+      {/* Add Event Modal */}
+      <AddEventModal
+        isOpen={showAddEventModal}
+        onClose={() => setShowAddEventModal(false)}
+        onSuccess={() => {
+          // Refresh events list after successful creation
+          window.dispatchEvent(new CustomEvent('refreshEvents'));
+        }}
+      />
+
+      {/* Floating Button Pair */}
+      <MenuButton onClick={() => setIsMenuOpen(true)} />
+      <AddEventButton onClick={() => setShowAddEventModal(true)} />
     </MobileLayout>
   );
 }

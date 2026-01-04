@@ -208,15 +208,17 @@ async function handleRegister(req: VercelRequest, res: VercelResponse) {
       { expiresIn: '30d' }
     );
 
-    // Delete existing sessions for this user, then create new session
+    // Clean up expired sessions for this user (keep active sessions)
     await query(
-      'DELETE FROM user_sessions WHERE user_id = $1',
+      `DELETE FROM user_sessions 
+       WHERE user_id = $1 AND (expires_at < NOW() OR expires_at IS NULL)`,
       [existingUser.id]
     );
     
+    // Create new session (allows multiple active sessions per user)
     await query(
       `INSERT INTO user_sessions (user_id, access_token, refresh_token, expires_at, last_active)
-       VALUES ($1, $2, $3, NOW() + INTERVAL '7 days', NOW())`,
+       VALUES ($1, $2, $3, NOW() + INTERVAL '30 days', NOW())`,
       [existingUser.id, token, refreshToken]
     );
 
@@ -268,10 +270,17 @@ async function handleRegister(req: VercelRequest, res: VercelResponse) {
     { expiresIn: '30d' }
   );
 
-  // Create session
+  // Clean up expired sessions for this user (keep active sessions)
   await query(
-    `INSERT INTO user_sessions (user_id, access_token, refresh_token, expires_at)
-     VALUES ($1, $2, $3, NOW() + INTERVAL '7 days')`,
+    `DELETE FROM user_sessions 
+     WHERE user_id = $1 AND (expires_at < NOW() OR expires_at IS NULL)`,
+    [user.id]
+  );
+  
+  // Create new session (allows multiple active sessions per user)
+  await query(
+    `INSERT INTO user_sessions (user_id, access_token, refresh_token, expires_at, last_active)
+     VALUES ($1, $2, $3, NOW() + INTERVAL '30 days', NOW())`,
     [user.id, token, refreshToken]
   );
 
@@ -333,15 +342,17 @@ async function handleLogin(req: VercelRequest, res: VercelResponse) {
     { expiresIn: '30d' }
   );
 
-  // Delete existing sessions for this user, then create new session
+  // Clean up expired sessions for this user (keep active sessions)
   await query(
-    'DELETE FROM user_sessions WHERE user_id = $1',
+    `DELETE FROM user_sessions 
+     WHERE user_id = $1 AND (expires_at < NOW() OR expires_at IS NULL)`,
     [user.id]
   );
   
+  // Create new session (allows multiple active sessions per user)
   await query(
     `INSERT INTO user_sessions (user_id, access_token, refresh_token, expires_at, last_active)
-     VALUES ($1, $2, $3, NOW() + INTERVAL '7 days', NOW())`,
+     VALUES ($1, $2, $3, NOW() + INTERVAL '30 days', NOW())`,
     [user.id, token, refreshToken]
   );
 
@@ -381,6 +392,7 @@ async function handleRefresh(req: VercelRequest, res: VercelResponse) {
   }
 
   // Verify refresh token exists in database and is valid
+  // Also check that the session hasn't expired
   const session = await queryOne<{
     id: string;
     user_id: string;
@@ -388,12 +400,20 @@ async function handleRefresh(req: VercelRequest, res: VercelResponse) {
   }>(
     `SELECT id, user_id, refresh_token
      FROM user_sessions 
-     WHERE user_id = $1 AND refresh_token = $2`,
+     WHERE user_id = $1 
+       AND refresh_token = $2
+       AND (expires_at IS NULL OR expires_at > NOW())`,
     [decoded.userId, refreshToken]
   );
 
   if (!session) {
-    return res.status(401).json({ error: 'Invalid refresh token' });
+    // Clean up expired sessions for this user
+    await query(
+      `DELETE FROM user_sessions 
+       WHERE user_id = $1 AND (expires_at < NOW() OR expires_at IS NULL)`,
+      [decoded.userId]
+    );
+    return res.status(401).json({ error: 'Invalid or expired refresh token' });
   }
 
   // Get user data
@@ -424,10 +444,10 @@ async function handleRefresh(req: VercelRequest, res: VercelResponse) {
     { expiresIn: '30d' }
   );
 
-  // Update session with new tokens
+  // Update session with new tokens (refresh token expires in 30 days)
   await query(
     `UPDATE user_sessions 
-     SET access_token = $1, refresh_token = $2, expires_at = NOW() + INTERVAL '7 days', last_active = NOW()
+     SET access_token = $1, refresh_token = $2, expires_at = NOW() + INTERVAL '30 days', last_active = NOW()
      WHERE id = $3`,
     [newToken, newRefreshToken, session.id]
   );

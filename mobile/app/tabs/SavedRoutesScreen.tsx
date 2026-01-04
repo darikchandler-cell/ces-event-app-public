@@ -162,10 +162,10 @@ export default function SavedRoutesScreen() {
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Ionicons name="map-outline" size={48} color="#9ca3af" />
+            <Ionicons name="map-outline" size={64} color="#9ca3af" style={styles.emptyIcon} />
             <Text style={styles.emptyText}>No saved routes</Text>
             <Text style={styles.emptySubtext}>
-              Create and save routes to access them later
+              Create and optimize a route in the Plan tab, then save it to access it later
             </Text>
           </View>
         }
@@ -308,16 +308,25 @@ const styles = StyleSheet.create({
   emptyContainer: {
     paddingVertical: 64,
     alignItems: 'center',
+    paddingHorizontal: 32,
+  },
+  emptyIcon: {
+    marginBottom: 16,
+    opacity: 0.5,
   },
   emptyText: {
     fontSize: 18,
+    fontWeight: '600',
     color: '#6b7280',
     marginTop: 16,
     marginBottom: 8,
+    textAlign: 'center',
   },
   emptySubtext: {
     fontSize: 14,
     color: '#9ca3af',
+    textAlign: 'center',
+    paddingHorizontal: 16,
   },
   modalOverlay: {
     flex: 1,

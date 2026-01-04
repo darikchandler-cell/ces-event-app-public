@@ -167,9 +167,20 @@ export default function SearchScreen() {
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Ionicons name="search-outline" size={48} color={isDark ? '#6b7280' : '#9ca3af'} />
-            <Text style={[styles.emptyText, dynamicStyles.emptyText]}>No events found</Text>
-            <Text style={[styles.emptySubtext, dynamicStyles.emptySubtext]}>Try adjusting your filters</Text>
+            <Ionicons 
+              name={searchQuery.trim().length > 0 ? "search-outline" : "calendar-outline"} 
+              size={64} 
+              color={isDark ? '#6b7280' : '#9ca3af'} 
+              style={styles.emptyIcon} 
+            />
+            <Text style={[styles.emptyText, dynamicStyles.emptyText]}>
+              {searchQuery.trim().length > 0 ? 'No events found' : 'No events to display'}
+            </Text>
+            <Text style={[styles.emptySubtext, dynamicStyles.emptySubtext]}>
+              {searchQuery.trim().length > 0 
+                ? `No events match "${searchQuery}". Try different search terms or adjust filters.`
+                : 'Try adjusting your filters or search for events'}
+            </Text>
           </View>
         }
       />
@@ -305,13 +316,22 @@ const styles = StyleSheet.create({
   emptyContainer: {
     paddingVertical: 64,
     alignItems: 'center',
+    paddingHorizontal: 32,
+  },
+  emptyIcon: {
+    marginBottom: 16,
+    opacity: 0.5,
   },
   emptyText: {
     fontSize: 18,
+    fontWeight: '600',
     marginTop: 16,
     marginBottom: 8,
+    textAlign: 'center',
   },
   emptySubtext: {
     fontSize: 14,
+    textAlign: 'center',
+    paddingHorizontal: 16,
   },
 });

@@ -9,14 +9,17 @@ import {
   ActivityIndicator,
   TextInput,
   Image,
+  Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { format, isSameDay } from 'date-fns';
 import { useEvents } from '../../hooks/useEvents';
 import AnimatedEventCard from '../../components/AnimatedEventCard';
+import EventCardSkeleton from '../../components/EventCardSkeleton';
 import FilterButton from '../../components/FilterButton';
 import { Event } from '../../types';
 import { apiService } from '../../services/api';
@@ -24,6 +27,7 @@ import { useAnalytics } from '../../hooks/useAnalytics';
 import { analytics } from '../../services/analytics';
 import EventPreviewPopup from '../../components/EventPreviewPopup';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useToast } from '../../contexts/ToastContext';
 import { useColorScheme } from 'react-native';
 import { MainTabParamList, RootStackParamList } from '../../types/navigation';
 import { getRecentSearches, saveRecentSearch } from '../../utils/recentSearches';
@@ -49,8 +53,17 @@ export default function EventsListScreen() {
   const [previewEvent, setPreviewEvent] = useState<Event | null>(null);
   const [showPreviewPopup, setShowPreviewPopup] = useState(false);
   const { theme } = useTheme();
+  const { showToast } = useToast();
   const systemColorScheme = useColorScheme();
   const isDark = theme.colors.background === '#111827' || (theme.mode === 'auto' && systemColorScheme === 'dark');
+  const dynamicStyles = {
+    emptyText: {
+      color: isDark ? '#9ca3af' : '#6b7280',
+    },
+    emptySubtext: {
+      color: isDark ? '#6b7280' : '#9ca3af',
+    },
+  };
   
   const { events, isLoading, isRefreshing, error, lastSync, isOffline, refresh } = useEvents({
     autoSync: true,
@@ -198,30 +211,51 @@ export default function EventsListScreen() {
 
   const handleSkipEvent = async (eventId: string) => {
     try {
+      if (Platform.OS !== 'web') {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      }
       await apiService.skipEvent(eventId);
       analytics.trackEventInteraction(eventId, 'skip');
+      showToast('Event skipped', 'success');
       refresh();
     } catch (error) {
       console.error('Error skipping event:', error);
+      if (Platform.OS !== 'web') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      }
+      showToast('Failed to skip event', 'error');
     }
   };
 
   const handleAddToRoute = (eventId: string) => {
+    if (Platform.OS !== 'web') {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
     analytics.trackEventInteraction(eventId, 'add_to_route');
+    showToast('Added to route', 'success');
     // Navigate to route planning with event pre-selected
     tabNavigation.navigate('Plan', { selectedEventId: eventId });
   };
 
   const handleToggleStar = async (eventId: string, currentStarred: boolean) => {
     try {
+      if (Platform.OS !== 'web') {
+        Haptics.selectionAsync();
+      }
       if (currentStarred) {
         await apiService.unstarEvent(eventId);
+        showToast('Removed from favorites', 'info');
       } else {
         await apiService.starEvent(eventId);
+        showToast('Added to favorites', 'success');
       }
       refresh();
     } catch (error) {
       console.error('Error toggling star:', error);
+      if (Platform.OS !== 'web') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      }
+      showToast('Failed to update favorite', 'error');
     }
   };
 
@@ -380,18 +414,55 @@ export default function EventsListScreen() {
     );
   };
 
-  const renderEmpty = () => (
-    <View style={styles.emptyContainer}>
-      <Text style={styles.emptyText}>No upcoming events</Text>
-      <Text style={styles.emptySubtext}>Pull down to refresh</Text>
-    </View>
-  );
+  const renderEmpty = () => {
+    let icon = 'calendar-outline';
+    let title = 'No upcoming events';
+    let subtitle = 'Pull down to refresh';
+    let actionButton = null;
 
+    if (showStarredOnly) {
+      icon = 'star-outline';
+      title = 'No starred events';
+      subtitle = 'Star events to see them here';
+    } else if (showTodayOnly) {
+      icon = 'today-outline';
+      title = 'No events today';
+      subtitle = 'Check back tomorrow or view all events';
+    } else if (showRouteOnly) {
+      icon = 'map-outline';
+      title = 'No events in route';
+      subtitle = 'Add events to your route to see them here';
+    } else if (searchQuery.trim().length > 0) {
+      icon = 'search-outline';
+      title = 'No events found';
+      subtitle = `No events match "${searchQuery}"`;
+    } else if (isOffline) {
+      icon = 'cloud-offline-outline';
+      title = 'No cached events';
+      subtitle = 'Connect to internet and pull down to refresh';
+    }
+
+    return (
+      <View style={styles.emptyContainer}>
+        <Ionicons name={icon as any} size={64} color={isDark ? '#6b7280' : '#9ca3af'} style={styles.emptyIcon} />
+        <Text style={[styles.emptyText, dynamicStyles.emptyText]}>{title}</Text>
+        <Text style={[styles.emptySubtext, dynamicStyles.emptySubtext]}>{subtitle}</Text>
+        {actionButton}
+      </View>
+    );
+  };
+
+  // Show skeleton loaders while loading initial data
   if (isLoading && events.length === 0) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#457B9D" />
-        <Text style={styles.loadingText}>Loading events...</Text>
+      <View style={styles.container}>
+        {renderHeader()}
+        <FlatList
+          data={[1, 2, 3, 4, 5]} // Show 5 skeleton cards
+          keyExtractor={(item) => `skeleton-${item}`}
+          renderItem={() => <EventCardSkeleton />}
+          contentContainerStyle={styles.listContent}
+        />
       </View>
     );
   }
@@ -621,15 +692,23 @@ const styles = StyleSheet.create({
   emptyContainer: {
     paddingVertical: 64,
     alignItems: 'center',
+    paddingHorizontal: 32,
+  },
+  emptyIcon: {
+    marginBottom: 16,
+    opacity: 0.5,
   },
   emptyText: {
     fontSize: 18,
+    fontWeight: '600',
     color: '#6b7280',
     marginBottom: 8,
+    textAlign: 'center',
   },
   emptySubtext: {
     fontSize: 14,
     color: '#9ca3af',
+    textAlign: 'center',
   },
   loadingContainer: {
     flex: 1,

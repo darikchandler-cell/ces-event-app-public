@@ -1,9 +1,11 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated, PanResponder, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Animated, PanResponder, Platform, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { format, formatDistanceToNow, isToday, isTomorrow } from 'date-fns';
 import { zoneColors, zoneNames } from '../constants/colors';
 import { Event } from '../types';
+import { useCountdown } from '../hooks/useCountdown';
 
 interface EventCardProps {
   event: Event;
@@ -126,6 +128,9 @@ export default function EventCard({
       onPanResponderRelease: (_, gestureState) => {
         if (gestureState.dx > 100 && onAddToRoute) {
           // Swipe right - Add to route
+          if (Platform.OS !== 'web') {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          }
           Animated.spring(translateX, {
             toValue: 300,
             useNativeDriver: Platform.OS !== 'web',
@@ -136,6 +141,9 @@ export default function EventCard({
           });
         } else if (gestureState.dx < -100 && onSkip) {
           // Swipe left - Skip
+          if (Platform.OS !== 'web') {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          }
           Animated.spring(translateX, {
             toValue: -300,
             useNativeDriver: Platform.OS !== 'web',
@@ -156,7 +164,22 @@ export default function EventCard({
     })
   ).current;
 
+  // Use countdown for events starting within 1 hour
+  const startTime = new Date(event.startTime);
+  const now = new Date();
+  const diff = startTime.getTime() - now.getTime();
+  const shouldShowCountdown = diff > 0 && diff <= 60 * 60 * 1000; // Within 1 hour
+
+  const countdown = useCountdown({
+    targetDate: startTime,
+    updateInterval: shouldShowCountdown ? 1000 : undefined, // Only update every second if within 1 hour
+  });
+
   const getTimeDisplay = () => {
+    if (shouldShowCountdown && !countdown.isPast) {
+      return `Starts in ${countdown.formatted}`;
+    }
+    
     const now = new Date();
     const startTime = new Date(event.startTime);
     const diff = startTime.getTime() - now.getTime();
@@ -248,6 +271,9 @@ export default function EventCard({
                   <TouchableOpacity
                     onPress={(e) => {
                       e.stopPropagation();
+                      if (Platform.OS !== 'web') {
+                        Haptics.selectionAsync();
+                      }
                       onStar();
                     }}
                     style={styles.starButton}
@@ -270,9 +296,20 @@ export default function EventCard({
             {/* Location - Matching Figma */}
             <View style={styles.locationRow}>
               <Ionicons name="location-outline" size={16} color="#6b7280" />
-              <Text style={styles.location} numberOfLines={1}>
-                {event.location}
-              </Text>
+              <TouchableOpacity
+                onPress={(e) => {
+                  e.stopPropagation();
+                  const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`;
+                  Linking.openURL(url).catch((err) => {
+                    console.error('Error opening Google Maps:', err);
+                  });
+                }}
+                activeOpacity={0.7}
+              >
+                <Text style={[styles.location, styles.locationLink]} numberOfLines={1}>
+                  {event.location}
+                </Text>
+              </TouchableOpacity>
             </View>
 
             {/* Time and Distance - Matching Figma */}
@@ -302,7 +339,12 @@ export default function EventCard({
               {onSkip && (
                 <TouchableOpacity
                   style={[styles.actionButton, styles.skipButton]}
-                  onPress={onSkip}
+                  onPress={() => {
+                    if (Platform.OS !== 'web') {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                    }
+                    onSkip();
+                  }}
                 >
                   <Text style={styles.skipButtonText}>Skip</Text>
                 </TouchableOpacity>
@@ -310,7 +352,12 @@ export default function EventCard({
               {onAddToRoute && (
                 <TouchableOpacity
                   style={[styles.actionButton, styles.addButton]}
-                  onPress={onAddToRoute}
+                  onPress={() => {
+                    if (Platform.OS !== 'web') {
+                      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                    }
+                    onAddToRoute();
+                  }}
                 >
                   <Text style={styles.addButtonText}>Add to Route</Text>
                 </TouchableOpacity>
@@ -441,6 +488,10 @@ const styles = StyleSheet.create({
     fontSize: 14, // text-sm in Figma
     color: '#6b7280', // text-gray-600 in Figma
     flex: 1,
+  },
+  locationLink: {
+    color: '#2563eb', // blue-600 for link
+    textDecorationLine: 'underline',
   },
   footer: {
     flexDirection: 'row',

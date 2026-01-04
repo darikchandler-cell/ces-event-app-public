@@ -36,7 +36,7 @@ const lightTheme: Theme['colors'] = {
 };
 
 const darkTheme: Theme['colors'] = {
-  primary: '#60a5fa',
+  primary: '#9ca3af',
   secondary: '#9ca3af',
   background: '#111827',
   surface: '#1f2937',
@@ -46,7 +46,7 @@ const darkTheme: Theme['colors'] = {
   error: '#f87171',
   success: '#34d399',
   warning: '#fbbf24',
-  info: '#60a5fa',
+  info: '#9ca3af',
 };
 
 interface ThemeContextType {

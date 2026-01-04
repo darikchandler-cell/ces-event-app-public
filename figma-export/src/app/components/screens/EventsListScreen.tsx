@@ -4,8 +4,8 @@ import { MobileLayout } from '../MobileLayout';
 import { EventCard } from '../EventCard';
 import { Event, StripZone } from '../../data/mockData';
 import { format, isToday, isTomorrow } from 'date-fns';
-import { ThemeToggle } from '../ThemeToggle';
 import { AddEventButton } from '../AddEventButton';
+import { MenuButton } from '../MenuButton';
 import { AddEventModal } from '../AddEventModal';
 import { FilterPopup } from '../FilterPopup';
 import { SortPopup, SortOption } from '../SortPopup';
@@ -25,6 +25,8 @@ interface EventsListScreenProps {
   onStarEvent?: (eventId: string) => void;
   onUnstarEvent?: (eventId: string) => void;
   skippedEvents?: Event[];
+  onSignOut?: () => void;
+  onSettingsClick?: () => void;
 }
 
 export function EventsListScreen({
@@ -41,7 +43,9 @@ export function EventsListScreen({
   starredEvents = [],
   onStarEvent,
   onUnstarEvent,
-  skippedEvents = []
+  skippedEvents = [],
+  onSignOut,
+  onSettingsClick
 }: EventsListScreenProps) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -55,6 +59,7 @@ export function EventsListScreen({
   const [showFilterPopup, setShowFilterPopup] = useState(false);
   const [selectedSort, setSelectedSort] = useState<SortOption>('start-time');
   const [showSortPopup, setShowSortPopup] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const handleRefresh = () => {
     setIsRefreshing(true);
@@ -186,11 +191,10 @@ export function EventsListScreen({
       onCameraClick={onCameraClick}
       searchPlaceholder="Search events..."
       events={events}
-      headerActions={
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-        </div>
-      }
+      onSignOut={onSignOut}
+      onSettingsClick={onSettingsClick}
+      isMenuOpen={isMenuOpen}
+      onMenuToggle={setIsMenuOpen}
     >
       <div className="p-4 space-y-4">
         {/* Offline Banner */}
@@ -235,7 +239,7 @@ export function EventsListScreen({
                 className={`
                   flex items-center justify-center px-2.5 py-1 rounded-md text-sm font-medium transition-colors
                   ${showSkippedEvents
-                    ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
+                    ? 'bg-blue-100 dark:bg-gray-900/30 text-blue-700 dark:text-gray-400'
                     : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
                   }
                 `}
@@ -252,7 +256,7 @@ export function EventsListScreen({
                 className={`
                   flex items-center gap-1.5 px-2.5 py-1 rounded-md text-sm font-medium transition-colors
                   ${selectedSort !== 'start-time'
-                    ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
+                    ? 'bg-blue-100 dark:bg-gray-900/30 text-blue-700 dark:text-gray-400'
                     : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
                   }
                 `}
@@ -266,7 +270,7 @@ export function EventsListScreen({
                 className={`
                   flex items-center gap-1.5 px-2.5 py-1 rounded-md text-sm font-medium transition-colors
                   ${hasActiveFilters
-                    ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
+                    ? 'bg-blue-100 dark:bg-gray-900/30 text-blue-700 dark:text-gray-400'
                     : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
                   }
                 `}
@@ -278,7 +282,7 @@ export function EventsListScreen({
               <button
                 onClick={handleRefresh}
                 disabled={isRefreshing}
-                className="flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors disabled:opacity-50"
+                className="flex items-center gap-2 text-sm text-blue-600 dark:text-gray-400 hover:text-blue-700 dark:hover:text-gray-300 transition-colors disabled:opacity-50"
                 title={isRefreshing ? 'Refreshing...' : 'Refresh'}
               >
                 <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
@@ -360,7 +364,8 @@ export function EventsListScreen({
         onApplySort={setSelectedSort}
       />
 
-      {/* Floating Add Event Button */}
+      {/* Floating Button Pair */}
+      <MenuButton onClick={() => setIsMenuOpen(true)} />
       <AddEventButton onClick={() => setShowAddEventModal(true)} />
     </MobileLayout>
   );

@@ -159,9 +159,19 @@ function PulsingEventCard({
         <View style={styles.eventInfo}>
           <View style={styles.infoRow}>
             <Ionicons name="location-outline" size={16} color={isDark ? '#9ca3af' : '#4b5563'} />
-            <Text style={[styles.infoText, dynamicStyles.infoText]} numberOfLines={1}>
-              {event.location}
-            </Text>
+            <TouchableOpacity
+              onPress={() => {
+                const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`;
+                Linking.openURL(url).catch((err) => {
+                  console.error('Error opening Google Maps:', err);
+                });
+              }}
+              activeOpacity={0.7}
+            >
+              <Text style={[styles.infoText, dynamicStyles.infoText, styles.locationLink]} numberOfLines={1}>
+                {event.location}
+              </Text>
+            </TouchableOpacity>
           </View>
           <View style={styles.infoRow}>
             <Ionicons name="time-outline" size={16} color="#2563eb" />
@@ -777,6 +787,10 @@ const styles = StyleSheet.create({
   infoText: {
     fontSize: 14,
     flex: 1,
+  },
+  locationLink: {
+    color: '#2563eb',
+    textDecorationLine: 'underline',
   },
   infoTextHighlight: {
     fontSize: 14,

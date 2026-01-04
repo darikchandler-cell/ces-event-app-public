@@ -3,6 +3,31 @@ import { MapPin, Clock, Navigation, Star } from 'lucide-react';
 import { Event, zoneColors, zoneNames, getZoneDisplayName } from '../data/mockData';
 import { formatDistanceToNow, format, isTomorrow, isToday } from 'date-fns';
 
+// Helper function to abbreviate long text
+const abbreviateText = (text: string, maxLength: number = 50): string => {
+  if (text.length <= maxLength) return text;
+  return text.substring(0, maxLength - 3) + '...';
+};
+
+// Helper function to abbreviate location (keep important parts)
+const abbreviateLocation = (location: string): string => {
+  // If location is short, return as is
+  if (location.length <= 60) return location;
+  
+  // Try to keep venue name and city, abbreviate address
+  const parts = location.split(',');
+  if (parts.length >= 2) {
+    const venue = parts[0].trim();
+    const city = parts[parts.length - 1].trim();
+    // Abbreviate venue if too long
+    const shortVenue = venue.length > 40 ? abbreviateText(venue, 40) : venue;
+    return `${shortVenue}, ${city}`;
+  }
+  
+  // Fallback to simple truncation
+  return abbreviateText(location, 60);
+};
+
 interface EventCardProps {
   event: Event;
   onClick?: () => void;
@@ -79,9 +104,10 @@ export function EventCard({
     <div
       onClick={onClick}
       className={`
-        relative bg-white dark:bg-[#1e2a3a] rounded-lg overflow-hidden 
+        relative bg-white dark:bg-gray-900 rounded-lg overflow-hidden 
+        w-full max-w-full
         ${onClick ? 'cursor-pointer active:scale-[0.98]' : ''}
-        ${isSelected ? 'ring-2 ring-blue-500 dark:ring-blue-400' : ''}
+        ${isSelected ? 'ring-2 ring-blue-500 dark:ring-gray-400' : ''}
         ${isSkipped ? 'opacity-50' : ''}
         ${compact ? 'p-3' : 'p-4'}
         transition-all duration-200 shadow-sm hover:shadow-md dark:shadow-gray-900/50 
@@ -91,30 +117,37 @@ export function EventCard({
       `}
       style={!isStarred ? { borderLeftColor: borderColor } : undefined}
     >
-      <div>
+      <div className="w-full">
         {/* Header */}
         <div className="flex items-start justify-between gap-3 mb-2">
-          <div className="flex-1 min-w-0">
-            <h3 className={`${compact ? 'text-base' : 'text-lg'} font-semibold text-gray-900 dark:text-white ${isSkipped ? 'line-through' : ''}`}>
-              {event.title}
+          <div className="flex-1 min-w-0 pr-2">
+            <h3 className={`${compact ? 'text-base' : 'text-lg'} font-semibold text-gray-900 dark:text-white ${isSkipped ? 'line-through' : ''} break-words line-clamp-2`}>
+              {abbreviateText(event.title, 60)}
             </h3>
-            <div className="flex items-center gap-2 mt-1">
-              <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0" />
-              <span className="text-sm text-gray-600 dark:text-gray-400 truncate">
-                {event.location}
-              </span>
+            <div className="flex items-start gap-2 mt-1.5 min-w-0">
+              <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0 mt-0.5" />
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:underline transition-colors break-words line-clamp-2 flex-1 min-w-0"
+                title={event.location}
+              >
+                {abbreviateLocation(event.location)}
+              </a>
             </div>
           </div>
 
           {/* Zone Badge and Star */}
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="flex items-center gap-2 flex-shrink-0 ml-2">
             {onStar && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();
                   onStar();
                 }}
-                className="p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
+                className="p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors flex-shrink-0"
                 title={isStarred ? 'Unstar event' : 'Star event'}
               >
                 <Star
@@ -126,9 +159,9 @@ export function EventCard({
                 />
               </button>
             )}
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 flex-shrink-0">
               <div
-                className="w-2 h-2 rounded-full"
+                className="w-2 h-2 rounded-full flex-shrink-0"
                 style={{ backgroundColor: zoneColors[event.zone] || zoneColors['off-strip'] }}
               />
               <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
@@ -139,22 +172,22 @@ export function EventCard({
         </div>
 
         {/* Time & Distance Info */}
-        <div className="flex items-center gap-4 text-sm">
-          <div className="flex items-center gap-1.5">
-            <Clock className="w-4 h-4 text-blue-500" />
-            <span className="text-blue-600 dark:text-blue-400 font-medium">
+        <div className="flex items-center gap-4 text-sm flex-wrap">
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            <Clock className="w-4 h-4 text-blue-500 flex-shrink-0" />
+            <span className="text-blue-600 dark:text-gray-400 font-medium whitespace-nowrap">
               {getTimeUntil(event.startTime)}
             </span>
           </div>
-          <span className="text-gray-500 dark:text-gray-400">
+          <span className="text-gray-500 dark:text-gray-400 whitespace-nowrap">
             {formatEventTime(event.startTime)}
           </span>
         </div>
 
         {distance && (
           <div className="flex items-center gap-1.5 mt-2 text-sm text-gray-600 dark:text-gray-400">
-            <Navigation className="w-4 h-4" />
-            <span>{distance.toFixed(1)} miles • {Math.round(distance * 3)} min drive</span>
+            <Navigation className="w-4 h-4 flex-shrink-0" />
+            <span className="whitespace-nowrap">{distance.toFixed(1)} mi • {Math.round(distance * 3)} min</span>
           </div>
         )}
 

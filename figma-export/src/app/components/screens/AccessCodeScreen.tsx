@@ -68,13 +68,13 @@ export function AccessCodeScreen({ onSubmit, onBack }: AccessCodeScreenProps) {
   };
 
   return (
-    <div className="h-screen bg-gray-50 dark:bg-[#0d1b2a] flex flex-col w-full overflow-hidden">
+    <div className="h-screen bg-gray-50 dark:bg-black flex flex-col w-full overflow-hidden">
       {/* Content */}
       <div className="flex-1 p-6 flex flex-col justify-center relative">
         {/* Back Button - Floating Middle Bottom */}
         <button
           onClick={onBack}
-          className="absolute bottom-6 left-1/2 -translate-x-1/2 p-3 border border-gray-300 dark:border-gray-600 rounded-full bg-white/80 dark:bg-[#1e2a3a]/80 backdrop-blur-sm hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors z-10 shadow-lg"
+          className="absolute bottom-6 left-1/2 -translate-x-1/2 p-3 border border-gray-300 dark:border-gray-600 rounded-full bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors z-10 shadow-lg"
         >
           <ArrowLeft className="w-5 h-5 text-gray-700 dark:text-gray-300" />
         </button>
@@ -126,7 +126,7 @@ export function AccessCodeScreen({ onSubmit, onBack }: AccessCodeScreenProps) {
                 setCode(e.target.value.toUpperCase());
                 setError('');
               }}
-              className="w-full px-4 py-3 border border-gray-300 dark:border-[#1e3a5f] rounded-lg bg-white dark:bg-[#1e2a3a] text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent transition-all uppercase tracking-wider text-center text-xl"
+              className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 dark:focus:ring-gray-400 focus:border-transparent transition-all uppercase tracking-wider text-center text-xl"
               maxLength={8}
               required
             />

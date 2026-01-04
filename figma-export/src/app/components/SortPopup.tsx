@@ -42,18 +42,18 @@ export function SortPopup({
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-[#1e2a3a] rounded-2xl shadow-2xl max-w-sm w-full mx-4 border border-gray-200 dark:border-[#2d4a6f]"
+        className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-sm w-full mx-4 border border-gray-200 dark:border-gray-700"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-white dark:bg-[#1e2a3a] border-b border-gray-200 dark:border-[#2d4a6f] px-4 py-2 flex items-center justify-between rounded-t-2xl">
+        <div className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 px-4 py-2 flex items-center justify-between rounded-t-2xl">
           <div className="flex items-center gap-1.5">
             <ArrowUpDown className="w-4 h-4 text-gray-500 dark:text-gray-400" />
             <h2 className="text-base font-semibold text-gray-900 dark:text-white">Sort Events</h2>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 hover:bg-gray-100 dark:hover:bg-[#2d4a6f] rounded-full transition-colors"
+            className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
           >
             <X className="w-4 h-4 text-gray-600 dark:text-gray-400" />
           </button>
@@ -68,22 +68,22 @@ export function SortPopup({
               className={`
                 w-full text-left p-2.5 rounded-lg border-2 transition-all
                 ${localSort === option.value
-                  ? 'border-blue-600 dark:border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                  : 'border-gray-200 dark:border-[#2d4a6f] bg-white dark:bg-[#1e2a3a] hover:border-gray-300 dark:hover:border-[#3d5a7f]'
+                  ? 'border-blue-600 dark:border-gray-500 bg-blue-50 dark:bg-gray-900/20'
+                  : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 hover:border-gray-300 dark:hover:border-gray-600'
                 }
               `}
             >
               <div className="flex items-center justify-between">
                 <div>
-                  <p className={`text-sm font-medium ${localSort === option.value ? 'text-blue-600 dark:text-blue-400' : 'text-gray-900 dark:text-white'}`}>
+                  <p className={`text-sm font-medium ${localSort === option.value ? 'text-blue-600 dark:text-gray-400' : 'text-gray-900 dark:text-white'}`}>
                     {option.label}
                   </p>
-                  <p className={`text-xs mt-0.5 ${localSort === option.value ? 'text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400'}`}>
+                  <p className={`text-xs mt-0.5 ${localSort === option.value ? 'text-blue-600 dark:text-gray-400' : 'text-gray-500 dark:text-gray-400'}`}>
                     {option.description}
                   </p>
                 </div>
                 {localSort === option.value && (
-                  <div className="w-4 h-4 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center">
+                  <div className="w-4 h-4 rounded-full bg-blue-600 dark:bg-gray-500 flex items-center justify-center">
                     <div className="w-1.5 h-1.5 rounded-full bg-white"></div>
                   </div>
                 )}
@@ -93,10 +93,10 @@ export function SortPopup({
         </div>
 
         {/* Footer */}
-        <div className="bg-white dark:bg-[#1e2a3a] border-t border-gray-200 dark:border-[#2d4a6f] px-4 py-2 flex items-center justify-end gap-2 rounded-b-2xl">
+        <div className="bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 px-4 py-2 flex items-center justify-end gap-2 rounded-b-2xl">
           <button
             onClick={onClose}
-            className="px-3 py-1.5 text-sm border border-gray-300 dark:border-[#1e3a5f] rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#2d4a6f] transition-colors"
+            className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-700 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
           >
             Cancel
           </button>

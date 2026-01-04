@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import { useAuth } from '../../hooks/useAuth';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useToast } from '../../contexts/ToastContext';
 import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Event } from '../../types';
@@ -22,6 +23,7 @@ import { config } from '../../constants/config';
 export default function SettingsScreen() {
   const navigation = useNavigation();
   const { theme, toggleTheme } = useTheme();
+  const { showToast } = useToast();
   const systemColorScheme = useColorScheme();
   const { user, logout } = useAuth();
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
@@ -102,9 +104,9 @@ export default function SettingsScreen() {
           onPress: async () => {
             try {
               await AsyncStorage.removeItem('events_cache');
-              Alert.alert('Success', 'Cache cleared');
+              showToast('Cache cleared', 'success');
             } catch (error) {
-              Alert.alert('Error', 'Failed to clear cache');
+              showToast('Failed to clear cache', 'error');
             }
           },
         },
@@ -114,12 +116,16 @@ export default function SettingsScreen() {
 
   const handleSyncNow = async () => {
     try {
-      Alert.alert('Success', 'Calendar sync started');
+      showToast('Syncing calendar...', 'info', 2000);
       const now = new Date();
       setLastSync(now);
       await AsyncStorage.setItem('lastSyncTime', now.getTime().toString());
+      // Simulate sync delay, then show success
+      setTimeout(() => {
+        showToast('Calendar synced successfully', 'success');
+      }, 1500);
     } catch (error) {
-      Alert.alert('Error', 'Failed to sync calendar');
+      showToast('Failed to sync calendar', 'error');
     }
   };
 

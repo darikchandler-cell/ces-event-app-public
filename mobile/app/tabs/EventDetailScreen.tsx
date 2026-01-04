@@ -34,6 +34,8 @@ import { MainTabParamList } from '../../types/navigation';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useColorScheme } from 'react-native';
 import { formatEventDescription } from '../../utils/text';
+import { useCountdown } from '../../hooks/useCountdown';
+import SkeletonLoader from '../../components/SkeletonLoader';
 
 type NavigationProp = BottomTabNavigationProp<MainTabParamList>;
 
@@ -180,7 +182,17 @@ export default function EventDetailScreen() {
   if (!event) {
     return (
       <View style={[styles.container, dynamicStyles.container]}>
-        <Text style={styles.errorText}>Event not found</Text>
+        {isLoading ? (
+          <View style={styles.skeletonContainer}>
+            <SkeletonLoader width="80%" height={32} borderRadius={8} style={styles.skeletonTitle} />
+            <SkeletonLoader width="60%" height={20} borderRadius={4} style={styles.skeletonSubtitle} />
+            <SkeletonLoader width="100%" height={16} borderRadius={4} style={styles.skeletonLine} />
+            <SkeletonLoader width="90%" height={16} borderRadius={4} style={styles.skeletonLine} />
+            <SkeletonLoader width="70%" height={16} borderRadius={4} style={styles.skeletonLine} />
+          </View>
+        ) : (
+          <Text style={styles.errorText}>Event not found</Text>
+        )}
       </View>
     );
   }
@@ -197,6 +209,17 @@ export default function EventDetailScreen() {
     return zoneNames[zone] || 'Off-Strip';
   };
   const zoneName = getZoneDisplayName(event.zone, event.location);
+
+  // Use countdown for events starting within 1 hour
+  const startTime = new Date(event.startTime);
+  const now = new Date();
+  const diff = startTime.getTime() - now.getTime();
+  const shouldShowCountdown = diff > 0 && diff <= 60 * 60 * 1000; // Within 1 hour
+
+  const countdown = useCountdown({
+    targetDate: startTime,
+    updateInterval: shouldShowCountdown ? 1000 : undefined, // Only update every second if within 1 hour
+  });
 
   const mapRegion = event.lat && event.lng
     ? {
@@ -270,7 +293,9 @@ export default function EventDetailScreen() {
                   {format(event.startTime, 'h:mm a')} - {format(event.endTime, 'h:mm a')}
                 </Text>
                 <Text style={styles.infoHighlight}>
-                  Starts {formatDistanceToNow(event.startTime, { addSuffix: true })}
+                  {shouldShowCountdown && !countdown.isPast
+                    ? `Starts in ${countdown.formatted}`
+                    : `Starts ${formatDistanceToNow(event.startTime, { addSuffix: true })}`}
                 </Text>
               </View>
             </View>
@@ -279,7 +304,20 @@ export default function EventDetailScreen() {
             <View style={styles.infoRow}>
               <Ionicons name="location-outline" size={20} color="#9ca3af" style={styles.infoIcon} />
               <View style={styles.infoContent}>
-                <Text style={[styles.infoTitle, dynamicStyles.infoTitle]}>{event.location}</Text>
+                <TouchableOpacity
+                  onPress={() => {
+                    const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`;
+                    Linking.openURL(url).catch((err) => {
+                      console.error('Error opening Google Maps:', err);
+                      Alert.alert('Error', 'Could not open Google Maps');
+                    });
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.infoTitle, dynamicStyles.infoTitle, styles.locationLink]}>
+                    {event.location}
+                  </Text>
+                </TouchableOpacity>
                 {event.address && event.address !== event.location && (
                   <Text style={[styles.infoSubtitle, dynamicStyles.infoSubtitle]}>{event.address}</Text>
                 )}
@@ -562,6 +600,10 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     marginBottom: 4,
   },
+  locationLink: {
+    color: '#2563eb',
+    textDecorationLine: 'underline',
+  },
   infoSubtitle: {
     fontSize: 14,
     marginBottom: 4,
@@ -697,6 +739,19 @@ const styles = StyleSheet.create({
     color: '#ef4444',
     textAlign: 'center',
     marginTop: 32,
+  },
+  skeletonContainer: {
+    padding: 16,
+    alignItems: 'center',
+  },
+  skeletonTitle: {
+    marginBottom: 12,
+  },
+  skeletonSubtitle: {
+    marginBottom: 24,
+  },
+  skeletonLine: {
+    marginBottom: 12,
   },
   starredMarkerBorder: {
     width: 48,

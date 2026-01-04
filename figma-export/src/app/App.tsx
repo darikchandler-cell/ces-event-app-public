@@ -33,10 +33,33 @@ type Screen =
 
 type Tab = 'events' | 'map' | 'plan' | 'notifications' | 'settings';
 
+/**
+ * Synchronously check for tokens in localStorage to set initial auth state
+ * This prevents the welcome screen flash on page refresh
+ */
+const getInitialAuthState = (): boolean => {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return false;
+  }
+  
+  try {
+    const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+    const refreshToken = localStorage.getItem('refreshToken');
+    const hasTokens = !!(token || refreshToken);
+    if (hasTokens) {
+      console.log('[App] 🔍 Initial sync check: Tokens found in localStorage');
+    }
+    return hasTokens;
+  } catch (e) {
+    console.warn('[App] ⚠️ Initial sync check failed:', e);
+    return false;
+  }
+};
+
 function App() {
   const [currentScreen, setCurrentScreen] = useState<Screen>('welcome');
   const [currentTab, setCurrentTab] = useState<Tab>('events');
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(getInitialAuthState());
   const [userEmail, setUserEmail] = useState('');
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [selectedEvents, setSelectedEvents] = useState<string[]>([]);
@@ -50,6 +73,183 @@ function App() {
   const [apiEvents, setApiEvents] = useState<Event[]>([]);
   const [isLoadingEvents, setIsLoadingEvents] = useState(false);
   const [eventsError, setEventsError] = useState<string | null>(null);
+
+  // Check for existing authentication tokens on mount to restore session
+  useEffect(() => {
+    const checkAuthTokens = async () => {
+      const isProduction = typeof window !== 'undefined' && 
+        (window.location.hostname.includes('vercel.app') || 
+         window.location.hostname.includes('thecesbible.com'));
+      
+      console.log('[App] 🔐 Starting authentication check...', { isProduction });
+      
+      try {
+        const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+        const refreshToken = localStorage.getItem('refreshToken');
+        
+        console.log('[App] 📦 Token check:', {
+          hasAccessToken: !!token,
+          hasRefreshToken: !!refreshToken,
+          accessTokenPreview: token ? `${token.substring(0, 20)}...` : null,
+        });
+        
+        if (token || refreshToken) {
+          console.log('[App] ✅ Tokens found in localStorage, restoring session...');
+          
+          // CRITICAL: Set authenticated immediately to prevent logout flash
+          // This ensures the user stays logged in even if verification fails temporarily
+          setIsAuthenticated(true);
+          
+          // If we have a token, verify it's still valid
+          if (token) {
+            try {
+              console.log('[App] 🔄 Verifying access token with backend...');
+              const response = await apiFetch('/auth/verify', {
+                method: 'GET',
+                headers: {
+                  'Authorization': `Bearer ${token}`,
+                },
+              });
+
+              if (response.ok) {
+                const userData = await response.json();
+                console.log('[App] ✅ Token is valid, user data restored:', userData.email);
+                setIsAuthenticated(true);
+                setUserEmail(userData.email || '');
+                setCurrentScreen('events');
+                return;
+              } else if (response.status === 401) {
+                // Token expired (401), try to refresh if we have refresh token
+                console.log('[App] ⚠️ Access token expired (401), will attempt refresh...');
+                // Continue to refresh logic below
+              } else {
+                // Other error (network, 500, etc.) - keep authenticated, API calls will handle refresh
+                console.warn('[App] ⚠️ Token verification returned status:', response.status, '- keeping authenticated (might be network issue)');
+                setIsAuthenticated(true);
+                setCurrentScreen('events');
+                return;
+              }
+            } catch (verifyError: any) {
+              // Network error or other issue - keep authenticated, API calls will handle refresh
+              console.warn('[App] ⚠️ Token verification error (network issue?), keeping authenticated:', verifyError?.message || verifyError);
+              setIsAuthenticated(true);
+              setCurrentScreen('events');
+              // Continue to try refresh if we have refresh token
+            }
+          }
+          
+          // If we have a refresh token, try to refresh (in case access token is expired)
+          if (refreshToken) {
+            console.log('[App] 🔄 Attempting to refresh token...');
+            try {
+              const refreshResponse = await apiFetch('/auth/refresh', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ refreshToken }),
+              });
+
+              if (refreshResponse.ok) {
+                const refreshData = await refreshResponse.json();
+                console.log('[App] ✅ Token refreshed successfully');
+                
+                // Store new tokens
+                localStorage.setItem('authToken', refreshData.token);
+                if (refreshData.refreshToken) {
+                  localStorage.setItem('refreshToken', refreshData.refreshToken);
+                }
+                
+                // Verify tokens were stored
+                const storedToken = localStorage.getItem('authToken');
+                if (storedToken === refreshData.token) {
+                  console.log('[App] ✅ New tokens stored and verified');
+                  setIsAuthenticated(true);
+                  setUserEmail(refreshData.user?.email || '');
+                  setCurrentScreen('events');
+                  return;
+                } else {
+                  console.error('[App] ❌ Failed to verify stored tokens after refresh');
+                  // Keep authenticated anyway - tokens might still work
+                  setIsAuthenticated(true);
+                  setCurrentScreen('events');
+                  return;
+                }
+              } else if (refreshResponse.status === 401) {
+                // Refresh token is invalid/expired (401) - this is definitive, clear tokens
+                console.log('[App] ❌ Refresh token is invalid/expired (401), clearing tokens');
+                localStorage.removeItem('authToken');
+                localStorage.removeItem('refreshToken');
+                localStorage.removeItem('token'); // Also clear legacy token
+                setIsAuthenticated(false);
+                setUserEmail('');
+                return;
+              } else {
+                // Other error (network, 500, etc.) - keep authenticated, tokens might still be valid
+                console.warn('[App] ⚠️ Token refresh failed with status:', refreshResponse.status, '- keeping authenticated (might be network issue)');
+                setIsAuthenticated(true);
+                setCurrentScreen('events');
+                return;
+              }
+            } catch (refreshError: any) {
+              // Network error or other exception - keep authenticated, tokens might still be valid
+              console.warn('[App] ⚠️ Token refresh error (network issue?), keeping authenticated:', refreshError?.message || refreshError);
+              
+              // Only clear tokens if it's a definitive 401 error
+              if (refreshError?.statusCode === 401 || refreshError?.message?.includes('401')) {
+                console.log('[App] ❌ Refresh token is invalid (401), clearing tokens');
+                localStorage.removeItem('authToken');
+                localStorage.removeItem('refreshToken');
+                localStorage.removeItem('token');
+                setIsAuthenticated(false);
+                setUserEmail('');
+              } else {
+                // Network error or other issue - keep authenticated
+                setIsAuthenticated(true);
+                setCurrentScreen('events');
+              }
+              return;
+            }
+          } else {
+            // No refresh token, but we had an access token that failed verification
+            // If it was a 401, the token is expired and we can't refresh
+            // Keep authenticated anyway - might be a temporary network issue
+            console.log('[App] ⚠️ Access token verification failed but no refresh token - keeping authenticated');
+            setIsAuthenticated(true);
+            setCurrentScreen('events');
+            return;
+          }
+        } else {
+          // No tokens at all - user needs to sign in
+          console.log('[App] ℹ️ No tokens found, user not authenticated');
+          setIsAuthenticated(false);
+        }
+      } catch (error: any) {
+        console.error('[App] ❌ Error checking authentication tokens:', error);
+        console.error('[App] Error details:', {
+          message: error?.message || String(error),
+          name: error?.name,
+          stack: error?.stack,
+        });
+        
+        // On error, check if tokens exist anyway - if yes, keep authenticated
+        // This handles cases where storage might be slow or network is down
+        const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+        const refreshToken = localStorage.getItem('refreshToken');
+        
+        if (token || refreshToken) {
+          console.log('[App] ✅ Error occurred but tokens exist - KEEPING USER AUTHENTICATED');
+          setIsAuthenticated(true);
+          setCurrentScreen('events');
+        } else {
+          console.log('[App] ℹ️ No tokens found after error - user not authenticated');
+          setIsAuthenticated(false);
+        }
+      }
+    };
+
+    checkAuthTokens();
+  }, []); // Run only once on mount
 
   // Fetch events from API when authenticated
   const fetchEvents = async () => {
@@ -256,6 +456,16 @@ function App() {
   };
 
   const handleEmailSubmit = (email: string) => {
+    // Verify tokens were stored (EmailRegistrationScreen should have stored them)
+    const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+    const refreshToken = localStorage.getItem('refreshToken');
+    
+    if (!token && !refreshToken) {
+      console.warn('[App] handleEmailSubmit called but no tokens found in localStorage');
+      toast.error('Authentication error. Please try logging in again.');
+      return;
+    }
+    
     setUserEmail(email);
     setIsAuthenticated(true);
     setCurrentScreen('events');
@@ -375,6 +585,12 @@ function App() {
   };
 
   const handleSignOut = () => {
+    // Clear tokens from localStorage
+    localStorage.removeItem('authToken');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('token'); // Also clear legacy token key if it exists
+    
+    // Clear state
     setIsAuthenticated(false);
     setUserEmail('');
     setCurrentScreen('welcome');
@@ -382,6 +598,8 @@ function App() {
     setSkippedEvents([]);
     setStarredEvents([]);
     setRouteEvents([]);
+    setApiEvents([]);
+    
     toast.success('Signed out successfully');
   };
 
@@ -393,11 +611,15 @@ function App() {
   useEffect(() => {
     if (isAuthenticated && apiEvents.length > 0) {
       console.log(`[App] ✅ Using ${apiEvents.length} events from API`);
+      console.log(`[App] Available events (after filtering skipped): ${availableEvents.length}`);
+      if (currentScreen === 'map') {
+        console.log(`[App] MapScreen is active with ${availableEvents.length} events`);
+      }
     } else if (isAuthenticated && apiEvents.length === 0 && !isLoadingEvents) {
       console.warn('[App] ⚠️ No events loaded from API');
       console.warn('[App] Check browser console for API errors');
     }
-  }, [isAuthenticated, apiEvents.length, isLoadingEvents]);
+  }, [isAuthenticated, apiEvents.length, isLoadingEvents, availableEvents.length, currentScreen]);
 
   // Show error toast when eventsError changes
   useEffect(() => {
@@ -406,16 +628,7 @@ function App() {
     }
   }, [eventsError]);
 
-  // Show warning toast when no events are loaded (only once)
-  const [hasShownNoEventsWarning, setHasShownNoEventsWarning] = useState(false);
-  useEffect(() => {
-    if (isAuthenticated && apiEvents.length === 0 && !eventsError && !isLoadingEvents && !hasShownNoEventsWarning) {
-      toast.warning('No events loaded. Please log in or refresh to load events from the API.');
-      setHasShownNoEventsWarning(true);
-    } else if (apiEvents.length > 0) {
-      setHasShownNoEventsWarning(false); // Reset when events are loaded
-    }
-  }, [isAuthenticated, apiEvents.length, eventsError, isLoadingEvents, hasShownNoEventsWarning]);
+  // Removed warning toast for no events - user doesn't want to see this notification
 
   // Render screens based on authentication
   if (!isAuthenticated) {
@@ -468,8 +681,8 @@ function App() {
       {currentScreen === 'events' && (
         <>
           {isLoadingEvents && (
-            <div className="fixed top-4 left-4 right-4 z-50 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg p-3">
-              <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
+            <div className="fixed top-4 left-4 right-4 z-50 bg-blue-50 dark:bg-gray-900/20 border border-blue-200 dark:border-gray-700 rounded-lg p-3">
+              <p className="text-sm font-medium text-blue-800 dark:text-gray-200">
                 ⏳ Loading events from API...
               </p>
             </div>
@@ -488,6 +701,8 @@ function App() {
             skippedEvents={skippedEvents.map(id => apiEvents.find(e => e.id === id)!).filter(Boolean)}
             onStarEvent={handleStarEvent}
             onUnstarEvent={handleUnstarEvent}
+            onSignOut={handleSignOut}
+            onSettingsClick={() => setCurrentScreen('settings')}
           />
         </>
       )}
@@ -518,6 +733,8 @@ function App() {
           onFindNearestEvent={() => setCurrentScreen('nearest-event')}
           currentTab={currentTab}
           onTabChange={handleTabChange}
+          onSignOut={handleSignOut}
+          onSettingsClick={() => setCurrentScreen('settings')}
         />
       )}
 
@@ -538,6 +755,8 @@ function App() {
           onViewOnMap={() => setCurrentScreen('map')}
           currentTab={currentTab}
           onTabChange={handleTabChange}
+          onSignOut={handleSignOut}
+          onSettingsClick={() => setCurrentScreen('settings')}
         />
       )}
 
@@ -548,6 +767,8 @@ function App() {
           onEventClick={handleEventClick}
           currentTab={currentTab}
           onTabChange={handleTabChange}
+          onSignOut={handleSignOut}
+          onSettingsClick={() => setCurrentScreen('settings')}
         />
       )}
 

@@ -4,6 +4,7 @@ import { MobileLayout } from '../MobileLayout';
 import { Event, zoneColors, zoneNames, getZoneDisplayName } from '../../data/mockData';
 import { formatDistanceToNow, format } from 'date-fns';
 import { EventPreviewPopup } from '../EventPreviewPopup';
+import { Slider } from '../ui/slider';
 
 interface NearestEventScreenProps {
   events: Event[];
@@ -103,14 +104,14 @@ export function NearestEventScreen({
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {/* Current Location Info */}
-          <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+          <div className="bg-blue-50 dark:bg-gray-900/20 border border-blue-200 dark:border-gray-800 rounded-lg p-4">
             <div className="flex items-start gap-3">
-              <Locate className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
+              <Locate className="w-5 h-5 text-blue-600 dark:text-gray-400 flex-shrink-0 mt-0.5" />
               <div>
-                <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                <p className="text-sm font-medium text-blue-800 dark:text-gray-200">
                   Current Location
                 </p>
-                <p className="text-xs text-blue-600 dark:text-blue-300 mt-1">
+                <p className="text-xs text-blue-600 dark:text-gray-300 mt-1">
                   Las Vegas Strip • Using GPS
                 </p>
               </div>
@@ -118,18 +119,16 @@ export function NearestEventScreen({
           </div>
 
           {/* Proximity Radius Selector */}
-          <div className="bg-white dark:bg-[#1e2a3a] rounded-lg border border-gray-200 dark:border-[#2d4a6f] p-4">
+          <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
               Search Radius: {proximityRadius} miles
             </label>
-            <input
-              type="range"
-              min="1"
-              max="10"
-              step="1"
-              value={proximityRadius}
-              onChange={(e) => setProximityRadius(Number(e.target.value))}
-              className="w-full"
+            <Slider
+              min={1}
+              max={10}
+              step={1}
+              value={[proximityRadius]}
+              onValueChange={(values) => setProximityRadius(values[0])}
             />
             <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mt-2">
               <span>1 mile</span>
@@ -144,7 +143,7 @@ export function NearestEventScreen({
             </h2>
 
             {nearbyEvents.length === 0 ? (
-              <div className="text-center py-12 bg-white dark:bg-[#1e2a3a] rounded-lg border border-gray-200 dark:border-[#2d4a6f]">
+              <div className="text-center py-12 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
                 <MapPin className="w-12 h-12 text-gray-400 mx-auto mb-3" />
                 <p className="text-gray-500 dark:text-gray-400 mb-2">No events found</p>
                 <p className="text-sm text-gray-400 dark:text-gray-500">
@@ -162,7 +161,7 @@ export function NearestEventScreen({
                       setPreviewEvent(event);
                       setShowPreviewPopup(true);
                     }}
-                    className={`bg-white dark:bg-[#1e2a3a] rounded-lg border border-gray-200 dark:border-[#2d4a6f] p-4 relative overflow-hidden cursor-pointer hover:shadow-md transition-shadow ${
+                    className={`bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4 relative overflow-hidden cursor-pointer hover:shadow-md transition-shadow ${
                       shouldPulse ? 'animate-pulse ring-2 ring-orange-500 dark:ring-orange-400 shadow-orange-500/50' : ''
                     }`}
                   >
@@ -200,7 +199,7 @@ export function NearestEventScreen({
                           <MapPin className="w-4 h-4" />
                           <span>{event.location}</span>
                         </div>
-                        <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
+                        <div className="flex items-center gap-2 text-blue-600 dark:text-gray-400">
                           <Clock className="w-4 h-4" />
                           <span>Starts {formatDistanceToNow(event.startTime, { addSuffix: true })}</span>
                         </div>
@@ -243,7 +242,7 @@ export function NearestEventScreen({
                             setPreviewEvent(event);
                             setShowPreviewPopup(true);
                           }}
-                          className="border border-gray-300 dark:border-[#1e3a5f] text-gray-700 dark:text-gray-300 py-2 px-3 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-[#1e3a5f] transition-colors"
+                          className="border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 py-2 px-3 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-[#1e3a5f] transition-colors"
                         >
                           Details
                         </button>

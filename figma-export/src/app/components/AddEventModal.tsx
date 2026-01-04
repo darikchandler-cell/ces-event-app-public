@@ -119,14 +119,14 @@ export function AddEventModal({ isOpen, onClose, onSuccess }: AddEventModalProps
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/70">
-      <div className="bg-white dark:bg-[#1e2a3a] rounded-lg shadow-xl w-full max-w-md md:max-w-2xl mx-4">
+      <div className="bg-white dark:bg-gray-900 rounded-lg shadow-xl w-full max-w-md md:max-w-2xl mx-4">
         {/* Header */}
-        <div className="flex items-center justify-between p-3 border-b border-gray-200 dark:border-[#2d4a6f]">
+        <div className="flex items-center justify-between p-3 border-b border-gray-200 dark:border-gray-700">
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">Add New Event</h2>
           <button
             onClick={handleClose}
             disabled={isSubmitting}
-            className="p-1.5 hover:bg-gray-100 dark:hover:bg-[#2d4a6f] rounded-full transition-colors disabled:opacity-50"
+            className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors disabled:opacity-50"
           >
             <X className="w-4 h-4 text-gray-700 dark:text-gray-300" />
           </button>
@@ -151,7 +151,7 @@ export function AddEventModal({ isOpen, onClose, onSuccess }: AddEventModalProps
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               required
-              className="w-full px-2.5 py-1.5 text-sm border border-gray-300 dark:border-[#1e3a5f] rounded-lg bg-white dark:bg-[#0d1b2a] text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
+              className="w-full px-2.5 py-1.5 text-sm border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-black text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-gray-400 focus:border-transparent"
               placeholder="Enter event title"
             />
           </div>
@@ -166,7 +166,7 @@ export function AddEventModal({ isOpen, onClose, onSuccess }: AddEventModalProps
               type="text"
               value={formData.location}
               onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-              className="w-full px-2.5 py-1.5 text-sm border border-gray-300 dark:border-[#1e3a5f] rounded-lg bg-white dark:bg-[#0d1b2a] text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
+              className="w-full px-2.5 py-1.5 text-sm border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-black text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-gray-400 focus:border-transparent"
               placeholder="Enter location (optional)"
             />
           </div>
@@ -209,7 +209,7 @@ export function AddEventModal({ isOpen, onClose, onSuccess }: AddEventModalProps
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               rows={2}
-              className="w-full px-2.5 py-1.5 text-sm border border-gray-300 dark:border-[#1e3a5f] rounded-lg bg-white dark:bg-[#0d1b2a] text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent resize-none"
+              className="w-full px-2.5 py-1.5 text-sm border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-black text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-gray-400 focus:border-transparent resize-none"
               placeholder="Enter event description (optional)"
             />
           </div>
@@ -220,7 +220,7 @@ export function AddEventModal({ isOpen, onClose, onSuccess }: AddEventModalProps
               type="button"
               onClick={handleClose}
               disabled={isSubmitting}
-              className="flex-1 px-3 py-1.5 text-sm border border-gray-300 dark:border-[#1e3a5f] rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#2d4a6f] transition-colors disabled:opacity-50"
+              className="flex-1 px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-700 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors disabled:opacity-50"
             >
               Cancel
             </button>

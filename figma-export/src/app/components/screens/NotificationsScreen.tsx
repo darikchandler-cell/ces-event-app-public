@@ -3,6 +3,9 @@ import { Bell, Clock, Check } from 'lucide-react';
 import { MobileLayout } from '../MobileLayout';
 import { Event } from '../../data/mockData';
 import { EventCard } from '../EventCard';
+import { MenuButton } from '../MenuButton';
+import { AddEventButton } from '../AddEventButton';
+import { AddEventModal } from '../AddEventModal';
 import { formatDistanceToNow, format, isFuture } from 'date-fns';
 
 interface NotificationsScreenProps {
@@ -11,6 +14,8 @@ interface NotificationsScreenProps {
   onEventClick: (event: Event) => void;
   currentTab: 'events' | 'map' | 'plan' | 'notifications' | 'settings';
   onTabChange: (tab: 'events' | 'map' | 'plan' | 'notifications' | 'settings') => void;
+  onSignOut?: () => void;
+  onSettingsClick?: () => void;
 }
 
 export function NotificationsScreen({
@@ -18,9 +23,13 @@ export function NotificationsScreen({
   routeEvents,
   onEventClick,
   currentTab,
-  onTabChange
+  onTabChange,
+  onSignOut,
+  onSettingsClick
 }: NotificationsScreenProps) {
   const [notificationTimings, setNotificationTimings] = useState<number[]>([30]); // Default 30 minutes
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [showAddEventModal, setShowAddEventModal] = useState(false);
   const timingOptions = [
     { value: 0, label: '1m' },
     { value: 15, label: '15m' },
@@ -55,10 +64,14 @@ export function NotificationsScreen({
       onTabChange={onTabChange}
       headerTitle="Notifications"
       showHeader={true}
+      onSignOut={onSignOut}
+      onSettingsClick={onSettingsClick}
+      isMenuOpen={isMenuOpen}
+      onMenuToggle={setIsMenuOpen}
     >
       <div className="p-4 space-y-6">
         {/* Notification Timing Settings */}
-        <div className="bg-white dark:bg-[#1e2a3a] rounded-lg border border-gray-200 dark:border-[#2d4a6f] p-4">
+        <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
           <div className="flex items-center gap-3 mb-3">
             <Bell className="w-5 h-5 text-gray-600 dark:text-gray-400" />
             <span className="font-medium text-gray-900 dark:text-white">
@@ -72,8 +85,8 @@ export function NotificationsScreen({
                 onClick={() => toggleTiming(option.value)}
                 className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                   notificationTimings.includes(option.value)
-                    ? 'bg-blue-600 text-white dark:bg-blue-500'
-                    : 'bg-gray-100 text-gray-700 dark:bg-[#1e2a3a] dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                    ? 'bg-blue-600 text-white dark:bg-gray-600'
+                    : 'bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
                 }`}
               >
                 {option.label}
@@ -124,22 +137,22 @@ export function NotificationsScreen({
                 return (
                   <div
                     key={event.id}
-                    className={`bg-white dark:bg-[#1e2a3a] rounded-lg p-4 border ${
+                    className={`bg-white dark:bg-gray-900 rounded-lg p-4 border ${
                       isNotificationSoon
                         ? 'border-orange-300 dark:border-orange-700/50 bg-orange-50 dark:bg-orange-900/10'
-                        : 'border-gray-200 dark:border-[#2d4a6f]'
+                        : 'border-gray-200 dark:border-gray-700'
                     }`}
                   >
                     <div className="flex items-start gap-3 mb-3">
                       <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
                         isNotificationSoon
                           ? 'bg-orange-100 dark:bg-orange-900/30'
-                          : 'bg-blue-100 dark:bg-blue-900/30'
+                          : 'bg-blue-100 dark:bg-gray-900/30'
                       }`}>
                         <Bell className={`w-5 h-5 ${
                           isNotificationSoon
                             ? 'text-orange-600 dark:text-orange-400'
-                            : 'text-blue-600 dark:text-blue-400'
+                            : 'text-blue-600 dark:text-gray-400'
                         }`} />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -178,7 +191,7 @@ export function NotificationsScreen({
                     
                     <button
                       onClick={() => onEventClick(event)}
-                      className="w-full text-sm text-blue-600 dark:text-blue-400 font-medium hover:underline"
+                      className="w-full text-sm text-blue-600 dark:text-gray-400 font-medium hover:underline"
                     >
                       View Event
                     </button>
@@ -200,7 +213,7 @@ export function NotificationsScreen({
               {pastEvents.map((event) => (
                 <div
                   key={event.id}
-                  className="bg-white dark:bg-[#1e2a3a] rounded-lg p-4 border border-gray-200 dark:border-[#2d4a6f] opacity-60"
+                  className="bg-white dark:bg-gray-900 rounded-lg p-4 border border-gray-200 dark:border-gray-700 opacity-60"
                 >
                   <div className="flex items-start gap-3">
                     <div className="w-10 h-10 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center flex-shrink-0">
@@ -224,6 +237,20 @@ export function NotificationsScreen({
           </div>
         )}
       </div>
+
+      {/* Add Event Modal */}
+      <AddEventModal
+        isOpen={showAddEventModal}
+        onClose={() => setShowAddEventModal(false)}
+        onSuccess={() => {
+          // Refresh events list after successful creation
+          window.dispatchEvent(new CustomEvent('refreshEvents'));
+        }}
+      />
+
+      {/* Floating Button Pair */}
+      <MenuButton onClick={() => setIsMenuOpen(true)} />
+      <AddEventButton onClick={() => setShowAddEventModal(true)} />
     </MobileLayout>
   );
 }

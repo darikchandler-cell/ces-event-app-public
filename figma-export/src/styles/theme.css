@@ -42,40 +42,40 @@
 }
 
 .dark {
-  --background: #0a0a0f;
+  --background: #000000;
   --foreground: #f5f5f7;
   --card: #1a1a24;
   --card-foreground: #f5f5f7;
   --popover: #1a1a24;
   --popover-foreground: #f5f5f7;
-  --primary: #3b82f6;
+  --primary: #6b7280;
   --primary-foreground: #ffffff;
   --secondary: #1e293b;
   --secondary-foreground: #f5f5f7;
   --muted: #1e293b;
   --muted-foreground: #94a3b8;
-  --accent: #312e81;
+  --accent: #374151;
   --accent-foreground: #f5f5f7;
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
   --border: #334155;
   --input: #1e293b;
-  --ring: #3b82f6;
+  --ring: #6b7280;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --chart-1: #3b82f6;
+  --chart-1: #6b7280;
   --chart-2: #10b981;
   --chart-3: #f59e0b;
   --chart-4: #ef4444;
   --chart-5: #8b5cf6;
   --sidebar: #1a1a24;
   --sidebar-foreground: #f5f5f7;
-  --sidebar-primary: #3b82f6;
+  --sidebar-primary: #6b7280;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #1e293b;
   --sidebar-accent-foreground: #f5f5f7;
   --sidebar-border: #334155;
-  --sidebar-ring: #3b82f6;
+  --sidebar-ring: #6b7280;
   
   /* Zone colors - Las Vegas Strip zones */
   --zone-north-strip: #ef4444;
@@ -135,6 +135,23 @@
 
   body {
     @apply bg-background text-foreground;
+  }
+
+  /* Global smooth transitions for all elements */
+  * {
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Apply smooth transitions to interactive elements */
+  a, button, input, select, textarea, [role="button"], [tabindex] {
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
+    transition-duration: 200ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Smooth transitions for hover, focus, and active states */
+  *:hover, *:focus, *:active {
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   /* Custom scrollbar styling to match theme */
@@ -229,7 +246,7 @@
 
   .dark input[type="datetime-local"] {
     color-scheme: dark;
-    accent-color: #3b82f6;
+    accent-color: #6b7280;
   }
 
   /* Style the native calendar picker popup */
@@ -251,7 +268,7 @@
 
   .dark input[type="time"] {
     color-scheme: dark;
-    accent-color: #3b82f6;
+    accent-color: #6b7280;
   }
 
   /* Style the native time picker popup */

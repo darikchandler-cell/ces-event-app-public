@@ -97,7 +97,7 @@ export function DateTimePicker({
           type="button"
           disabled={disabled}
           className={cn(
-            "w-full px-3 py-2 border border-gray-300 dark:border-[#1e3a5f] rounded-lg bg-white dark:bg-[#0d1b2a] text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent text-left flex items-center justify-between",
+            "w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-black text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-gray-400 focus:border-transparent text-left flex items-center justify-between",
             !selectedDate && "text-gray-500 dark:text-gray-400",
             disabled && "opacity-50 cursor-not-allowed",
             className
@@ -110,7 +110,7 @@ export function DateTimePicker({
         </button>
       </PopoverTrigger>
       <PopoverContent
-        className="w-auto p-0 bg-white dark:bg-[#1e2a3a] border-gray-200 dark:border-[#2d4a6f]"
+        className="w-auto p-0 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700"
         align="start"
       >
         <div className="p-3">
@@ -122,7 +122,7 @@ export function DateTimePicker({
             initialFocus
             className="rounded-md"
           />
-          <div className="p-3 border-t border-gray-200 dark:border-[#2d4a6f]">
+          <div className="p-3 border-t border-gray-200 dark:border-gray-700">
             <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               <Clock className="w-4 h-4" />
               Time
@@ -131,7 +131,7 @@ export function DateTimePicker({
               type="time"
               value={timeValue}
               onChange={handleTimeChange}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-[#1e3a5f] rounded-lg bg-white dark:bg-[#0d1b2a] text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-black text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-gray-400 focus:border-transparent"
             />
           </div>
         </div>

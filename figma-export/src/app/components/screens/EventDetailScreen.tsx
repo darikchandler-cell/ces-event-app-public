@@ -4,6 +4,7 @@ import { MobileLayout } from '../MobileLayout';
 import { Event, zoneColors, zoneNames, getZoneDisplayName } from '../../data/mockData';
 import { format, formatDistanceToNow } from 'date-fns';
 import { EventMap } from '../EventMap';
+import { FormattedContent } from '../ui/FormattedContent';
 
 interface EventDetailScreenProps {
   event: Event;
@@ -72,22 +73,28 @@ export function EventDetailScreen({
         setIsLoadingDistance(false);
       },
       (error) => {
-        console.error('Error getting location:', error);
+        // Handle different error types gracefully
         let errorMessage = 'Location unavailable';
         if (error.code === 1) {
+          // Permission denied - this is a user choice, not really an error
           errorMessage = 'Location permission denied';
+          console.log('[EventDetail] Location permission denied by user - distance calculation unavailable');
         } else if (error.code === 2) {
           errorMessage = 'Location unavailable';
+          console.warn('[EventDetail] Location unavailable:', error.message);
         } else if (error.code === 3) {
           errorMessage = 'Location request timeout';
+          console.warn('[EventDetail] Location request timeout');
+        } else {
+          console.warn('[EventDetail] Location error:', error.message || 'Unknown error');
         }
         setLocationError(errorMessage);
         setIsLoadingDistance(false);
       },
       {
-        enableHighAccuracy: true,
+        enableHighAccuracy: false, // Changed to false to reduce permission prompts
         timeout: 10000,
-        maximumAge: 0
+        maximumAge: 300000 // Accept cached location up to 5 minutes old
       }
     );
   }, [event]);
@@ -238,7 +245,7 @@ export function EventDetailScreen({
                 <p className="text-sm text-gray-600 dark:text-gray-400">
                   {format(event.startTime, 'h:mm a')} - {format(event.endTime, 'h:mm a')}
                 </p>
-                <p className="text-sm text-blue-600 dark:text-blue-400 mt-1">
+                <p className="text-sm text-blue-600 dark:text-gray-400 mt-1">
                   Starts {formatDistanceToNow(event.startTime, { addSuffix: true })}
                 </p>
               </div>
@@ -248,9 +255,14 @@ export function EventDetailScreen({
             <div className="flex items-start gap-3">
               <MapPin className="w-5 h-5 text-gray-400 mt-0.5" />
               <div className="flex-1">
-                <p className="font-medium text-gray-900 dark:text-white">
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 hover:underline transition-colors"
+                >
                   {event.location}
-                </p>
+                </a>
                 <p className="text-sm text-gray-600 dark:text-gray-400">
                   {event.address}
                 </p>
@@ -260,8 +272,8 @@ export function EventDetailScreen({
 
           {/* Distance Info - Above Directions Button */}
           {isLoadingDistance && (
-            <div className="bg-gray-100 dark:bg-[#1e2a3a] rounded-lg p-4 flex items-center gap-2">
-              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-600 dark:border-[#1e3a5f]"></div>
+            <div className="bg-gray-100 dark:bg-gray-900 rounded-lg p-4 flex items-center gap-2">
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-600 dark:border-gray-700"></div>
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 Calculating distance...
               </span>
@@ -269,7 +281,7 @@ export function EventDetailScreen({
           )}
 
           {distance && !isLoadingDistance && (
-            <div className="bg-gray-100 dark:bg-[#1e2a3a] rounded-lg p-4 space-y-2">
+            <div className="bg-gray-100 dark:bg-gray-900 rounded-lg p-4 space-y-2">
               <div className="flex items-center gap-2">
                 <Car className="w-4 h-4 text-gray-600 dark:text-gray-400" />
                 <span className="text-sm text-gray-700 dark:text-gray-300">
@@ -317,14 +329,15 @@ export function EventDetailScreen({
             <h2 className="font-semibold text-gray-900 dark:text-white mb-2">
               About This Event
             </h2>
-            <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
-              {event.description}
-            </p>
+            <FormattedContent
+              content={event.description}
+              className="text-gray-600 dark:text-gray-400 leading-relaxed"
+            />
           </div>
         </div>
 
         {/* Fixed Bottom Actions */}
-        <div className="fixed bottom-0 left-0 right-0 w-full bg-white dark:bg-[#1e2a3a] border-t border-gray-200 dark:border-[#2d4a6f] p-4 shadow-lg">
+        <div className="fixed bottom-0 left-0 right-0 w-full bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 p-4 shadow-lg">
           <div className="flex gap-3">
             {!isInRoute ? (
               <button

@@ -7,7 +7,7 @@ interface WelcomeScreenProps {
 
 export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
   return (
-    <div className="h-screen w-full bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 dark:from-slate-900 dark:via-purple-900 dark:to-slate-900 relative overflow-hidden">
+    <div className="h-screen w-full bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 dark:from-black dark:via-gray-950 dark:to-black relative overflow-hidden">
       {/* Animated background orbs */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <motion.div
@@ -20,7 +20,7 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
             repeat: Infinity,
             ease: "easeInOut"
           }}
-          className="absolute -top-20 -left-20 w-80 h-80 bg-blue-500/20 rounded-full blur-3xl"
+          className="absolute -top-20 -left-20 w-80 h-80 bg-gray-700/20 rounded-full blur-3xl"
         />
         <motion.div
           animate={{
@@ -32,7 +32,7 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
             repeat: Infinity,
             ease: "easeInOut"
           }}
-          className="absolute -bottom-20 -right-20 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl"
+          className="absolute -bottom-20 -right-20 w-96 h-96 bg-gray-800/20 rounded-full blur-3xl"
         />
       </div>
 
@@ -146,7 +146,7 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
             repeat: Infinity,
             repeatDelay: 1
           }}
-          className="text-blue-200 text-xs mt-6"
+          className="text-gray-300 text-xs mt-6"
         >
           Sponsored by CESbible.com
         </motion.p>

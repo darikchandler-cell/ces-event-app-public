@@ -196,18 +196,18 @@ export function QuickSelectFilterPopup({
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-[#1e2a3a] rounded-2xl shadow-2xl max-w-sm w-full mx-4 border border-gray-200 dark:border-[#2d4a6f]"
+        className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-sm w-full mx-4 border border-gray-200 dark:border-gray-700"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-white dark:bg-[#1e2a3a] border-b border-gray-200 dark:border-[#2d4a6f] px-4 py-2 flex items-center justify-between rounded-t-2xl">
+        <div className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 px-4 py-2 flex items-center justify-between rounded-t-2xl">
           <div className="flex items-center gap-1.5">
-            <Filter className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            <Filter className="w-4 h-4 text-blue-600 dark:text-gray-400" />
             <h2 className="text-base font-semibold text-gray-900 dark:text-white">Quick Select Filters</h2>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 hover:bg-gray-100 dark:hover:bg-[#2d4a6f] rounded-full transition-colors"
+            className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
           >
             <X className="w-4 h-4 text-gray-600 dark:text-gray-400" />
           </button>
@@ -218,7 +218,7 @@ export function QuickSelectFilterPopup({
           {/* Time Range Section */}
           <div>
             <div className="flex items-center gap-1.5 mb-2">
-              <Clock className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <Clock className="w-3.5 h-3.5 text-blue-600 dark:text-gray-400" />
               <h3 className="text-xs font-semibold text-gray-900 dark:text-white uppercase tracking-wide">
                 Time Range
               </h3>
@@ -234,8 +234,8 @@ export function QuickSelectFilterPopup({
                       px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors
                       flex items-center gap-1.5
                       ${filters.timeRange === option.value
-                        ? 'bg-blue-600 text-white dark:bg-blue-500'
-                        : 'bg-gray-100 dark:bg-[#1e2a3a] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                        ? 'bg-blue-600 text-white dark:bg-gray-600'
+                        : 'bg-gray-100 dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
                       }
                     `}
                   >
@@ -250,7 +250,7 @@ export function QuickSelectFilterPopup({
           {/* Zone Section */}
           <div>
             <div className="flex items-center gap-1.5 mb-2">
-              <MapPin className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <MapPin className="w-3.5 h-3.5 text-blue-600 dark:text-gray-400" />
               <h3 className="text-xs font-semibold text-gray-900 dark:text-white uppercase tracking-wide">
                 Zones
               </h3>
@@ -263,8 +263,8 @@ export function QuickSelectFilterPopup({
                     ? 'bg-red-600 text-white dark:bg-red-500'
                     : 'bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/30',
                   blue: isSelected
-                    ? 'bg-blue-600 text-white dark:bg-blue-500'
-                    : 'bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/30',
+                    ? 'bg-blue-600 text-white dark:bg-gray-600'
+                    : 'bg-blue-50 dark:bg-gray-900/20 border border-blue-200 dark:border-gray-800 text-blue-700 dark:text-gray-300 hover:bg-blue-100 dark:hover:bg-gray-900/30',
                   green: isSelected
                     ? 'bg-green-600 text-white dark:bg-green-500'
                     : 'bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 hover:bg-green-100 dark:hover:bg-green-900/30',
@@ -279,7 +279,7 @@ export function QuickSelectFilterPopup({
                     : 'bg-cyan-50 dark:bg-cyan-900/20 border border-cyan-200 dark:border-cyan-800 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-100 dark:hover:bg-cyan-900/30',
                   gray: isSelected
                     ? 'bg-gray-600 text-white dark:bg-gray-500'
-                    : 'bg-gray-50 dark:bg-[#1e2a3a]/20 border border-gray-200 dark:border-[#2d4a6f] text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#1e2a3a]/30',
+                    : 'bg-gray-50 dark:bg-gray-900/20 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#1e2a3a]/30',
                 };
                 return (
                   <button
@@ -297,7 +297,7 @@ export function QuickSelectFilterPopup({
           {/* Duration Section */}
           <div>
             <div className="flex items-center gap-1.5 mb-2">
-              <Clock className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <Clock className="w-3.5 h-3.5 text-blue-600 dark:text-gray-400" />
               <h3 className="text-xs font-semibold text-gray-900 dark:text-white uppercase tracking-wide">
                 Duration
               </h3>
@@ -310,8 +310,8 @@ export function QuickSelectFilterPopup({
                   className={`
                     w-full px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors text-left
                     ${filters.duration === option.value
-                      ? 'bg-blue-600 text-white dark:bg-blue-500'
-                      : 'bg-gray-100 dark:bg-[#1e2a3a] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                      ? 'bg-blue-600 text-white dark:bg-gray-600'
+                      : 'bg-gray-100 dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
                     }
                   `}
                 >
@@ -324,7 +324,7 @@ export function QuickSelectFilterPopup({
           {/* Status Section */}
           <div>
             <div className="flex items-center gap-1.5 mb-2">
-              <Calendar className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <Calendar className="w-3.5 h-3.5 text-blue-600 dark:text-gray-400" />
               <h3 className="text-xs font-semibold text-gray-900 dark:text-white uppercase tracking-wide">
                 Status
               </h3>
@@ -335,8 +335,8 @@ export function QuickSelectFilterPopup({
                 className={`
                   w-full px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors text-left
                   ${filters.upcoming
-                    ? 'bg-blue-600 text-white dark:bg-blue-500'
-                    : 'bg-gray-100 dark:bg-[#1e2a3a] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                    ? 'bg-blue-600 text-white dark:bg-gray-600'
+                    : 'bg-gray-100 dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
                   }
                 `}
               >
@@ -347,8 +347,8 @@ export function QuickSelectFilterPopup({
                 className={`
                   w-full px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors text-left
                   ${filters.past
-                    ? 'bg-blue-600 text-white dark:bg-blue-500'
-                    : 'bg-gray-100 dark:bg-[#1e2a3a] text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                    ? 'bg-blue-600 text-white dark:bg-gray-600'
+                    : 'bg-gray-100 dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
                   }
                 `}
               >
@@ -359,10 +359,10 @@ export function QuickSelectFilterPopup({
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-2 border-t border-gray-200 dark:border-[#2d4a6f] bg-white dark:bg-[#1e2a3a] rounded-b-2xl flex gap-2">
+        <div className="px-4 py-2 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 rounded-b-2xl flex gap-2">
           <button
             onClick={clearFilters}
-            className="flex-1 px-3 py-1.5 text-sm border border-gray-300 dark:border-[#1e3a5f] text-gray-700 dark:text-gray-300 rounded-lg font-medium hover:bg-gray-100 dark:hover:bg-[#2d4a6f] transition-colors"
+            className="flex-1 px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 rounded-lg font-medium hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
           >
             Clear
           </button>
