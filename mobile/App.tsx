@@ -5,7 +5,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import Animated, { useAnimatedStyle, withTiming, interpolate } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, withTiming, interpolate, Easing } from 'react-native-reanimated';
 
 // Screens
 import WelcomeScreen from './app/auth/WelcomeScreen';
@@ -42,8 +42,9 @@ const AnimatedTabIcon = ({ focused, route, color, size }: any) => {
     return {
       transform: [
         {
-          scale: withTiming(focused ? 1.1 : 1, {
-            duration: 200,
+          scale: withTiming(focused ? 1.15 : 1, {
+            duration: 250,
+            easing: Easing.bezier(0.4, 0.0, 0.2, 1),
           }),
         },
       ],
@@ -53,7 +54,8 @@ const AnimatedTabIcon = ({ focused, route, color, size }: any) => {
   const opacity = useAnimatedStyle(() => {
     return {
       opacity: withTiming(focused ? 1 : 0.6, {
-        duration: 200,
+        duration: 250,
+        easing: Easing.bezier(0.4, 0.0, 0.2, 1),
       }),
     };
   });
@@ -91,6 +93,8 @@ function MainTabs() {
         // Smooth tab transitions
         animationEnabled: true,
         lazy: true,
+        tabBarHideOnKeyboard: true,
+        tabBarAnimationEnabled: true,
       })}
     >
       <Tab.Screen 

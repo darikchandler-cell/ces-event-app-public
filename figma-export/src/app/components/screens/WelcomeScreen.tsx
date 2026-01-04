@@ -81,14 +81,14 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
           className="mb-8"
         >
           <motion.div 
-            className="w-[97px] h-[97px] bg-white rounded-3xl flex items-center justify-center mx-auto shadow-2xl overflow-hidden relative"
+            className="w-[97px] h-[97px] bg-white rounded-full flex items-center justify-center mx-auto shadow-2xl overflow-hidden relative"
             whileHover={{ scale: 1.05, rotate: 5 }}
             transition={{ type: "spring", stiffness: 300, damping: 20 }}
           >
             <motion.img 
               src={appLogo} 
               alt="CES Navigator Logo" 
-              className="w-full h-full rounded-3xl object-cover" 
+              className="w-full h-full rounded-full object-cover" 
               style={{ objectPosition: 'center top' }}
               animate={{
                 scale: [1, 1.05, 1]

@@ -203,9 +203,9 @@ export function RoutePlanningScreen({
           {displayedEvents.map((event) => {
             const isSelected = selectedEvents.includes(event.id);
             return (
-              <div key={event.id} className="relative">
-                <label className="flex items-start gap-3 cursor-pointer">
-                  <div className="pt-4">
+              <div key={event.id} className="relative w-full min-w-0">
+                <label className="flex items-start gap-3 cursor-pointer w-full min-w-0">
+                  <div className="pt-4 flex-shrink-0">
                     <div 
                       onClick={(e) => {
                         e.stopPropagation();
@@ -220,7 +220,7 @@ export function RoutePlanningScreen({
                       {isSelected && <Check className="w-3.5 h-3.5 text-white" />}
                     </div>
                   </div>
-                  <div className="flex-1">
+                  <div className="flex-1 min-w-0 overflow-hidden">
                     <EventCard
                       event={event}
                       onClick={() => onToggleEvent(event.id)}

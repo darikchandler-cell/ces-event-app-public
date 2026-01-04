@@ -10,6 +10,7 @@ import {
   Alert,
   Linking,
 } from 'react-native';
+import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming } from 'react-native-reanimated';
 
 // Conditionally import react-native-maps only on native platforms
 let MapView: any;
@@ -52,9 +53,26 @@ export default function MapScreen() {
   const [optimizedRoute, setOptimizedRoute] = useState<any>(null);
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [showBottomSheet] = useState(true);
+  
+  // Bottom sheet animation
+  const bottomSheetTranslateY = useSharedValue(300);
 
   const isDark = theme.colors.background === '#111827' || (theme.mode === 'auto' && systemColorScheme === 'dark');
   const dynamicStyles = getDynamicStyles(isDark);
+
+  // Animate bottom sheet on mount and when content changes
+  useEffect(() => {
+    bottomSheetTranslateY.value = withSpring(0, {
+      damping: 20,
+      stiffness: 100,
+    });
+  }, [selectedEvents.length]);
+
+  const bottomSheetAnimatedStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ translateY: bottomSheetTranslateY.value }],
+    };
+  });
 
   // Load route from navigation params
   useEffect(() => {
@@ -238,7 +256,7 @@ export default function MapScreen() {
 
         {/* Bottom Sheet - Matching Figma */}
         {showBottomSheet && (
-          <View style={[styles.bottomSheet, dynamicStyles.bottomSheet]}>
+          <Animated.View style={[styles.bottomSheet, dynamicStyles.bottomSheet, bottomSheetAnimatedStyle]}>
             {/* Drag Handle - Matching Figma */}
             <View style={styles.dragHandleContainer}>
               <View style={[styles.dragHandle, dynamicStyles.dragHandle]} />
@@ -324,7 +342,7 @@ export default function MapScreen() {
                 </>
               )}
             </ScrollView>
-          </View>
+          </Animated.View>
         )}
       </View>
     );
@@ -424,7 +442,7 @@ export default function MapScreen() {
 
       {/* Bottom Sheet - Matching Figma */}
       {showBottomSheet && (
-        <View style={[styles.bottomSheet, dynamicStyles.bottomSheet]}>
+        <Animated.View style={[styles.bottomSheet, dynamicStyles.bottomSheet, bottomSheetAnimatedStyle]}>
           {/* Drag Handle - Matching Figma */}
           <View style={styles.dragHandleContainer}>
             <View style={[styles.dragHandle, dynamicStyles.dragHandle]} />
@@ -510,11 +528,11 @@ export default function MapScreen() {
               </>
             )}
           </ScrollView>
-        </View>
+        </Animated.View>
       )}
-    </View>
-  );
-}
+      </View>
+    );
+  }
 
 function getDynamicStyles(isDark: boolean) {
   return {

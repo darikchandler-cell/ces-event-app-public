@@ -175,7 +175,7 @@ export function EventCard({
       onClick={onClick}
       className={`
         relative bg-white dark:bg-gray-900 rounded-lg overflow-hidden 
-        w-full max-w-full box-border
+        w-full max-w-full box-border min-w-0
         ${onClick ? 'cursor-pointer active:scale-[0.98]' : ''}
         ${isSelected ? 'ring-2 ring-blue-500 dark:ring-gray-400' : ''}
         ${isSkipped ? 'opacity-50' : ''}
@@ -189,13 +189,13 @@ export function EventCard({
     >
       <div className="w-full max-w-full box-border overflow-hidden">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 mb-2">
-          <div className="flex-1 min-w-0 pr-2">
-            <h3 className={`${compact ? 'text-base' : 'text-lg'} font-semibold text-gray-900 dark:text-white ${isSkipped ? 'line-through' : ''} break-words line-clamp-2`}>
-              {abbreviateText(event.title, 60)}
+        <div className="flex items-start justify-between gap-3 mb-2 min-w-0">
+          <div className="flex-1 min-w-0 pr-2 overflow-hidden">
+            <h3 className={`${compact ? 'text-base' : 'text-lg'} font-semibold text-gray-900 dark:text-white ${isSkipped ? 'line-through' : ''} truncate`}>
+              {event.title}
             </h3>
-            <div className="flex items-start gap-2 mt-1.5 min-w-0">
-              <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2 mt-1.5 min-w-0 overflow-hidden">
+              <MapPin className="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5" />
               <a
                 href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`}
                 onClick={(e) => {
@@ -211,14 +211,14 @@ export function EventCard({
                 className="text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:underline transition-colors truncate flex-1 min-w-0"
                 title={event.location}
               >
-                {abbreviateLocation(event.location)}
+                {event.location}
               </a>
             </div>
           </div>
 
           {/* Zone Badge and Star */}
           <div className="flex items-start gap-2 flex-shrink-0 ml-2">
-            <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
+            <div className="flex flex-col items-end gap-0.5 flex-shrink-0 max-w-[120px]">
               <div className="flex items-center gap-1.5 flex-shrink-0">
                 {onStar && (
                   <button
@@ -242,17 +242,31 @@ export function EventCard({
                   className="w-2 h-2 rounded-full flex-shrink-0"
                   style={{ backgroundColor: zoneColor }}
                 />
-                <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                <span className="text-xs text-gray-500 dark:text-gray-400 truncate max-w-[80px]">
                   {getZoneDisplayName(event.zone, locationString, event.lat, event.lng)}
                 </span>
               </div>
               {/* Parking Info - micro text below zone badge */}
               {parkingInfo && (
-                <div className="flex items-center gap-1 flex-shrink-0">
+                <div className="flex items-center gap-1 flex-shrink-0 min-w-0 max-w-full">
                   <Car className="w-2.5 h-2.5 text-gray-500 dark:text-gray-400 flex-shrink-0" />
-                  <span className="text-[10px] leading-tight text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                    {parkingInfo.isMGM ? 'MGM' : 'Free'}: {parkingInfo.name} ({parkingInfo.distance}mi)
-                  </span>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(parkingInfo.name)}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      // On mobile, prevent opening blank tab - let the native app handle it
+                      if (isMobileDevice()) {
+                        e.preventDefault();
+                        window.location.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(parkingInfo.name)}`;
+                      }
+                    }}
+                    target={isMobileDevice() ? undefined : '_blank'}
+                    rel="noopener noreferrer"
+                    className="text-[10px] leading-tight text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:underline transition-colors truncate max-w-[100px]"
+                    title={parkingInfo.name}
+                  >
+                    {parkingInfo.isMGM ? 'MGM' : 'Free'}: {parkingInfo.name.length > 15 ? parkingInfo.name.substring(0, 15) + '...' : parkingInfo.name} ({parkingInfo.distance}mi)
+                  </a>
                 </div>
               )}
             </div>
@@ -260,14 +274,14 @@ export function EventCard({
         </div>
 
         {/* Time & Distance Info */}
-        <div className="flex items-center gap-4 text-sm flex-wrap">
+        <div className="flex items-center gap-4 text-sm flex-nowrap min-w-0 overflow-hidden">
           <div className="flex items-center gap-1.5 flex-shrink-0">
             <Clock className="w-4 h-4 text-blue-500 flex-shrink-0" />
             <span className="text-blue-600 dark:text-gray-400 font-medium whitespace-nowrap">
               {getTimeUntil(event.startTime)}
             </span>
           </div>
-          <span className="text-gray-500 dark:text-gray-400 whitespace-nowrap">
+          <span className="text-gray-500 dark:text-gray-400 whitespace-nowrap truncate">
             {formatEventTime(event.startTime)}
           </span>
         </div>

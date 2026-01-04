@@ -1,9 +1,11 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import AnimatedModal from './AnimatedModal';
 import { Event } from '../types';
 import { format } from 'date-fns';
+import { usePressAnimation, ANIMATION_DURATION } from '../utils/animations';
 
 interface EventPreviewPopupProps {
   event: Event | null;
@@ -54,17 +56,17 @@ export default function EventPreviewPopup({
         </View>
 
         <View style={styles.actions}>
-          <TouchableOpacity
+          <AnimatedButton
             style={[styles.closeButton, isDark && styles.closeButtonDark]}
             onPress={onClose}
           >
             <Text style={[styles.closeButtonText, isDark && styles.closeButtonTextDark]}>
               Close
             </Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.viewButton} onPress={handleView}>
+          </AnimatedButton>
+          <AnimatedButton style={styles.viewButton} onPress={handleView}>
             <Text style={styles.viewButtonText}>View</Text>
-          </TouchableOpacity>
+          </AnimatedButton>
         </View>
       </View>
     </AnimatedModal>
@@ -155,4 +157,17 @@ const styles = StyleSheet.create({
     color: '#ffffff',
   },
 });
+
+// Animated button component with press feedback
+function AnimatedButton({ style, onPress, children }: { style: any; onPress: () => void; children: React.ReactNode }) {
+  const { animatedStyle, pressHandlers } = usePressAnimation(0.95, ANIMATION_DURATION.QUICK);
+
+  return (
+    <Pressable onPress={onPress} {...pressHandlers}>
+      <Animated.View style={[style, animatedStyle]}>
+        {children}
+      </Animated.View>
+    </Pressable>
+  );
+}
 

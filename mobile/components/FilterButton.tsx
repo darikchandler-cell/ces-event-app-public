@@ -1,6 +1,8 @@
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, ViewStyle, TextStyle } from 'react-native';
+import { Text, StyleSheet, ViewStyle, TextStyle, Pressable } from 'react-native';
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, interpolateColor } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
+import { usePressAnimation, ANIMATION_DURATION, EASING } from '../utils/animations';
 
 interface FilterButtonProps {
   label: string;
@@ -23,33 +25,77 @@ export default function FilterButton({
   style,
   textStyle,
 }: FilterButtonProps) {
+  const { animatedStyle: pressStyle, pressHandlers } = usePressAnimation(0.95, ANIMATION_DURATION.QUICK);
+  const activeProgress = useSharedValue(active ? 1 : 0);
+
+  React.useEffect(() => {
+    activeProgress.value = withTiming(active ? 1 : 0, {
+      duration: ANIMATION_DURATION.NORMAL,
+      easing: EASING.STANDARD,
+    });
+  }, [active]);
+
+  const containerAnimatedStyle = useAnimatedStyle(() => {
+    const backgroundColor = interpolateColor(
+      activeProgress.value,
+      [0, 1],
+      ['#ffffff', '#fef3c7']
+    );
+    const borderColor = interpolateColor(
+      activeProgress.value,
+      [0, 1],
+      ['#e5e7eb', '#fbbf24']
+    );
+
+    return {
+      backgroundColor,
+      borderColor,
+    };
+  });
+
+  const textAnimatedStyle = useAnimatedStyle(() => {
+    const color = interpolateColor(
+      activeProgress.value,
+      [0, 1],
+      ['#6b7280', '#92400e']
+    );
+
+    return {
+      color,
+    };
+  });
+
+  const iconColorValue = active ? activeIconColor : iconColor;
+
   return (
-    <TouchableOpacity
-      style={[
-        styles.filterButton,
-        active && styles.filterButtonActive,
-        style,
-      ]}
-      onPress={onPress}
-    >
-      {icon && (
-        <Ionicons
-          name={icon}
-          size={18}
-          color={active ? activeIconColor : iconColor}
-          style={styles.icon}
-        />
-      )}
-      <Text
+    <Pressable onPress={onPress} {...pressHandlers}>
+      <Animated.View
         style={[
-          styles.filterText,
-          active && styles.filterTextActive,
-          textStyle,
+          styles.filterButton,
+          containerAnimatedStyle,
+          pressStyle,
+          style,
         ]}
       >
-        {label}
-      </Text>
-    </TouchableOpacity>
+        {icon && (
+          <Ionicons
+            name={icon}
+            size={18}
+            color={iconColorValue}
+            style={styles.icon}
+          />
+        )}
+        <Animated.Text
+          style={[
+            styles.filterText,
+            textAnimatedStyle,
+            textStyle,
+          ]}
+        >
+          {label}
+        </Animated.Text>
+      </Animated.View>
+    </Pressable>
   );
 }
 

@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated, PanResponder, Platform, Linking } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Animated, PanResponder, Platform, Linking, Pressable } from 'react-native';
+import AnimatedReanimated, { useSharedValue, useAnimatedStyle, withTiming, interpolateColor } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { format, formatDistanceToNow, isToday, isTomorrow } from 'date-fns';
@@ -7,6 +8,7 @@ import { zoneColors, zoneNames } from '../constants/colors';
 import { Event } from '../types';
 import { useCountdown } from '../hooks/useCountdown';
 import { apiService } from '../services/api';
+import { usePressAnimation, ANIMATION_DURATION, EASING } from '../utils/animations';
 
 interface EventCardProps {
   event: Event;
@@ -407,11 +409,7 @@ export default function EventCard({
         <View style={[styles.colorBorder, { backgroundColor: zoneColor }]} />
 
         <View style={styles.content}>
-          <TouchableOpacity
-            onPress={onPress}
-            activeOpacity={0.7}
-            style={styles.cardContent}
-          >
+          <PressableCardContent onPress={onPress} style={styles.cardContent}>
             {/* Header */}
             <View style={styles.header}>
               <View style={styles.titleRow}>
@@ -421,7 +419,8 @@ export default function EventCard({
               </View>
               <View style={styles.headerRight}>
                 {onStar && (
-                  <TouchableOpacity
+                  <AnimatedStarButton
+                    starred={event.starred || false}
                     onPress={(e) => {
                       e.stopPropagation();
                       if (Platform.OS !== 'web') {
@@ -430,14 +429,7 @@ export default function EventCard({
                       onStar();
                     }}
                     style={styles.starButton}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  >
-                    <Ionicons
-                      name={event.starred ? "star" : "star-outline"}
-                      size={22}
-                      color={event.starred ? "#fbbf24" : "#9ca3af"}
-                    />
-                  </TouchableOpacity>
+                  />
                 )}
                 <View style={styles.zoneBadgeContainer}>
                   <View style={[styles.zoneBadge, { backgroundColor: zoneColor + '20' }]}>
@@ -460,7 +452,8 @@ export default function EventCard({
             {/* Location - Matching Figma */}
             <View style={styles.locationRow}>
               <Ionicons name="location-outline" size={16} color="#6b7280" />
-              <TouchableOpacity
+              <AnimatedLocationLink
+                location={event.location}
                 onPress={(e) => {
                   e.stopPropagation();
                   const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`;
@@ -468,12 +461,7 @@ export default function EventCard({
                     console.error('Error opening Google Maps:', err);
                   });
                 }}
-                activeOpacity={0.7}
-              >
-                <Text style={[styles.location, styles.locationLink]} numberOfLines={1}>
-                  {event.location}
-                </Text>
-              </TouchableOpacity>
+              />
             </View>
 
             {/* Time and Distance - Matching Figma */}
@@ -501,7 +489,7 @@ export default function EventCard({
           {showActions && (onSkip || onAddToRoute) && (
             <View style={styles.actions}>
               {onSkip && (
-                <TouchableOpacity
+                <AnimatedActionButton
                   style={[styles.actionButton, styles.skipButton]}
                   onPress={() => {
                     if (Platform.OS !== 'web') {
@@ -511,10 +499,10 @@ export default function EventCard({
                   }}
                 >
                   <Text style={styles.skipButtonText}>Skip</Text>
-                </TouchableOpacity>
+                </AnimatedActionButton>
               )}
               {onAddToRoute && (
-                <TouchableOpacity
+                <AnimatedActionButton
                   style={[styles.actionButton, styles.addButton]}
                   onPress={() => {
                     if (Platform.OS !== 'web') {
@@ -524,13 +512,92 @@ export default function EventCard({
                   }}
                 >
                   <Text style={styles.addButtonText}>Add to Route</Text>
-                </TouchableOpacity>
+                </AnimatedActionButton>
               )}
             </View>
           )}
+          </PressableCardContent>
         </View>
       </Animated.View>
     </View>
+  );
+}
+
+// Animated button components
+function PressableCardContent({ onPress, style, children }: { onPress?: () => void; style: any; children: React.ReactNode }) {
+  const { animatedStyle, pressHandlers } = usePressAnimation(0.98, ANIMATION_DURATION.QUICK);
+  
+  return (
+    <Pressable onPress={onPress} {...pressHandlers}>
+      <AnimatedReanimated.View style={[style, animatedStyle]}>
+        {children}
+      </AnimatedReanimated.View>
+    </Pressable>
+  );
+}
+
+function AnimatedStarButton({ starred, onPress, style }: { starred: boolean; onPress: (e: any) => void; style: any }) {
+  const { animatedStyle, pressHandlers } = usePressAnimation(0.85, ANIMATION_DURATION.QUICK);
+  const starProgress = useSharedValue(starred ? 1 : 0);
+
+  React.useEffect(() => {
+    starProgress.value = withTiming(starred ? 1 : 0, {
+      duration: ANIMATION_DURATION.NORMAL,
+      easing: EASING.STANDARD,
+    });
+  }, [starred]);
+
+  const iconAnimatedStyle = useAnimatedStyle(() => {
+    const color = interpolateColor(
+      starProgress.value,
+      [0, 1],
+      ['#9ca3af', '#fbbf24']
+    );
+    return { color };
+  });
+
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+      {...pressHandlers}
+    >
+      <AnimatedReanimated.View style={[style, animatedStyle]}>
+        <AnimatedReanimated.View style={iconAnimatedStyle}>
+          <Ionicons
+            name={starred ? "star" : "star-outline"}
+            size={22}
+            color={starred ? "#fbbf24" : "#9ca3af"}
+          />
+        </AnimatedReanimated.View>
+      </AnimatedReanimated.View>
+    </Pressable>
+  );
+}
+
+function AnimatedLocationLink({ location, onPress }: { location: string; onPress: (e: any) => void }) {
+  const { animatedStyle, pressHandlers } = usePressAnimation(0.95, ANIMATION_DURATION.QUICK);
+
+  return (
+    <Pressable onPress={onPress} {...pressHandlers}>
+      <AnimatedReanimated.View style={animatedStyle}>
+        <Text style={[styles.location, styles.locationLink]} numberOfLines={1}>
+          {location}
+        </Text>
+      </AnimatedReanimated.View>
+    </Pressable>
+  );
+}
+
+function AnimatedActionButton({ style, onPress, children }: { style: any; onPress: () => void; children: React.ReactNode }) {
+  const { animatedStyle, pressHandlers } = usePressAnimation(0.95, ANIMATION_DURATION.QUICK);
+
+  return (
+    <Pressable onPress={onPress} {...pressHandlers}>
+      <AnimatedReanimated.View style={[style, animatedStyle]}>
+        {children}
+      </AnimatedReanimated.View>
+    </Pressable>
   );
 }
 

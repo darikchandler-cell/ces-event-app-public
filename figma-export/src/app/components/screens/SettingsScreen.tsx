@@ -49,8 +49,8 @@ export function SettingsScreen({
           </div>
         </div>
 
-        {/* Settings Grid */}
-        <div className="grid grid-cols-2 gap-3">
+        {/* Settings - Separate Lines */}
+        <div className="space-y-3">
           {/* Notifications */}
           <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-3">
             <div className="flex items-center gap-2 mb-2">

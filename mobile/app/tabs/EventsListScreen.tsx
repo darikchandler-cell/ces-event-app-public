@@ -11,6 +11,7 @@ import {
   Image,
   Platform,
 } from 'react-native';
+import Animated, { useAnimatedStyle, withTiming, withDelay, withSpring } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -32,6 +33,7 @@ import { useColorScheme } from 'react-native';
 import { MainTabParamList, RootStackParamList } from '../../types/navigation';
 import { getRecentSearches, saveRecentSearch } from '../../utils/recentSearches';
 import { getRouteEventIds } from '../../utils/routeStorage';
+import { useVisibilityAnimation, useFadeInAnimation, ANIMATION_DURATION } from '../../utils/animations';
 
 type TabNavigationProp = BottomTabNavigationProp<MainTabParamList>;
 type StackNavProp = StackNavigationProp<RootStackParamList>;
@@ -308,18 +310,17 @@ export default function EventsListScreen() {
         </View>
         
         {/* Recent Searches / Autocomplete Dropdown */}
-        {isSearchFocused && (
-          <View style={styles.suggestionsContainer}>
-            {searchQuery.trim().length === 0 ? (
-              // Show recent searches when no query
-              recentSearches.length > 0 ? (
-                <View style={styles.suggestionsList}>
-                  <View style={styles.suggestionsHeader}>
-                    <Text style={styles.suggestionsHeaderText}>Recent Searches</Text>
-                  </View>
-                  {recentSearches.map((query, index) => (
+        <AnimatedSuggestionsDropdown visible={isSearchFocused}>
+          {searchQuery.trim().length === 0 ? (
+            // Show recent searches when no query
+            recentSearches.length > 0 ? (
+              <View style={styles.suggestionsList}>
+                <View style={styles.suggestionsHeader}>
+                  <Text style={styles.suggestionsHeaderText}>Recent Searches</Text>
+                </View>
+                {recentSearches.map((query, index) => (
+                  <AnimatedSuggestionItem key={index} index={index}>
                     <TouchableOpacity
-                      key={index}
                       style={styles.suggestionItem}
                       onPressIn={() => {
                         // Prevent blur when pressing
@@ -330,19 +331,20 @@ export default function EventsListScreen() {
                       <Ionicons name="time-outline" size={18} color="#6b7280" style={styles.suggestionIcon} />
                       <Text style={styles.suggestionText}>{query}</Text>
                     </TouchableOpacity>
-                  ))}
+                  </AnimatedSuggestionItem>
+                ))}
+              </View>
+            ) : null
+          ) : (
+            // Show autocomplete suggestions when typing
+            autocompleteSuggestions.length > 0 && (
+              <View style={styles.suggestionsList}>
+                <View style={styles.suggestionsHeader}>
+                  <Text style={styles.suggestionsHeaderText}>Suggestions</Text>
                 </View>
-              ) : null
-            ) : (
-              // Show autocomplete suggestions when typing
-              autocompleteSuggestions.length > 0 && (
-                <View style={styles.suggestionsList}>
-                  <View style={styles.suggestionsHeader}>
-                    <Text style={styles.suggestionsHeaderText}>Suggestions</Text>
-                  </View>
-                  {autocompleteSuggestions.map((suggestion, index) => (
+                {autocompleteSuggestions.map((suggestion, index) => (
+                  <AnimatedSuggestionItem key={index} index={index}>
                     <TouchableOpacity
-                      key={index}
                       style={styles.suggestionItem}
                       onPressIn={() => {
                         // Prevent blur when pressing
@@ -353,17 +355,17 @@ export default function EventsListScreen() {
                       <Ionicons name="search-outline" size={18} color="#6b7280" style={styles.suggestionIcon} />
                       <Text style={styles.suggestionText}>{suggestion}</Text>
                     </TouchableOpacity>
-                  ))}
-                </View>
-              )
-            )}
-          </View>
-        )}
+                  </AnimatedSuggestionItem>
+                ))}
+              </View>
+            )
+          )}
+        </AnimatedSuggestionsDropdown>
         </View>
       </View>
       
       {/* Filter Buttons Row */}
-      <View style={styles.filtersRow}>
+      <Animated.View style={styles.filtersRow}>
         <FilterButton
           label="Priority"
           active={showStarredOnly}
@@ -455,12 +457,14 @@ export default function EventsListScreen() {
     }
 
     return (
-      <View style={styles.emptyContainer}>
-        <Ionicons name={icon as any} size={64} color={isDark ? '#6b7280' : '#9ca3af'} style={styles.emptyIcon} />
-        <Text style={[styles.emptyText, dynamicStyles.emptyText]}>{title}</Text>
-        <Text style={[styles.emptySubtext, dynamicStyles.emptySubtext]}>{subtitle}</Text>
-        {actionButton}
-      </View>
+      <AnimatedEmptyState>
+        <View style={styles.emptyContainer}>
+          <Ionicons name={icon as any} size={64} color={isDark ? '#6b7280' : '#9ca3af'} style={styles.emptyIcon} />
+          <Text style={[styles.emptyText, dynamicStyles.emptyText]}>{title}</Text>
+          <Text style={[styles.emptySubtext, dynamicStyles.emptySubtext]}>{subtitle}</Text>
+          {actionButton}
+        </View>
+      </AnimatedEmptyState>
     );
   };
 
@@ -472,7 +476,7 @@ export default function EventsListScreen() {
         <FlatList
           data={[1, 2, 3, 4, 5]} // Show 5 skeleton cards
           keyExtractor={(item) => `skeleton-${item}`}
-          renderItem={() => <EventCardSkeleton />}
+          renderItem={({ index }) => <EventCardSkeleton index={index} />}
           contentContainerStyle={styles.listContent}
         />
       </View>
@@ -483,20 +487,21 @@ export default function EventsListScreen() {
     <View style={styles.container}>
       {renderHeader()}
       
-      <FlatList
-        data={filteredEvents}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item, index }) => (
-          <AnimatedEventCard
-            event={item}
-            index={index}
-            onPress={() => handleEventPress(item)}
-            onSkip={() => handleSkipEvent(item.id)}
-            onAddToRoute={() => handleAddToRoute(item.id)}
-            onStar={() => handleToggleStar(item.id, item.starred || false)}
-            showActions={true}
-          />
-        )}
+      <Animated.View style={{ flex: 1 }}>
+        <FlatList
+          data={filteredEvents}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item, index }) => (
+            <AnimatedEventCard
+              event={item}
+              index={index}
+              onPress={() => handleEventPress(item)}
+              onSkip={() => handleSkipEvent(item.id)}
+              onAddToRoute={() => handleAddToRoute(item.id)}
+              onStar={() => handleToggleStar(item.id, item.starred || false)}
+              showActions={true}
+            />
+          )}
         ListHeaderComponent={
           <View>
             {renderOfflineBanner()}
@@ -530,9 +535,10 @@ export default function EventsListScreen() {
             tintColor="#3b82f6"
           />
         }
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-      />
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+        />
+      </Animated.View>
 
       {error && (
         <View style={styles.errorBanner}>
@@ -793,4 +799,60 @@ const styles = StyleSheet.create({
     color: '#111827',
   },
 });
+
+// Animated suggestions dropdown component
+function AnimatedSuggestionsDropdown({ visible, children }: { visible: boolean; children: React.ReactNode }) {
+  const animatedStyle = useVisibilityAnimation(visible, 'up', 10);
+
+  if (!visible) return null;
+
+  return (
+    <Animated.View style={[styles.suggestionsContainer, animatedStyle]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+// Animated suggestion item with stagger effect
+function AnimatedSuggestionItem({ index, children }: { index: number; children: React.ReactNode }) {
+  const animatedStyle = useAnimatedStyle(() => {
+    const delay = index * 30;
+    return {
+      opacity: withDelay(
+        delay,
+        withTiming(1, {
+          duration: ANIMATION_DURATION.NORMAL,
+        })
+      ),
+      transform: [
+        {
+          translateY: withDelay(
+            delay,
+            withSpring(0, {
+              damping: 15,
+              stiffness: 150,
+            })
+          ),
+        },
+      ],
+    };
+  });
+
+  return (
+    <Animated.View style={[{ opacity: 0, transform: [{ translateY: 10 }] }, animatedStyle]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+// Animated empty state component
+function AnimatedEmptyState({ children }: { children: React.ReactNode }) {
+  const animatedStyle = useFadeInAnimation(0, ANIMATION_DURATION.NORMAL);
+
+  return (
+    <Animated.View style={animatedStyle}>
+      {children}
+    </Animated.View>
+  );
+}
 

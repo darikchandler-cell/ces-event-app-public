@@ -143,6 +143,7 @@ export function MapScreen({
   const [showPreviewPopup, setShowPreviewPopup] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showAddEventModal, setShowAddEventModal] = useState(false);
+  const [bottomSheetHeight, setBottomSheetHeight] = useState(0);
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
@@ -154,6 +155,7 @@ export function MapScreen({
   const observerRef = useRef<MutationObserver | null>(null);
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
   const initializationAttemptedRef = useRef<boolean>(false);
+  const bottomSheetRef = useRef<HTMLDivElement>(null);
   
   // Default center: Las Vegas Strip
   const defaultCenter = { lat: 36.1147, lng: -115.1728 };
@@ -615,6 +617,33 @@ export function MapScreen({
     }
   }, [routeEvents, events, mapLoaded]);
 
+  // Track bottom sheet height to position controls above it
+  useEffect(() => {
+    if (!bottomSheetRef.current) return;
+
+    const updateHeight = () => {
+      if (bottomSheetRef.current) {
+        const height = bottomSheetRef.current.offsetHeight;
+        setBottomSheetHeight(height);
+      }
+    };
+
+    // Initial measurement
+    updateHeight();
+
+    // Watch for height changes
+    const resizeObserver = new ResizeObserver(updateHeight);
+    resizeObserver.observe(bottomSheetRef.current);
+
+    // Also update when collapse state changes
+    const timeoutId = setTimeout(updateHeight, 350); // Match transition duration
+
+    return () => {
+      resizeObserver.disconnect();
+      clearTimeout(timeoutId);
+    };
+  }, [isCollapsed, showBottomSheet, routeEventObjects.length]);
+
   return (
     <MobileLayout
       currentTab={currentTab}
@@ -665,8 +694,13 @@ export function MapScreen({
           </div>
         )}
 
-        {/* Floating Action Buttons */}
-        <div className="absolute bottom-40 right-4 sm:right-6 flex flex-col gap-4 z-50 pointer-events-auto">
+        {/* Floating Action Buttons - positioned above bottom sheet */}
+        <div 
+          className="absolute right-4 sm:right-6 flex flex-col gap-4 z-50 pointer-events-auto transition-all duration-300 ease-in-out"
+          style={{ 
+            bottom: `${bottomSheetHeight + 16}px` // 16px gap above bottom sheet
+          }}
+        >
           <button
             onClick={onFindNearestEvent}
             className="w-14 h-14 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-full shadow-lg hover:from-indigo-700 hover:to-purple-700 transition-all flex items-center justify-center pointer-events-auto"
@@ -688,9 +722,12 @@ export function MapScreen({
 
         {/* Bottom Sheet */}
         {showBottomSheet && (
-          <div className={`absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-900 rounded-t-3xl shadow-2xl overflow-hidden border-t border-gray-200 dark:border-gray-700 transition-all duration-300 ease-in-out ${
-            isCollapsed ? 'max-h-[60px]' : 'max-h-[60vh]'
-          }`}>
+          <div 
+            ref={bottomSheetRef}
+            className={`absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-900 rounded-t-3xl shadow-2xl overflow-hidden border-t border-gray-200 dark:border-gray-700 transition-all duration-300 ease-in-out ${
+              isCollapsed ? 'max-h-[60px]' : 'max-h-[60vh]'
+            }`}
+          >
             {/* Drag Handle */}
             <button
               onClick={() => setIsCollapsed(!isCollapsed)}

@@ -27,28 +27,10 @@ export function NotificationsScreen({
   onSignOut,
   onSettingsClick
 }: NotificationsScreenProps) {
-  const [notificationTimings, setNotificationTimings] = useState<number[]>([30]); // Default 30 minutes
+  // Use default notification timing (30 minutes) - settings are in Settings screen
+  const notificationTimings = [30];
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showAddEventModal, setShowAddEventModal] = useState(false);
-  const timingOptions = [
-    { value: 0, label: '1m' },
-    { value: 15, label: '15m' },
-    { value: 30, label: '30m' },
-    { value: 45, label: '45m' },
-    { value: 60, label: '60m' }
-  ];
-
-  const toggleTiming = (minutes: number) => {
-    setNotificationTimings(prev => {
-      if (prev.includes(minutes)) {
-        // Don't allow deselecting if it's the last one
-        if (prev.length === 1) return prev;
-        return prev.filter(t => t !== minutes);
-      } else {
-        return [...prev, minutes].sort((a, b) => a - b);
-      }
-    });
-  };
 
   const upcomingEvents = events
     .filter(e => routeEvents.includes(e.id) && isFuture(e.startTime))
@@ -70,38 +52,6 @@ export function NotificationsScreen({
       onMenuToggle={setIsMenuOpen}
     >
       <div className="p-4 space-y-6">
-        {/* Notification Timing Settings */}
-        <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
-          <div className="flex items-center gap-3 mb-3">
-            <Bell className="w-5 h-5 text-gray-600 dark:text-gray-400" />
-            <span className="font-medium text-gray-900 dark:text-white">
-              Notify me
-            </span>
-          </div>
-          <div className="flex items-center gap-2 mb-2">
-            {timingOptions.map((option) => (
-              <button
-                key={option.value}
-                onClick={() => toggleTiming(option.value)}
-                className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  notificationTimings.includes(option.value)
-                    ? 'bg-blue-600 text-white dark:bg-gray-600'
-                    : 'bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400 text-center">
-            {notificationTimings.length === 1 && notificationTimings[0] === 0
-              ? 'when each event starts'
-              : notificationTimings.length === 1 && notificationTimings[0] > 0
-              ? `${notificationTimings[0]} minutes before each event starts`
-              : 'before each event starts'}
-          </p>
-        </div>
-
         {/* Upcoming Notifications */}
         <div>
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">

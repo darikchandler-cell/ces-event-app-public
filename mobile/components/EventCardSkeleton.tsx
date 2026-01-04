@@ -1,10 +1,14 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
+import Animated, { useAnimatedStyle, withTiming, withDelay } from 'react-native-reanimated';
 import SkeletonLoader from './SkeletonLoader';
+import { useFadeInAnimation, ANIMATION_DURATION } from '../utils/animations';
 
-export default function EventCardSkeleton() {
+export default function EventCardSkeleton({ index = 0 }: { index?: number }) {
+  const animatedStyle = useFadeInAnimation(index * 50, ANIMATION_DURATION.NORMAL);
+
   return (
-    <View style={styles.card}>
+    <Animated.View style={[styles.card, animatedStyle]}>
       {/* Color border skeleton */}
       <View style={styles.colorBorder} />
       
@@ -31,7 +35,7 @@ export default function EventCardSkeleton() {
           <SkeletonLoader width={120} height={16} borderRadius={4} />
         </View>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

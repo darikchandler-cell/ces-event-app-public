@@ -213,10 +213,10 @@ export function MobileLayout({
 
   return (
     <div className="h-screen w-full bg-gray-50 dark:bg-black">
-      <div className="h-full flex flex-col w-full overflow-hidden">
+      <div className="h-full flex flex-col w-full relative" style={{ overflow: currentTab === 'map' ? 'visible' : 'hidden' }}>
         {/* Header */}
         {showHeader && (
-        <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 px-4 py-3 shadow-sm relative z-40 overflow-visible">
+        <header className="backdrop-blur-md border-b border-gray-200 dark:border-gray-700 px-4 py-3 shadow-sm absolute top-0 left-0 right-0 z-40 overflow-visible rounded-b-lg bg-gradient-to-b from-white/85 via-white/85 to-transparent dark:from-gray-900/85 dark:via-gray-900/85 dark:to-transparent">
           {showSearchBar ? (
             <div className="flex items-center gap-2 relative z-10">
               {/* CB Bible Icon on the left */}
@@ -227,10 +227,10 @@ export function MobileLayout({
                 onMouseLeave={handleLongPressEnd}
                 onTouchStart={handleLongPressStart}
                 onTouchEnd={handleLongPressEnd}
-                className="flex-shrink-0 h-[38px] w-[38px] rounded-lg bg-white dark:bg-white flex items-center justify-center overflow-hidden hover:opacity-80 transition-opacity cursor-pointer relative z-20"
+                className="flex-shrink-0 h-[38px] w-[38px] rounded-full bg-white dark:bg-white flex items-center justify-center overflow-hidden hover:opacity-80 transition-opacity cursor-pointer relative z-20"
                 style={{ height: '38px' }}
               >
-                <img src={appLogo} alt="CES Navigator Logo" className="w-full h-full object-cover" style={{ height: '38px' }} />
+                <img src={appLogo} alt="CES Navigator Logo" className="w-full h-full object-cover rounded-full" style={{ height: '38px' }} />
               </button>
               {/* Camera Icon */}
               {onCameraClick && (
@@ -242,8 +242,14 @@ export function MobileLayout({
                 </button>
               )}
               {/* Full Search Bar */}
-              <div className="relative flex-1" ref={searchContainerRef}>
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 z-10" />
+              <div className="relative flex-1 animate-in fade-in slide-in-from-right-4 duration-500" ref={searchContainerRef}>
+                <Search 
+                  className={`absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 z-10 transition-all duration-300 ${
+                    isSearchFocused 
+                      ? 'text-blue-500 dark:text-blue-400 scale-110 animate-pulse' 
+                      : 'text-gray-400'
+                  }`} 
+                />
                 <input
                   ref={searchInputRef}
                   type="text"
@@ -254,7 +260,11 @@ export function MobileLayout({
                   onKeyDown={handleSearchKeyDown}
                   placeholder={searchPlaceholder}
                   style={{ fontSize: '16px' }}
-                  className="w-full pl-10 pr-10 py-2 border border-gray-300 dark:border-gray-700 rounded-full bg-white dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 dark:focus:ring-gray-400 focus:border-transparent transition-all text-base"
+                  className={`w-full pl-10 pr-10 py-2 border rounded-full bg-white dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-400 text-base transition-all duration-300 ease-out ${
+                    isSearchFocused
+                      ? 'border-blue-500 dark:border-blue-400 shadow-lg shadow-blue-500/20 dark:shadow-blue-500/30 scale-[1.02] ring-2 ring-blue-500/50 dark:ring-blue-400/50'
+                      : 'border-gray-300 dark:border-gray-700 hover:border-gray-400 dark:hover:border-gray-600 hover:shadow-md'
+                  } focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent`}
                 />
                 {searchValue && onSearchChange && (
                   <button
@@ -341,9 +351,9 @@ export function MobileLayout({
                   onMouseLeave={handleLongPressEnd}
                   onTouchStart={handleLongPressStart}
                   onTouchEnd={handleLongPressEnd}
-                  className="flex-shrink-0 h-[38px] w-[38px] rounded-lg bg-white dark:bg-white flex items-center justify-center overflow-hidden hover:opacity-80 transition-opacity cursor-pointer relative z-20"
+                  className="flex-shrink-0 h-[38px] w-[38px] rounded-full bg-white dark:bg-white flex items-center justify-center overflow-hidden hover:opacity-80 transition-opacity cursor-pointer relative z-20"
                 >
-                  <img src={appLogo} alt="CES Navigator Logo" className="w-full h-full object-cover" />
+                  <img src={appLogo} alt="CES Navigator Logo" className="w-full h-full object-cover rounded-full" />
                 </button>
                 <h1 className={`${headerTitleClassName || "text-xl font-semibold text-gray-900 dark:text-white"} transition-all duration-300 ease-in-out truncate min-w-0 flex-1`}>
                   {headerTitle || 'CES Navigator'}
@@ -356,7 +366,7 @@ export function MobileLayout({
       )}
 
       {/* Main Content */}
-      <main className={`flex-1 w-full box-border ${currentTab === 'map' ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden'}`} style={currentTab === 'map' ? { display: 'flex', flexDirection: 'column' } : {}}>
+      <main className={`flex-1 w-full box-border ${currentTab === 'map' ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden'} ${showHeader && currentTab !== 'map' ? 'pt-[63px]' : ''}`} style={currentTab === 'map' ? { display: 'flex', flexDirection: 'column' } : {}}>
         {children}
       </main>
 
