@@ -188,3 +188,4 @@ localStorage.setItem('authToken', 'your-token');
    - Database connection
    - Google Calendar permissions
 
+

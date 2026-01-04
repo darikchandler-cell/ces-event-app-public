@@ -125,3 +125,4 @@
 - `da08572` - Add: API endpoint to check event statistics
 - `d941875` - Improve: Better error handling for Google Calendar sync
 
+

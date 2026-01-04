@@ -95,3 +95,4 @@ Instrumentation remains in place for verification. Logs are written to `.cursor/
 2. Review debug logs to confirm fixes
 3. Remove instrumentation after successful verification
 
+

@@ -1,45 +1,73 @@
 Vercel CLI 48.5.0
 Retrieving project…
 > Creating initial build
+
+up to date, audited 362 packages in 735ms
+
+67 packages are looking for funding
+  run `npm fund` for details
+
+5 vulnerabilities (2 moderate, 3 high)
+
+To address issues that do not require attention, run:
+  npm audit fix
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+
+up to date, audited 1201 packages in 2s
+
+173 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+env: load .env
+env: export EXPO_PUBLIC_API_URL EXPO_PUBLIC_GOOGLE_MAPS_API_KEY EXPO_PUBLIC_GOOGLE_PLACES_API_KEY
+Starting Metro Bundler
+Web Bundled 1244ms index.ts (1491 modules)
+
+› Assets (31):
+assets/icon.bc6a6015a76cdb1dfa1c77f471f36377.png (58.9 kB)
+node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/AntDesign.3f78af31cca60105799838a1a7a59fbd.ttf (130 kB)
+node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Entypo.31b5ffea3daddc69dd01a1f3d6cf63c5.ttf (66.2 kB)
+node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/EvilIcons.140c53a7643ea949007aa9a282153849.ttf (13.5 kB)
+node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Feather.ca4b48e04dc1ce10bfbddb262c8b835f.ttf (55.6 kB)
+node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/FontAwesome.b06871f281fee6b241d60582ae9369b9.ttf (166 kB)
+node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/FontAwesome5_Brands.3b89dd103490708d19a95adcae52210e.ttf (134 kB)
+node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/FontAwesome5_Regular.1f77739ca9ff2188b539c36f30ffa2be.ttf (33.7 kB)
+node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/FontAwesome5_Solid.605ed7926cf39a2ad5ec2d1f9d391d3d.ttf (203 kB)
+node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/FontAwesome6_Brands.56c8d80832e37783f12c05db7c8849e2.ttf (209 kB)
+node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/FontAwesome6_Regular.370dd5af19f8364907b6e2c41f45dbbf.ttf (68 kB)
+node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/FontAwesome6_Solid.adec7d6f310bc577f05e8fe06a5daccf.ttf (424 kB)
+node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Fontisto.b49ae8ab2dbccb02c4d11caaacf09eab.ttf (314 kB)
+node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Foundation.e20945d7c929279ef7a6f1db184a4470.ttf (57 kB)
+node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.b4eb097d35f44ed943676fd56f6bdc51.ttf (390 kB)
+node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/MaterialCommunityIcons.6e435534bd35da5fef04168860a9b8fa.ttf (1.31 MB)
+node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/MaterialIcons.4e85bc9ebe07e0340c9c4fc2f6c38908.ttf (357 kB)
+node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Octicons.871378c6eab492a3e689a9385dc45a12.ttf (69.4 kB)
+node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/SimpleLineIcons.d2285965fe34b05465047401b8595dd0.ttf (54.1 kB)
+node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Zocial.1681f34aaca71b8dfb70756bca331eb2.ttf (25.8 kB)
+node_modules/@react-navigation/elements/lib/module/assets/back-icon-mask.0a328cd9c1afd0afe8e3b1ec5165b1b4.png (653 B)
+node_modules/@react-navigation/elements/lib/module/assets/back-icon.35ba0eaec5a4f5ed12ca16fabeae451d.png (207 B)
+node_modules/@react-navigation/elements/lib/module/assets/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55.png (4 variations | 425 B)
+node_modules/@react-navigation/elements/lib/module/assets/close-icon.808e1b1b9b53114ec2838071a7e6daa7.png (4 variations | 235 B)
+node_modules/@react-navigation/elements/lib/module/assets/search-icon.286d67d3f74808a60a78d3ebf1a5fb57.png (928 B)
+
+› web bundles (1):
+_expo/static/js/web/index-3c9e777ae222a8695eb5e0ccbe31d187.js (2.8 MB)
+
+› Files (3):
+favicon.ico (14.5 kB)
+index.html (1.23 kB)
+metadata.json (49 B)
+
+Exported: dist
 > Success! Build completed
 > Ready! Available at http://localhost:3000
-(node:70557) [DEP0060] DeprecationWarning: The `util._extend` API is deprecated. Please use Object.assign() instead.
+(node:7150) [DEP0060] DeprecationWarning: The `util._extend` API is deprecated. Please use Object.assign() instead.
 (Use `node --trace-deprecation ...` to show where the warning was created)
-error TS2688: Cannot find type definition file for 'jest'.
-  The file is in the program because:
-    Entry point of type library 'jest' specified in compilerOptions
 error TS2688: Cannot find type definition file for 'node'.
   The file is in the program because:
     Entry point of type library 'node' specified in compilerOptions
-[sync.ts] Starting sync: timeMin=2026-01-03T17:46:29.948Z, timeMax=2026-07-02T16:46:29.948Z
-[sync.ts] Page 1: fetched 163 events, total so far: 163, hasNextPage: false
-[sync.ts] Completed fetching: 163 total events from Google Calendar across 1 page(s)
-[sync.ts] Processing 163 events from Google Calendar
-[sync.ts] DIAGNOSTIC: Time range: 2026-01-03T17:46:29.948Z to 2026-07-02T16:46:29.948Z
-[sync.ts] Fetching existing events for 163 valid event IDs
-[sync.ts] Found 163 existing events in database
-[sync.ts] Processing batch 1/7 (events 1-25 of 163)
-error TS2688: Cannot find type definition file for 'jest'.
-  The file is in the program because:
-    Entry point of type library 'jest' specified in compilerOptions
-error TS2688: Cannot find type definition file for 'node'.
-  The file is in the program because:
-    Entry point of type library 'node' specified in compilerOptions
-[sync.ts] Batch 1 complete: synced=0, updated=25, errors=0, processed=25/163
-[sync.ts] Processing batch 2/7 (events 26-50 of 163)
-[sync.ts] Batch 2 complete: synced=0, updated=50, errors=0, processed=50/163
-[sync.ts] Processing batch 3/7 (events 51-75 of 163)
-[sync.ts] Batch 3 complete: synced=0, updated=75, errors=0, processed=75/163
-[sync.ts] Processing batch 4/7 (events 76-100 of 163)
-[sync.ts] Batch 4 complete: synced=0, updated=100, errors=0, processed=100/163
-[sync.ts] Processing batch 5/7 (events 101-125 of 163)
-[sync.ts] Batch 5 complete: synced=0, updated=125, errors=0, processed=125/163
-[sync.ts] Processing batch 6/7 (events 126-150 of 163)
-[sync.ts] Batch 6 complete: synced=0, updated=150, errors=0, processed=150/163
-[sync.ts] Processing batch 7/7 (events 151-163 of 163)
-[sync.ts] Batch 7 complete: synced=0, updated=163, errors=0, processed=163/163
-[sync.ts] Sync processing complete: synced=0, updated=163, errors=0, skipped (noId=0, noSummary=0, noDates=0)
-[sync.ts] DIAGNOSTIC: After sync - Database total: 163, Synced: 0, Updated: 163, Errors: 0
-[sync.ts] DIAGNOSTIC: Skipped - no ID: 0, no summary: 0, no dates: 0
-[sync.ts] DIAGNOSTIC: Expected 163 events from Google, processed 163 events
-[sync.ts] DIAGNOSTIC: Processing breakdown - synced: 0, updated: 163, errors: 0, skipped: 0

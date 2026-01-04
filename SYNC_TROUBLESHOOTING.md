@@ -65,3 +65,4 @@ If the calendar was deleted and recreated, the ID would be different.
 3. Re-test sync
 4. Check Vercel function logs for detailed error messages
 
+

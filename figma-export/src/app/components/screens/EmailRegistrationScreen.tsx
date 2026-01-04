@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, Loader2, Mail } from 'lucide-react';
 import { toast } from 'sonner';
-import { getApiUrl } from '@/utils/api';
+import { apiFetch } from '@/utils/api';
 
 interface EmailRegistrationScreenProps {
   onSubmit: (email: string) => void;
@@ -35,10 +35,8 @@ export function EmailRegistrationScreen({ onSubmit, onBack, accessCode }: EmailR
     setError('');
 
     try {
-      const apiUrl = getApiUrl();
-      
       // Try to register first
-      const registerResponse = await fetch(`${apiUrl}/auth/register`, {
+      const registerResponse = await apiFetch('/auth/register', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -64,43 +62,74 @@ export function EmailRegistrationScreen({ onSubmit, onBack, accessCode }: EmailR
         return;
       }
 
-      // If email already exists (409), try to login
+      // If email already exists (409), try to login automatically
+      // This is expected behavior - user already registered, so we log them in
+      // Note: The 409 in console is normal - it's the browser logging non-2xx responses
       if (registerResponse.status === 409) {
-        const loginResponse = await fetch(`${apiUrl}/auth/login`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            email: email.toLowerCase(),
-          }),
-        });
+        console.log('[Auth] Email already registered, attempting automatic login...');
+        
+        try {
+          const loginResponse = await apiFetch('/auth/login', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              email: email.toLowerCase(),
+            }),
+          });
 
-        if (loginResponse.ok) {
-          // Login successful
-          const data = await loginResponse.json();
-          // Store tokens
-          if (data.token) {
-            localStorage.setItem('authToken', data.token);
+          if (loginResponse.ok) {
+            // Login successful
+            const data = await loginResponse.json();
+            console.log('[Auth] Login successful');
+            // Store tokens
+            if (data.token) {
+              localStorage.setItem('authToken', data.token);
+            }
+            if (data.refreshToken) {
+              localStorage.setItem('refreshToken', data.refreshToken);
+            }
+            toast.success('Welcome back!');
+            onSubmit(email);
+            return;
+          } else {
+            // Login failed - try to get error message
+            let errorMessage = 'Unable to sign in. Please try again.';
+            try {
+              const errorData = await loginResponse.json();
+              errorMessage = errorData.error || errorMessage;
+              console.error('[Auth] Login failed:', errorData);
+            } catch (parseErr) {
+              console.error('[Auth] Login failed with status:', loginResponse.status);
+            }
+            setError(errorMessage);
+            return;
           }
-          if (data.refreshToken) {
-            localStorage.setItem('refreshToken', data.refreshToken);
-          }
-          toast.success('Welcome back!');
-          onSubmit(email);
+        } catch (loginErr: any) {
+          console.error('[Auth] Login error:', loginErr);
+          setError('Unable to sign in. Please check your connection and try again.');
           return;
-        } else {
-          const errorData = await loginResponse.json().catch(() => ({ error: 'Login failed' }));
-          setError(errorData.error || 'Login failed. Please try again.');
         }
-      } else {
-        // Registration failed for other reasons
-        const errorData = await registerResponse.json().catch(() => ({ error: 'Registration failed' }));
-        setError(errorData.error || 'Registration failed. Please try again.');
       }
+
+      // Registration failed for other reasons (not 409)
+      let errorMessage = 'Registration failed. Please try again.';
+      try {
+        const errorData = await registerResponse.json();
+        errorMessage = errorData.error || errorMessage;
+      } catch {
+        // If we can't parse the error, use default message
+      }
+      setError(errorMessage);
     } catch (err: any) {
       console.error('Error:', err);
-      setError(err.message || 'An error occurred. Please try again.');
+      // Provide more helpful error message for connection issues
+      if (err.message?.includes('Failed to fetch') || err.message?.includes('ERR_CONNECTION_REFUSED')) {
+        setError('Unable to connect to the server. Please check your internet connection or try again later.');
+      } else {
+        setError(err.message || 'An error occurred. Please try again.');
+      }
     } finally {
       setIsLoading(false);
     }

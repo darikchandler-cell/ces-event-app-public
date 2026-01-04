@@ -44,3 +44,4 @@ Should return:
 ## Why This Happened
 When setting environment variables via CLI or copying from a file, trailing newlines can be included. The code now handles this, but it's better to fix the source.
 
+

@@ -71,3 +71,4 @@ npm install -g eas-cli
 `/Users/workstationa/Library/CloudStorage/OneDrive-Personal/Cursor/ces-event-app/mobile`
 
 
+
