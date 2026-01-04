@@ -111,27 +111,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
 // Events Handler
 async function handleEvents(req: VercelRequest, res: VercelResponse) {
-  if (req.method !== 'GET') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
-
-  // Verify authentication
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
-
-  const token = authHeader.substring(7);
-  let decoded: { userId: string };
-  
   try {
-    decoded = jwt.verify(token, getJwtSecret()) as { userId: string };
-  } catch (jwtError: any) {
-    return res.status(401).json({ 
-      error: 'Invalid or expired token',
-      details: jwtError.message === 'jwt malformed' ? 'Token format is invalid' : jwtError.message
-    });
-  }
+    if (req.method !== 'GET') {
+      return res.status(405).json({ error: 'Method not allowed' });
+    }
+
+    // Verify authentication
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const token = authHeader.substring(7);
+    let decoded: { userId: string };
+    
+    try {
+      decoded = jwt.verify(token, getJwtSecret()) as { userId: string };
+    } catch (jwtError: any) {
+      return res.status(401).json({ 
+        error: 'Invalid or expired token',
+        details: jwtError.message === 'jwt malformed' ? 'Token format is invalid' : jwtError.message
+      });
+    }
 
   // Get user's skipped events
   const skippedEvents = await query<{ event_id: string }>(
@@ -296,6 +297,15 @@ async function handleEvents(req: VercelRequest, res: VercelResponse) {
       includeSkipped: includeSkipped,
     },
   });
+  } catch (error: any) {
+    console.error('[handleEvents] Error:', error);
+    console.error('[handleEvents] Error stack:', error?.stack);
+    console.error('[handleEvents] Error message:', error?.message);
+    return res.status(500).json({ 
+      error: 'Internal server error',
+      details: process.env.NODE_ENV === 'development' ? error?.message : undefined
+    });
+  }
 }
 
 // Sync Handler
