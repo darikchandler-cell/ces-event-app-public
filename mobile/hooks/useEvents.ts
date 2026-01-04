@@ -197,13 +197,38 @@ export function useEvents(options: UseEventsOptions = {}) {
         }
         
         // 2. Fetched all expected events
+        // CRITICAL FIX: If we got exactly 12 events with limit=500, something is wrong
+        // The API might be incorrectly reporting total=12 or limiting results
         if (totalEvents > 0 && allEvents.length >= totalEvents) {
-          console.log(`[useEvents] ✅ All events fetched: ${allEvents.length} >= ${totalEvents}`);
-          break;
+          // If we requested limit=500 but only got 12 events, this is suspicious
+          if (limit === 500 && response.events.length === 12 && totalEvents === 12 && allEvents.length === 12) {
+            console.error(`[useEvents] ❌ CRITICAL: Got exactly 12 events with limit=500 and total=12. This is likely a bug.`);
+            console.error(`[useEvents] Attempting to fetch page 2 anyway to get all events...`);
+            // Force continue to next page - don't trust the total
+            currentPage++;
+            if (currentPage <= 5) {
+              // Try up to 5 pages to get all events
+              continue;
+            } else {
+              console.error(`[useEvents] ❌ Stopped after 5 pages - still only getting 12 events per page`);
+              break;
+            }
+          } else {
+            console.log(`[useEvents] ✅ All events fetched: ${allEvents.length} >= ${totalEvents}`);
+            break;
+          }
         }
         
         // 3. API explicitly says no more events
         if (hasMore === false) {
+          // If we only have 12 events but requested 500, something is wrong
+          if (limit === 500 && allEvents.length === 12) {
+            console.warn(`[useEvents] ⚠️ WARNING: API says no more but we only have 12 events (requested 500). Trying one more page...`);
+            currentPage++;
+            if (currentPage <= 3) {
+              continue; // Try one more page
+            }
+          }
           console.log(`[useEvents] API indicated no more events (hasMore: false)`);
           break;
         }
