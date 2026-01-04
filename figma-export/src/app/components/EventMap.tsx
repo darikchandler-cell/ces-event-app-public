@@ -132,10 +132,7 @@ export function EventMap({ lat, lng, title, className = '' }: EventMapProps) {
         mapTypeControl: false,
         streetViewControl: false,
         fullscreenControl: false,
-        zoomControl: true,
-        zoomControlOptions: {
-          position: window.google.maps.ControlPosition.RIGHT_CENTER
-        },
+        zoomControl: false, // Use custom zoom controls instead
         gestureHandling: 'auto', // Enable pinch-to-zoom and scroll-to-zoom
         disableDefaultUI: false, // Keep default UI controls
         clickableIcons: true,
@@ -313,21 +310,55 @@ export function EventMap({ lat, lng, title, className = '' }: EventMapProps) {
       className={`w-full h-full relative ${className}`}
       style={{ minHeight: '200px', position: 'relative' }}
     >
-      {/* My Location Button - Always visible with high z-index */}
-      <button
-        onClick={handleCenterOnUserLocation}
-        className="absolute top-3 right-3 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 active:bg-gray-200 dark:active:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-full p-2.5 shadow-lg border border-gray-200 dark:border-gray-700 transition-all hover:scale-110 active:scale-95"
-        style={{ 
-          zIndex: 1000,
-          pointerEvents: 'auto',
-          cursor: 'pointer',
-          position: 'absolute'
-        }}
-        aria-label="Center on my location"
-        title="Center on my location"
-      >
-        <Navigation className="w-5 h-5" strokeWidth={2.5} />
-      </button>
+      {/* Custom Map Controls Overlay */}
+      <div className="absolute top-3 right-3 flex flex-col gap-2 z-[1000]" style={{ pointerEvents: 'none' }}>
+        {/* Zoom In Button */}
+        <button
+          onClick={() => {
+            if (mapInstanceRef.current) {
+              const currentZoom = mapInstanceRef.current.getZoom() || 15;
+              mapInstanceRef.current.setZoom(currentZoom + 1);
+            }
+          }}
+          className="bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 active:bg-gray-200 dark:active:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg p-2 shadow-lg border border-gray-200 dark:border-gray-700 transition-all hover:scale-110 active:scale-95"
+          style={{ pointerEvents: 'auto', cursor: 'pointer' }}
+          aria-label="Zoom in"
+          title="Zoom in"
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+          </svg>
+        </button>
+        
+        {/* Zoom Out Button */}
+        <button
+          onClick={() => {
+            if (mapInstanceRef.current) {
+              const currentZoom = mapInstanceRef.current.getZoom() || 15;
+              mapInstanceRef.current.setZoom(Math.max(currentZoom - 1, 1));
+            }
+          }}
+          className="bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 active:bg-gray-200 dark:active:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg p-2 shadow-lg border border-gray-200 dark:border-gray-700 transition-all hover:scale-110 active:scale-95"
+          style={{ pointerEvents: 'auto', cursor: 'pointer' }}
+          aria-label="Zoom out"
+          title="Zoom out"
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+          </svg>
+        </button>
+        
+        {/* My Location Button */}
+        <button
+          onClick={handleCenterOnUserLocation}
+          className="bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 active:bg-gray-200 dark:active:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg p-2 shadow-lg border border-gray-200 dark:border-gray-700 transition-all hover:scale-110 active:scale-95"
+          style={{ pointerEvents: 'auto', cursor: 'pointer' }}
+          aria-label="Center on my location"
+          title="Center on my location"
+        >
+          <Navigation className="w-5 h-5" strokeWidth={2.5} />
+        </button>
+      </div>
     </div>
   );
 }
