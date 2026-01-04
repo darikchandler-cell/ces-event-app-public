@@ -22,9 +22,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   
   try {
     // Method 1: Try req.query.action (Vercel production default)
-    if (req.query && req.query.action) {
-      action = String(req.query.action);
+    // In production, Vercel automatically populates req.query.action for [action].ts files
+    if (req.query && typeof req.query.action === 'string' && req.query.action) {
+      action = req.query.action;
       console.log(`[calendar/[action].ts] Action from req.query.action: ${action}`);
+    } else if (req.query && Array.isArray(req.query.action) && req.query.action.length > 0) {
+      // Handle array case (shouldn't happen but be defensive)
+      action = String(req.query.action[0]);
+      console.log(`[calendar/[action].ts] Action from req.query.action (array): ${action}`);
     }
     
     // Method 2: Extract from req.url if available
