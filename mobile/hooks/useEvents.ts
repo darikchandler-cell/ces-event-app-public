@@ -153,10 +153,11 @@ export function useEvents(options: UseEventsOptions = {}) {
         
         const requestFilters = {
           ...filters,
-          limit: 500, // Request max per page
+          limit: 500, // CRITICAL: Always request max per page to get all events
           page: currentPage,
         };
         console.log(`[useEvents] API request filters:`, JSON.stringify(requestFilters));
+        console.log(`[useEvents] CRITICAL: Requesting limit=${requestFilters.limit}, page=${requestFilters.page} to fetch all events`);
         
         const response = await apiService.getEvents(requestFilters);
         
@@ -182,52 +183,54 @@ export function useEvents(options: UseEventsOptions = {}) {
         fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'mobile/hooks/useEvents.ts:145',message:'Page response received',data:{currentPage,totalPages,eventsInResponse:response.events.length,responseTotal:totalEvents,responseLimit:(response as any).limit,responseHasMore:hasMore,accumulated:allEvents.length,diagnostic},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'A'})}).catch(()=>{});
         // #endregion
         
-        // If we've fetched all pages or reached safety limit, stop
-        if (currentPage >= totalPages || currentPage >= maxPages) {
-          console.log(`[useEvents] Stopping pagination: currentPage (${currentPage}) >= totalPages (${totalPages}) or maxPages (${maxPages})`);
-          // #region agent log
-          fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'mobile/hooks/useEvents.ts:149',message:'Stopping pagination - page limit',data:{currentPage,totalPages,maxPages,accumulated:allEvents.length,expectedTotal:totalEvents},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'E'})}).catch(()=>{});
-          // #endregion
+        // CRITICAL FIX: Continue pagination until we've fetched ALL events
+        // Don't stop based on totalPages alone - it might be calculated incorrectly
+        
+        const limit = (response as any).limit || 500;
+        console.log(`[useEvents] Page ${currentPage}: received ${response.events.length} events, limit=${limit}, total=${totalEvents}, accumulated=${allEvents.length}, hasMore=${hasMore}`);
+        
+        // Stop conditions (in order of priority):
+        // 1. Reached safety limit
+        if (currentPage >= maxPages) {
+          console.warn(`[useEvents] ⚠️ Reached maxPages limit (${maxPages}), stopping`);
           break;
         }
         
-        // If all events fit in one request, we're done
-        if (totalEvents > 0 && totalEvents <= allEvents.length) {
-          console.log(`[useEvents] All events fetched: totalEvents (${totalEvents}) <= accumulated (${allEvents.length})`);
-          // #region agent log
-          fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'mobile/hooks/useEvents.ts:155',message:'Stopping pagination - all events fetched',data:{currentPage,totalPages,accumulated:allEvents.length,expectedTotal:totalEvents},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'E'})}).catch(()=>{});
-          // #endregion
+        // 2. Fetched all expected events
+        if (totalEvents > 0 && allEvents.length >= totalEvents) {
+          console.log(`[useEvents] ✅ All events fetched: ${allEvents.length} >= ${totalEvents}`);
           break;
         }
         
-        // If API explicitly says no more events, stop
+        // 3. API explicitly says no more events
         if (hasMore === false) {
           console.log(`[useEvents] API indicated no more events (hasMore: false)`);
-          // #region agent log
-          fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'mobile/hooks/useEvents.ts:161',message:'Stopping pagination - hasMore false',data:{currentPage,totalPages,accumulated:allEvents.length,expectedTotal:totalEvents},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'E'})}).catch(()=>{});
-          // #endregion
           break;
         }
         
-        // If we got fewer events than the limit, we've reached the end (even if totalPages says otherwise)
-        const limit = (response as any).limit || 500;
-        if (response.events.length < limit) {
-          console.log(`[useEvents] Reached end of data: received ${response.events.length} events, limit is ${limit}`);
-          // #region agent log
-          fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'mobile/hooks/useEvents.ts:167',message:'Stopping pagination - fewer events than limit',data:{currentPage,totalPages,eventsReceived:response.events.length,limit,accumulated:allEvents.length,expectedTotal:totalEvents},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'E'})}).catch(()=>{});
-          // #endregion
-          break;
-        }
-        
+        // Continue to next page
+        console.log(`[useEvents] Continuing to page ${currentPage + 1}...`);
         currentPage++;
-      } while (currentPage <= totalPages && currentPage < maxPages);
+        
+        // CRITICAL: Loop continues until we have all events or hit a stop condition above
+      } while (true);
       
       console.log(`[useEvents] Fetched ${allEvents.length} total events across ${currentPage} page(s), totalPages: ${totalPages}, expectedTotal: ${totalEvents}`);
       
-      // Warn if we didn't get all events
+      // CRITICAL: Warn if we didn't get all events
       if (totalEvents > 0 && totalEvents > allEvents.length) {
-        console.warn(`[useEvents] WARNING: Only received ${allEvents.length} of ${totalEvents} total events. Some events may be missing.`);
-        console.warn(`[useEvents] WARNING: This suggests pagination may have stopped early. Check totalPages calculation.`);
+        console.error(`[useEvents] ❌ CRITICAL ERROR: Only received ${allEvents.length} of ${totalEvents} total events!`);
+        console.error(`[useEvents] Missing ${totalEvents - allEvents.length} events. Pagination stopped early.`);
+        console.error(`[useEvents] Pages fetched: ${currentPage}, Total pages: ${totalPages}`);
+        console.error(`[useEvents] This is the bug causing only ${allEvents.length} events to show instead of ${totalEvents}`);
+      }
+      
+      // CRITICAL: If we only got 12 events but total is 160+, this is the bug
+      if (allEvents.length === 12 && totalEvents > 12) {
+        console.error(`[useEvents] ❌ CRITICAL: Only 12 events fetched! This is the exact bug.`);
+        console.error(`[useEvents] Total expected: ${totalEvents}, Got: ${allEvents.length}`);
+        console.error(`[useEvents] Pages fetched: ${currentPage}, Total pages: ${totalPages}`);
+        console.error(`[useEvents] This needs to be fixed - pagination is not working correctly.`);
       }
       
       // Log final state for debugging

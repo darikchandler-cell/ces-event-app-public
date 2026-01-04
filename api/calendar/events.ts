@@ -125,8 +125,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     // Pagination support
-    const pageRaw = req.query.page ? parseInt(req.query.page as string) : 1;
-    const limitRaw = req.query.limit ? parseInt(req.query.limit as string) : 500;
+    // CRITICAL: Always default to 500 to ensure all events are returned
+    // Only use a smaller limit if explicitly requested
+    const pageRaw = req.query.page ? parseInt(req.query.page as string, 10) : 1;
+    const limitRaw = req.query.limit ? parseInt(req.query.limit as string, 10) : 500;
     
     // Validate pagination parameters
     if (isNaN(pageRaw) || pageRaw < 1) {
@@ -139,6 +141,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const page = pageRaw;
     const limit = limitRaw;
     const offset = (page - 1) * limit;
+    
+    // CRITICAL: Log the limit being used to debug the 12 events issue
+    console.log(`[events.ts] ========== PAGINATION DEBUG ==========`);
+    console.log(`[events.ts] Request query params: ${JSON.stringify(req.query)}`);
+    console.log(`[events.ts] limitRaw from query: ${req.query.limit} (type: ${typeof req.query.limit})`);
+    console.log(`[events.ts] Parsed limit: ${limit}, page: ${page}, offset: ${offset}`);
+    
+    // CRITICAL: Warn if limit is unexpectedly low (might indicate a bug)
+    if (limit < 100 && !req.query.limit) {
+      console.warn(`[events.ts] ⚠️ WARNING: Limit is ${limit} but no limit was provided in query. This might indicate a bug. Default should be 500.`);
+    }
+    if (limit === 12) {
+      console.error(`[events.ts] ❌ ERROR: Limit is 12! This is the bug causing only 12 events to be returned. Expected 500.`);
+    }
+    console.log(`[events.ts] =======================================`);
 
     const whereClause = filters.length > 0 ? `WHERE ${filters.join(' AND ')}` : '';
     
@@ -195,6 +212,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const hasMore = total > offset + events.length;
     console.log(`[events.ts] Returning ${events.length} events (limit: ${limit}, offset: ${offset}, total: ${total}, totalPages: ${totalPages})`);
     console.log(`[events.ts] DIAGNOSTIC: Query executed - events returned: ${events.length}, total matching: ${total}, page: ${page}, totalPages: ${totalPages}, hasMore: ${hasMore}`);
+    
+    // CRITICAL: Warn if we're returning fewer events than expected
+    if (events.length < 100 && total > 100) {
+      console.error(`[events.ts] ❌ CRITICAL WARNING: Only returning ${events.length} events but total is ${total}!`);
+      console.error(`[events.ts] This suggests pagination or limit issue. Limit=${limit}, Page=${page}, Offset=${offset}`);
+    }
+    if (events.length === 12 && total > 12) {
+      console.error(`[events.ts] ❌ CRITICAL: Only 12 events returned! This is the bug. Limit=${limit}, Total=${total}`);
+      console.error(`[events.ts] Query params: ${JSON.stringify(req.query)}`);
+      console.error(`[events.ts] Where clause: ${whereClause}`);
+      console.error(`[events.ts] Query string: ${queryString.substring(0, 200)}...`);
+    }
     
     // #region agent log
     fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'calendar/events.ts:156',message:'Events query executed',data:{eventsReturned:events.length,totalInDatabase:dbTotal,totalMatchingFilters:total,filtersApplied:filters.length,queryParams:Object.keys(req.query),limit,offset,page,totalPages,hasMore,whereClause:whereClause.substring(0,100)},timestamp:Date.now(),sessionId:'debug-session',runId:'initial',hypothesisId:'D'})}).catch(()=>{});

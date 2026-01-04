@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Events API Test - Fix Verification</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-top: 0;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 4px;
+            border-left: 4px solid #007bff;
+        }
+        .test-section h2 {
+            margin-top: 0;
+            color: #007bff;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+        .success {
+            border-left: 4px solid #28a745;
+            background: #d4edda;
+        }
+        .error {
+            border-left: 4px solid #dc3545;
+            background: #f8d7da;
+        }
+        .warning {
+            border-left: 4px solid #ffc107;
+            background: #fff3cd;
+        }
+        pre {
+            background: #f4f4f4;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #007bff;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+        input {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 300px;
+            margin: 5px;
+        }
+        .auth-section {
+            background: #e7f3ff;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Events API Test - Fix Verification</h1>
+        
+        <div class="auth-section">
+            <h3>Step 1: Authenticate</h3>
+            <p>You need to login first to test the events endpoint.</p>
+            <input type="text" id="accessCode" placeholder="Enter access code (e.g., CES2025A)" />
+            <button onclick="login()">Login</button>
+            <div id="authResult"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>Test 1: Get All Events (Default Limit)</h2>
+            <p>Tests the events endpoint with default limit (should be 500)</p>
+            <button onclick="testEvents('default')" id="btnDefault" disabled>Test Default Limit</button>
+            <div id="resultDefault"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>Test 2: Get All Events (Explicit Limit=500)</h2>
+            <p>Tests with explicit limit=500 parameter</p>
+            <button onclick="testEvents('explicit')" id="btnExplicit" disabled>Test Limit=500</button>
+            <div id="resultExplicit"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>Test 3: Pagination Test</h2>
+            <p>Tests pagination by fetching multiple pages</p>
+            <button onclick="testPagination()" id="btnPagination" disabled>Test Pagination</button>
+            <div id="resultPagination"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>Test 4: Check Stats (No Auth Required)</h2>
+            <p>Checks database stats without authentication</p>
+            <button onclick="testStats()">Test Stats</button>
+            <div id="resultStats"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'https://ces-event-app-makersdarik.vercel.app/api';
+        let authToken = null;
+
+        async function login() {
+            const code = document.getElementById('accessCode').value;
+            if (!code) {
+                showResult('authResult', 'Please enter an access code', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/auth/verify-code`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code })
+                });
+
+                const data = await response.json();
+                
+                if (response.ok && data.token) {
+                    authToken = data.token;
+                    showResult('authResult', '✅ Login successful! Token saved.', 'success');
+                    // Enable test buttons
+                    document.getElementById('btnDefault').disabled = false;
+                    document.getElementById('btnExplicit').disabled = false;
+                    document.getElementById('btnPagination').disabled = false;
+                } else {
+                    showResult('authResult', `❌ Login failed: ${data.error || 'Unknown error'}`, 'error');
+                }
+            } catch (error) {
+                showResult('authResult', `❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testEvents(mode) {
+            const resultId = mode === 'default' ? 'resultDefault' : 'resultExplicit';
+            showResult(resultId, 'Testing...', 'warning');
+
+            if (!authToken) {
+                showResult(resultId, '❌ Please login first', 'error');
+                return;
+            }
+
+            try {
+                const url = mode === 'default' 
+                    ? `${API_URL}/calendar/events?includeSkipped=true`
+                    : `${API_URL}/calendar/events?limit=500&includeSkipped=true`;
+
+                const response = await fetch(url, {
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    const eventsCount = data.events?.length || 0;
+                    const total = data.total || 0;
+                    const limit = data.limit || 'N/A';
+                    const page = data.page || 'N/A';
+                    const totalPages = data.totalPages || 'N/A';
+                    const hasMore = data.hasMore !== undefined ? data.hasMore : 'N/A';
+
+                    let result = `
+                        <div class="stats">
+                            <div class="stat-card">
+                                <div class="stat-value">${eventsCount}</div>
+                                <div class="stat-label">Events Returned</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-value">${total}</div>
+                                <div class="stat-label">Total Events</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-value">${limit}</div>
+                                <div class="stat-label">Limit Used</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-value">${totalPages}</div>
+                                <div class="stat-label">Total Pages</div>
+                            </div>
+                        </div>
+                    `;
+
+                    if (eventsCount === 12 && total > 12) {
+                        result += `<div class="error" style="margin-top: 15px; padding: 15px;">
+                            ❌ <strong>BUG DETECTED:</strong> Only 12 events returned but total is ${total}!
+                            <br>This is the exact issue we're trying to fix.
+                        </div>`;
+                    } else if (eventsCount === total && total > 0) {
+                        result += `<div class="success" style="margin-top: 15px; padding: 15px;">
+                            ✅ <strong>SUCCESS:</strong> All ${total} events returned correctly!
+                        </div>`;
+                    } else if (eventsCount < total) {
+                        result += `<div class="warning" style="margin-top: 15px; padding: 15px;">
+                            ⚠️ <strong>WARNING:</strong> Only ${eventsCount} of ${total} events returned.
+                            <br>Pagination may be needed. Has More: ${hasMore}
+                        </div>`;
+                    }
+
+                    result += `<pre>${JSON.stringify(data.diagnostic || {}, null, 2)}</pre>`;
+                    showResult(resultId, result, eventsCount === total && total > 0 ? 'success' : 'warning');
+                } else {
+                    showResult(resultId, `❌ Error: ${data.error || 'Unknown error'}`, 'error');
+                }
+            } catch (error) {
+                showResult(resultId, `❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testPagination() {
+            showResult('resultPagination', 'Testing pagination...', 'warning');
+
+            if (!authToken) {
+                showResult('resultPagination', '❌ Please login first', 'error');
+                return;
+            }
+
+            try {
+                let allEvents = [];
+                let currentPage = 1;
+                let totalEvents = 0;
+                const maxPages = 10;
+
+                while (currentPage <= maxPages) {
+                    const response = await fetch(
+                        `${API_URL}/calendar/events?limit=500&page=${currentPage}&includeSkipped=true`,
+                        {
+                            headers: {
+                                'Authorization': `Bearer ${authToken}`
+                            }
+                        }
+                    );
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(data.error || 'Request failed');
+                    }
+
+                    allEvents = allEvents.concat(data.events || []);
+                    totalEvents = data.total || 0;
+
+                    if (data.events.length === 0 || !data.hasMore || allEvents.length >= totalEvents) {
+                        break;
+                    }
+
+                    currentPage++;
+                }
+
+                let result = `
+                    <div class="stats">
+                        <div class="stat-card">
+                            <div class="stat-value">${allEvents.length}</div>
+                            <div class="stat-label">Total Events Fetched</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">${totalEvents}</div>
+                            <div class="stat-label">Expected Total</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">${currentPage}</div>
+                            <div class="stat-label">Pages Fetched</div>
+                        </div>
+                    </div>
+                `;
+
+                if (allEvents.length === totalEvents && totalEvents > 0) {
+                    result += `<div class="success" style="margin-top: 15px; padding: 15px;">
+                        ✅ <strong>SUCCESS:</strong> All ${totalEvents} events fetched via pagination!
+                    </div>`;
+                } else if (allEvents.length < totalEvents) {
+                    result += `<div class="error" style="margin-top: 15px; padding: 15px;">
+                        ❌ <strong>ISSUE:</strong> Only fetched ${allEvents.length} of ${totalEvents} events.
+                        <br>Missing ${totalEvents - allEvents.length} events.
+                    </div>`;
+                }
+
+                showResult('resultPagination', result, allEvents.length === totalEvents ? 'success' : 'error');
+            } catch (error) {
+                showResult('resultPagination', `❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testStats() {
+            showResult('resultStats', 'Testing stats endpoint...', 'warning');
+
+            try {
+                const response = await fetch(`${API_URL}/calendar/stats`);
+                const data = await response.json();
+
+                if (response.ok) {
+                    const total = data.total || 0;
+                    let result = `
+                        <div class="stats">
+                            <div class="stat-card">
+                                <div class="stat-value">${total}</div>
+                                <div class="stat-label">Total Events in Database</div>
+                            </div>
+                        </div>
+                    `;
+
+                    if (data.byZone) {
+                        result += `<h3>Events by Zone:</h3><pre>${JSON.stringify(data.byZone, null, 2)}</pre>`;
+                    }
+
+                    showResult('resultStats', result, 'success');
+                } else {
+                    showResult('resultStats', `❌ Error: ${data.error || 'Unknown error'}`, 'error');
+                }
+            } catch (error) {
+                showResult('resultStats', `❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        function showResult(elementId, content, type) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="result ${type}">${content}</div>`;
+        }
+
+        // Auto-test stats on load
+        window.onload = () => {
+            testStats();
+        };
+    </script>
+</body>
+</html>
+

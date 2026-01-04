@@ -244,9 +244,11 @@ class ApiService {
     params.append('includeSkipped', includeSkippedValue ? 'true' : 'false');
     console.log(`[API] getEvents: includeSkipped=${includeSkippedValue}, appending includeSkipped=${includeSkippedValue ? 'true' : 'false'}`);
     
-    // Always request maximum events (500) to get all events
+    // CRITICAL: Always request maximum events (500) to get all events
+    // This ensures we fetch all 160+ events, not just 12
     const limit = filters?.limit || 500;
     params.append('limit', limit.toString());
+    console.log(`[API] getEvents: Setting limit=${limit} to fetch all events (filters.limit=${filters?.limit || 'undefined'})`);
     
     // Add page parameter if provided
     if (filters?.page) {
