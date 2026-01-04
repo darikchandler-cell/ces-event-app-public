@@ -94,6 +94,21 @@ function App() {
           if (!response.ok) {
             const errorText = await response.text().catch(() => 'Unknown error');
             console.error(`[App] API error: ${response.status} - ${errorText}`);
+            
+            // Handle 401 Unauthorized - token expired or invalid
+            if (response.status === 401) {
+              console.warn('[App] Authentication failed - token may be expired');
+              // Clear invalid token
+              localStorage.removeItem('authToken');
+              localStorage.removeItem('refreshToken');
+              // Show user-friendly message
+              toast.error('Session expired. Please log in again.');
+              // Don't throw error - let it fall back to mock events
+              setApiEvents([]);
+              setIsLoadingEvents(false);
+              return;
+            }
+            
             throw new Error(`Failed to fetch events: ${response.status} - ${errorText}`);
           }
 

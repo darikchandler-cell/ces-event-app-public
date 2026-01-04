@@ -25,7 +25,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const token = authHeader.substring(7);
-    const decoded = jwt.verify(token, getJwtSecret()) as { userId: string };
+    let decoded: { userId: string };
+    
+    try {
+      decoded = jwt.verify(token, getJwtSecret()) as { userId: string };
+    } catch (jwtError: any) {
+      console.error('[events.ts] JWT verification failed:', jwtError.message);
+      // Return 401 for JWT errors, not 500
+      return res.status(401).json({ 
+        error: 'Invalid or expired token',
+        details: jwtError.message === 'jwt malformed' ? 'Token format is invalid' : jwtError.message
+      });
+    }
 
     // Get user's skipped events
     const skippedEvents = await query<{ event_id: string }>(
@@ -263,9 +274,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         includeSkipped: includeSkipped,
       },
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Get events error:', error);
-    return res.status(500).json({ error: 'Internal server error' });
+    console.error('Error stack:', error?.stack);
+    console.error('Error message:', error?.message);
+    console.error('Error name:', error?.name);
+    
+    // Provide more detailed error information
+    const errorMessage = error?.message || 'Unknown error';
+    const errorDetails = {
+      message: errorMessage,
+      name: error?.name,
+      code: error?.code,
+      ...(error?.response && { response: error.response }),
+    };
+    
+    return res.status(500).json({ 
+      error: 'Internal server error',
+      details: errorMessage,
+      ...(process.env.NODE_ENV === 'development' && { fullError: errorDetails })
+    });
   }
 }
 
