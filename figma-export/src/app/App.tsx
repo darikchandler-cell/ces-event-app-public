@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { ThemeProvider } from 'next-themes';
 import { Toaster, toast } from 'sonner';
 import { MobileLayout } from './components/MobileLayout';
