@@ -34,17 +34,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // Get count by date ranges
     const dateRanges = await query<{ date_range: string; count: string }>(
-      `SELECT 
-        CASE
-          WHEN start_time < NOW() THEN 'past'
-          WHEN start_time >= NOW() AND start_time < NOW() + INTERVAL '7 days' THEN 'next_7_days'
-          WHEN start_time >= NOW() + INTERVAL '7 days' AND start_time < NOW() + INTERVAL '30 days' THEN 'next_30_days'
-          WHEN start_time >= NOW() + INTERVAL '30 days' AND start_time < NOW() + INTERVAL '90 days' THEN 'next_90_days'
-          ELSE 'future'
-        END as date_range,
-        COUNT(*) as count
-       FROM events
-       GROUP BY date_range
+      `SELECT date_range, count
+       FROM (
+         SELECT 
+           CASE
+             WHEN start_time < NOW() THEN 'past'
+             WHEN start_time >= NOW() AND start_time < NOW() + INTERVAL '7 days' THEN 'next_7_days'
+             WHEN start_time >= NOW() + INTERVAL '7 days' AND start_time < NOW() + INTERVAL '30 days' THEN 'next_30_days'
+             WHEN start_time >= NOW() + INTERVAL '30 days' AND start_time < NOW() + INTERVAL '90 days' THEN 'next_90_days'
+             ELSE 'future'
+           END as date_range,
+           COUNT(*) as count
+         FROM events
+         GROUP BY 
+           CASE
+             WHEN start_time < NOW() THEN 'past'
+             WHEN start_time >= NOW() AND start_time < NOW() + INTERVAL '7 days' THEN 'next_7_days'
+             WHEN start_time >= NOW() + INTERVAL '7 days' AND start_time < NOW() + INTERVAL '30 days' THEN 'next_30_days'
+             WHEN start_time >= NOW() + INTERVAL '30 days' AND start_time < NOW() + INTERVAL '90 days' THEN 'next_90_days'
+             ELSE 'future'
+           END
+       ) as ranges
        ORDER BY 
          CASE date_range
            WHEN 'past' THEN 1
