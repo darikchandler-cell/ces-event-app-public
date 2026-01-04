@@ -109,7 +109,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         googleCount = allGoogleEvents.length;
         googleEvents = allGoogleEvents;
         console.log(`[compare-counts.ts] Google Calendar total: ${googleCount}`);
-      }
     } catch (error: any) {
       googleError = error.message || 'Unknown error fetching from Google Calendar';
       console.error('[compare-counts.ts] Google Calendar error:', googleError);
