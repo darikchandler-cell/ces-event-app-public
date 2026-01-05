@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { query } from './utils/db';
+import { query, checkDatabaseHealth, maskConnectionString } from './utils/db';
 import { setCorsHeaders } from './utils/cors';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -13,7 +13,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // Check database connection
     const dbUrl = process.env.NEON_DATABASE_URL;
     const hasDbUrl = !!dbUrl;
-    const dbUrlPreview = dbUrl ? `${dbUrl.substring(0, 20)}...` : 'NOT SET';
+    const dbUrlPreview = dbUrl ? maskConnectionString(dbUrl) : 'NOT SET';
+    
+    // Perform health check
+    const isHealthy = await checkDatabaseHealth();
 
     // Get total events count from both tables
     let total = 0;
@@ -67,7 +70,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     return res.status(200).json({
       database: {
-        connected: true,
+        connected: isHealthy,
+        healthy: isHealthy,
         hasUrl: hasDbUrl,
         urlPreview: dbUrlPreview,
       },

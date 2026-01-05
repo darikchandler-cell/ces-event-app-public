@@ -6,7 +6,7 @@
   "devCommand": "cd api && npm install",
   "rewrites": [
     {
-      "source": "/((?!api|_next|favicon.ico|robots.txt|sitemap.xml).*)",
+      "source": "/((?!api|_next|favicon|robots.txt|sitemap.xml).*)",
       "destination": "/index.html"
     }
   ],

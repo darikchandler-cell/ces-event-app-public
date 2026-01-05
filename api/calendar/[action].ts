@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { query, queryOne } from '../utils/db';
+import { query, queryOne, validateTableName } from '../utils/db';
 import jwt from 'jsonwebtoken';
 import { google } from 'googleapis';
 import { getJwtSecret } from '../utils/auth';
@@ -521,6 +521,9 @@ async function syncCalendar(
     throw googleError;
   }
 
+  // Validate table name to prevent SQL injection
+  const validatedTableName = validateTableName(tableName);
+
   const events = allEvents;
   let synced = 0;
   let updated = 0;
@@ -543,7 +546,7 @@ async function syncCalendar(
       const batch = validEventIds.slice(i, i + EXISTING_BATCH_SIZE);
       const placeholders = batch.map((_, idx) => `$${idx + 1}`).join(',');
       const existingBatch = await query<{ id: string; google_event_id: string }>(
-        `SELECT id, google_event_id FROM ${tableName} WHERE google_event_id IN (${placeholders})`,
+        `SELECT id, google_event_id FROM ${validatedTableName} WHERE google_event_id IN (${placeholders})`,
         batch
       );
       existingBatch.forEach(e => {
@@ -595,18 +598,18 @@ async function syncCalendar(
               lng = geocodeResult.lng;
               // Only log first few to avoid spam
               if (processedCount <= 5) {
-                console.log(`[syncCalendar] ✅ Geocoded "${event.location}" to (${lat}, ${lng}) for event ${event.id} in ${tableName}`);
+                console.log(`[syncCalendar] ✅ Geocoded "${event.location}" to (${lat}, ${lng}) for event ${event.id} in ${validatedTableName}`);
               }
             } else {
               // Only log first few to avoid spam
               if (processedCount <= 5) {
-                console.warn(`[syncCalendar] ⚠️ Geocoding returned null for location "${event.location}" for event ${event.id} in ${tableName}`);
+                console.warn(`[syncCalendar] ⚠️ Geocoding returned null for location "${event.location}" for event ${event.id} in ${validatedTableName}`);
               }
             }
           } catch (geocodeError) {
             // Only log first few to avoid spam
             if (processedCount <= 5) {
-              console.warn(`[syncCalendar] ❌ Failed to geocode location "${event.location}" for event ${event.id} in ${tableName}:`, geocodeError);
+              console.warn(`[syncCalendar] ❌ Failed to geocode location "${event.location}" for event ${event.id} in ${validatedTableName}:`, geocodeError);
             }
             // Set to null if geocoding fails - no hardcoded defaults
             lat = null;
@@ -627,7 +630,7 @@ async function syncCalendar(
           startDate = parseGoogleCalendarDate(startTime, event.start?.timeZone);
           endDate = parseGoogleCalendarDate(endTime, event.end?.timeZone);
         } catch (parseError) {
-          console.error(`Error parsing dates for event ${event.id} in ${tableName}:`, parseError);
+          console.error(`Error parsing dates for event ${event.id} in ${validatedTableName}:`, parseError);
           errors++;
           continue;
         }
@@ -643,7 +646,7 @@ async function syncCalendar(
 
         if (existingId) {
           await query(
-            `UPDATE ${tableName} 
+            `UPDATE ${validatedTableName} 
              SET title = $1, location = $2, address = $3, start_time = $4, end_time = $5, 
                  description = $6, strip_zone = $7, lat = $8, lng = $9, updated_at = NOW()
              WHERE id = $10`,
@@ -664,7 +667,7 @@ async function syncCalendar(
         } else {
           try {
             await query(
-              `INSERT INTO ${tableName} 
+              `INSERT INTO ${validatedTableName} 
                (google_event_id, title, location, address, start_time, end_time, description, strip_zone, lat, lng)
                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
                ON CONFLICT (google_event_id) DO UPDATE SET
@@ -697,7 +700,7 @@ async function syncCalendar(
               const existingId = existingEventsMap.get(event.id);
               if (existingId) {
                 await query(
-                  `UPDATE ${tableName} 
+                  `UPDATE ${validatedTableName} 
                    SET title = $1, location = $2, address = $3, start_time = $4, end_time = $5, 
                        description = $6, strip_zone = $7, lat = $8, lng = $9, updated_at = NOW()
                    WHERE id = $10`,
@@ -724,13 +727,13 @@ async function syncCalendar(
           }
         }
       } catch (error: any) {
-        console.error(`Error syncing event ${event.id} in ${tableName}:`, error);
+        console.error(`Error syncing event ${event.id} in ${validatedTableName}:`, error);
         errors++;
       }
     }
   }
 
-  const dbTotalResult = await query<{ count: string }>(`SELECT COUNT(*) as count FROM ${tableName}`);
+  const dbTotalResult = await query<{ count: string }>(`SELECT COUNT(*) as count FROM ${validatedTableName}`);
   const dbTotal = parseInt(dbTotalResult[0]?.count || '0');
   
   return {
