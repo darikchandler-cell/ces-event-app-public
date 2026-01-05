@@ -12,7 +12,7 @@
   ],
   "crons": [
     {
-      "path": "/api/calendar/sync?action=sync",
+      "path": "/api/calendar/sync",
       "schedule": "*/15 * * * *"
     }
   ]
