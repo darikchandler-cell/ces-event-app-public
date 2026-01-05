@@ -245,31 +245,103 @@ async function handleEvents(req: VercelRequest, res: VercelResponse) {
 
   const whereClause = filters.length > 0 ? `WHERE ${filters.join(' AND ')}` : '';
   
-  // Get total count for pagination
-  const countQuery = `SELECT COUNT(*) as total FROM events ${whereClause}`;
-  const countResult = await query<{ total: string }>(countQuery, params);
-  const total = parseInt(countResult[0]?.total || '0');
+  // Build parameterized filters for UNION query
+  // We need to duplicate params for each table in the UNION
+  const buildUnionWhereClause = (baseParamCount: number) => {
+    if (filters.length === 0) return '';
+    // Rebuild filters with adjusted parameter numbers for the second table
+    const adjustedFilters = filters.map((filter, idx) => {
+      // Extract parameter numbers and adjust them
+      return filter.replace(/\$(\d+)/g, (match, num) => {
+        const paramNum = parseInt(num);
+        return `$${baseParamCount + paramNum}`;
+      });
+    });
+    return `WHERE ${adjustedFilters.join(' AND ')}`;
+  };
+
+  // Get total count for pagination from both tables
+  // Check if events_calendar2 exists first
+  let total = 0;
+  let dbTotal = 0;
+  let events: any[] = [];
   
-  // Get total events in database (no filters) for comparison
-  const dbTotalResult = await query<{ count: string }>('SELECT COUNT(*) as count FROM events');
-  const dbTotal = parseInt(dbTotalResult[0]?.count || '0');
+  try {
+    // Try to query from both tables
+    const countQuery = `
+      SELECT COUNT(*) as total FROM (
+        SELECT id FROM events ${whereClause}
+        UNION ALL
+        SELECT id FROM events_calendar2 ${buildUnionWhereClause(paramCount)}
+      ) AS combined_events
+    `;
+    const countResult = await query<{ total: string }>(countQuery, [...params, ...params]);
+    total = parseInt(countResult[0]?.total || '0');
+    
+    // Get total events in database (no filters) for comparison from both tables
+    const dbTotalResult1 = await query<{ count: string }>('SELECT COUNT(*) as count FROM events');
+    const dbTotal1 = parseInt(dbTotalResult1[0]?.count || '0');
+    const dbTotalResult2 = await query<{ count: string }>('SELECT COUNT(*) as count FROM events_calendar2');
+    const dbTotal2 = parseInt(dbTotalResult2[0]?.count || '0');
+    dbTotal = dbTotal1 + dbTotal2;
 
-  // Add pagination parameters
-  const limitParam = paramCount;
-  const offsetParam = paramCount + 1;
-  const queryParams = [...params, limit, offset];
-
-  const queryString = `
-    SELECT 
-      id, google_event_id, title, location, address, 
-      start_time, end_time, description, strip_zone, lat, lng
-    FROM events
-    ${whereClause}
-    ORDER BY start_time ASC
-    LIMIT $${limitParam} OFFSET $${offsetParam}
-  `;
-
-  const events = await query(queryString, queryParams);
+    // Query from both tables using UNION
+    const limitParam = paramCount * 2 + 1;
+    const offsetParam = paramCount * 2 + 2;
+    const queryParams = [...params, ...params, limit, offset];
+    
+    const queryString = `
+      SELECT 
+        id, google_event_id, title, location, address, 
+        start_time, end_time, description, strip_zone, lat, lng
+      FROM (
+        SELECT 
+          id, google_event_id, title, location, address, 
+          start_time, end_time, description, strip_zone, lat, lng
+        FROM events
+        ${whereClause}
+        UNION ALL
+        SELECT 
+          id, google_event_id, title, location, address, 
+          start_time, end_time, description, strip_zone, lat, lng
+        FROM events_calendar2
+        ${buildUnionWhereClause(paramCount)}
+      ) AS combined_events
+      ORDER BY start_time ASC
+      LIMIT $${limitParam} OFFSET $${offsetParam}
+    `;
+    
+    events = await query(queryString, queryParams);
+  } catch (error: any) {
+    // Table doesn't exist yet - fallback to single table query
+    if (error?.message?.includes('does not exist') || error?.code === '42P01') {
+      console.log('[handleEvents] events_calendar2 table does not exist, falling back to events table only');
+      
+      // Single table count
+      const countQuery = `SELECT COUNT(*) as total FROM events ${whereClause}`;
+      const countResult = await query<{ total: string }>(countQuery, params);
+      total = parseInt(countResult[0]?.total || '0');
+      
+      // Single table total
+      const dbTotalResult = await query<{ count: string }>('SELECT COUNT(*) as count FROM events');
+      dbTotal = parseInt(dbTotalResult[0]?.count || '0');
+      
+      // Single table query
+      const singleTableParams = [...params, limit, offset];
+      const queryString = `
+        SELECT 
+          id, google_event_id, title, location, address, 
+          start_time, end_time, description, strip_zone, lat, lng
+        FROM events
+        ${whereClause}
+        ORDER BY start_time ASC
+        LIMIT $${paramCount + 1} OFFSET $${paramCount + 2}
+      `;
+      events = await query(queryString, singleTableParams);
+    } else {
+      throw error;
+    }
+  }
   const totalPages = Math.ceil(total / limit);
   const hasMore = total > offset + events.length;
 
@@ -324,59 +396,24 @@ async function handleEvents(req: VercelRequest, res: VercelResponse) {
   }
 }
 
-// Sync Handler
-async function handleSync(req: VercelRequest, res: VercelResponse) {
-  // Allow GET for cron jobs, POST for manual sync
-  if (req.method !== 'POST' && req.method !== 'GET') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
-
-  // Verify cron secret for GET requests
-  if (req.method === 'GET') {
-    const isVercelCron = req.headers['x-vercel-cron'] === '1';
-    const cronSecret = req.headers['x-vercel-cron-secret'] || req.query.secret;
-    const expectedSecret = process.env.CRON_SECRET;
-    
-    if (expectedSecret && !isVercelCron && cronSecret !== expectedSecret) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
-  }
-
-  // Get service account credentials
-  let serviceAccount: { client_email?: string; private_key?: string } = {};
-  try {
-    const serviceAccountStr = process.env.GOOGLE_CALENDAR_SERVICE_ACCOUNT;
-    if (serviceAccountStr) {
-      serviceAccount = JSON.parse(serviceAccountStr);
-    }
-  } catch {
-    return res.status(500).json({ error: 'Invalid Google Calendar service account configuration' });
-  }
-  let calendarId = process.env.GOOGLE_CALENDAR_ID;
-  const originalCalendarId = calendarId;
-  
-  if (calendarId) {
-    calendarId = calendarId.trim();
-  }
-
-  if (!serviceAccount.client_email || !calendarId) {
-    return res.status(500).json({ 
-      error: 'Google Calendar not configured',
-      details: !serviceAccount.client_email ? 'Missing service account email' : 'Missing calendar ID'
-    });
-  }
-
-  // Authenticate with Google
-  const auth = new google.auth.JWT(
-    serviceAccount.client_email,
-    undefined,
-    serviceAccount.private_key,
-    ['https://www.googleapis.com/auth/calendar.readonly']
-  );
-
-  const calendar = google.calendar({ version: 'v3', auth });
-
-  // Fetch events from calendar
+// Helper function to sync a single calendar to a specific table
+async function syncCalendar(
+  calendarId: string,
+  tableName: string,
+  serviceAccount: { client_email: string; private_key: string },
+  calendar: any
+): Promise<{
+  synced: number;
+  updated: number;
+  errors: number;
+  skippedNoId: number;
+  skippedNoSummary: number;
+  skippedNoDates: number;
+  total: number;
+  pagesFetched: number;
+  dbTotal: number;
+  error?: string;
+}> {
   const now = new Date();
   const futureDate = new Date();
   futureDate.setDate(futureDate.getDate() + 180);
@@ -424,27 +461,32 @@ async function handleSync(req: VercelRequest, res: VercelResponse) {
     const statusCode = googleError?.response?.status;
     
     if (errorMsg.includes('not found') || errorMsg.includes('404') || statusCode === 404 || errorCode === 404) {
-      return res.status(500).json({ 
-        error: 'Calendar not found. Please check the calendar ID.',
-        details: {
-          calendarId: calendarId.trim(),
-          calendarIdLength: calendarId?.length || 0,
-          serviceAccountEmail: serviceAccount.client_email,
-          message: errorMsg,
-          code: errorCode,
-          status: statusCode,
-        }
-      });
+      return {
+        synced: 0,
+        updated: 0,
+        errors: 0,
+        skippedNoId: 0,
+        skippedNoSummary: 0,
+        skippedNoDates: 0,
+        total: 0,
+        pagesFetched: 0,
+        dbTotal: 0,
+        error: `Calendar not found: ${calendarId}`,
+      };
     }
     if (errorMsg.includes('permission') || errorMsg.includes('403') || statusCode === 403 || errorCode === 403) {
-      return res.status(500).json({ 
-        error: 'Permission denied. Service account needs access to the calendar.',
-        details: {
-          calendarId: calendarId,
-          serviceAccountEmail: serviceAccount.client_email,
-          message: errorMsg,
-        }
-      });
+      return {
+        synced: 0,
+        updated: 0,
+        errors: 0,
+        skippedNoId: 0,
+        skippedNoSummary: 0,
+        skippedNoDates: 0,
+        total: 0,
+        pagesFetched: 0,
+        dbTotal: 0,
+        error: `Permission denied for calendar: ${calendarId}`,
+      };
     }
     throw googleError;
   }
@@ -471,7 +513,7 @@ async function handleSync(req: VercelRequest, res: VercelResponse) {
       const batch = validEventIds.slice(i, i + EXISTING_BATCH_SIZE);
       const placeholders = batch.map((_, idx) => `$${idx + 1}`).join(',');
       const existingBatch = await query<{ id: string; google_event_id: string }>(
-        `SELECT id, google_event_id FROM events WHERE google_event_id IN (${placeholders})`,
+        `SELECT id, google_event_id FROM ${tableName} WHERE google_event_id IN (${placeholders})`,
         batch
       );
       existingBatch.forEach(e => {
@@ -523,18 +565,18 @@ async function handleSync(req: VercelRequest, res: VercelResponse) {
               lng = geocodeResult.lng;
               // Only log first few to avoid spam
               if (processedCount <= 5) {
-                console.log(`[handleSync] ✅ Geocoded "${event.location}" to (${lat}, ${lng}) for event ${event.id}`);
+                console.log(`[syncCalendar] ✅ Geocoded "${event.location}" to (${lat}, ${lng}) for event ${event.id} in ${tableName}`);
               }
             } else {
               // Only log first few to avoid spam
               if (processedCount <= 5) {
-                console.warn(`[handleSync] ⚠️ Geocoding returned null for location "${event.location}" for event ${event.id}`);
+                console.warn(`[syncCalendar] ⚠️ Geocoding returned null for location "${event.location}" for event ${event.id} in ${tableName}`);
               }
             }
           } catch (geocodeError) {
             // Only log first few to avoid spam
             if (processedCount <= 5) {
-              console.warn(`[handleSync] ❌ Failed to geocode location "${event.location}" for event ${event.id}:`, geocodeError);
+              console.warn(`[syncCalendar] ❌ Failed to geocode location "${event.location}" for event ${event.id} in ${tableName}:`, geocodeError);
             }
             // Set to null if geocoding fails - no hardcoded defaults
             lat = null;
@@ -555,7 +597,7 @@ async function handleSync(req: VercelRequest, res: VercelResponse) {
           startDate = parseGoogleCalendarDate(startTime, event.start?.timeZone);
           endDate = parseGoogleCalendarDate(endTime, event.end?.timeZone);
         } catch (parseError) {
-          console.error(`Error parsing dates for event ${event.id}:`, parseError);
+          console.error(`Error parsing dates for event ${event.id} in ${tableName}:`, parseError);
           errors++;
           continue;
         }
@@ -571,7 +613,7 @@ async function handleSync(req: VercelRequest, res: VercelResponse) {
 
         if (existingId) {
           await query(
-            `UPDATE events 
+            `UPDATE ${tableName} 
              SET title = $1, location = $2, address = $3, start_time = $4, end_time = $5, 
                  description = $6, strip_zone = $7, lat = $8, lng = $9, updated_at = NOW()
              WHERE id = $10`,
@@ -592,7 +634,7 @@ async function handleSync(req: VercelRequest, res: VercelResponse) {
         } else {
           try {
             await query(
-              `INSERT INTO events 
+              `INSERT INTO ${tableName} 
                (google_event_id, title, location, address, start_time, end_time, description, strip_zone, lat, lng)
                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
                ON CONFLICT (google_event_id) DO UPDATE SET
@@ -625,7 +667,7 @@ async function handleSync(req: VercelRequest, res: VercelResponse) {
               const existingId = existingEventsMap.get(event.id);
               if (existingId) {
                 await query(
-                  `UPDATE events 
+                  `UPDATE ${tableName} 
                    SET title = $1, location = $2, address = $3, start_time = $4, end_time = $5, 
                        description = $6, strip_zone = $7, lat = $8, lng = $9, updated_at = NOW()
                    WHERE id = $10`,
@@ -652,36 +694,155 @@ async function handleSync(req: VercelRequest, res: VercelResponse) {
           }
         }
       } catch (error: any) {
-        console.error(`Error syncing event ${event.id}:`, error);
+        console.error(`Error syncing event ${event.id} in ${tableName}:`, error);
         errors++;
       }
     }
   }
 
-  const dbTotalResult = await query<{ count: string }>('SELECT COUNT(*) as count FROM events');
+  const dbTotalResult = await query<{ count: string }>(`SELECT COUNT(*) as count FROM ${tableName}`);
   const dbTotal = parseInt(dbTotalResult[0]?.count || '0');
-  const totalProcessed = synced + updated + errors + skippedNoId + skippedNoSummary + skippedNoDates;
-
-  return res.status(200).json({
-    success: true,
+  
+  return {
     synced,
     updated,
     errors,
+    skippedNoId,
+    skippedNoSummary,
+    skippedNoDates,
     total: events.length,
     pagesFetched: pageCount,
     dbTotal,
-    totalProcessed,
-    skipped: {
-      noId: skippedNoId,
-      noSummary: skippedNoSummary,
-      noDates: skippedNoDates,
-      total: skippedNoId + skippedNoSummary + skippedNoDates,
-    },
-    diagnostic: {
-      eventsFromGoogle: events.length,
-      eventsProcessed: totalProcessed,
-      eventsInDatabase: dbTotal,
-      allEventsAccountedFor: totalProcessed === events.length,
+  };
+}
+
+// Sync Handler
+async function handleSync(req: VercelRequest, res: VercelResponse) {
+  // Allow GET for cron jobs, POST for manual sync
+  if (req.method !== 'POST' && req.method !== 'GET') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  // Verify cron secret for GET requests
+  if (req.method === 'GET') {
+    const isVercelCron = req.headers['x-vercel-cron'] === '1';
+    const cronSecret = req.headers['x-vercel-cron-secret'] || req.query.secret;
+    const expectedSecret = process.env.CRON_SECRET;
+    
+    if (expectedSecret && !isVercelCron && cronSecret !== expectedSecret) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+  }
+
+  // Get service account credentials
+  let serviceAccount: { client_email?: string; private_key?: string } = {};
+  try {
+    const serviceAccountStr = process.env.GOOGLE_CALENDAR_SERVICE_ACCOUNT;
+    if (serviceAccountStr) {
+      serviceAccount = JSON.parse(serviceAccountStr);
+    }
+  } catch {
+    return res.status(500).json({ error: 'Invalid Google Calendar service account configuration' });
+  }
+
+  if (!serviceAccount.client_email || !serviceAccount.private_key) {
+    return res.status(500).json({ 
+      error: 'Google Calendar not configured',
+      details: !serviceAccount.client_email ? 'Missing service account email' : 'Missing service account private key'
+    });
+  }
+
+  // Authenticate with Google
+  const auth = new google.auth.JWT(
+    serviceAccount.client_email,
+    undefined,
+    serviceAccount.private_key,
+    ['https://www.googleapis.com/auth/calendar.readonly']
+  );
+
+  const calendar = google.calendar({ version: 'v3', auth });
+
+  // Get calendar IDs
+  let calendarId1 = process.env.GOOGLE_CALENDAR_ID;
+  let calendarId2 = process.env.GOOGLE_CALENDAR_ID_2;
+  
+  if (calendarId1) {
+    calendarId1 = calendarId1.trim();
+  }
+  if (calendarId2) {
+    calendarId2 = calendarId2.trim();
+  }
+
+  // Sync results for both calendars
+  const results: {
+    calendar1?: any;
+    calendar2?: any;
+  } = {};
+
+  // Sync Calendar 1 (existing)
+  if (calendarId1) {
+    try {
+      console.log(`[handleSync] Syncing calendar 1: ${calendarId1.substring(0, 20)}...`);
+      const result1 = await syncCalendar(calendarId1, 'events', serviceAccount as { client_email: string; private_key: string }, calendar);
+      results.calendar1 = result1;
+    } catch (error: any) {
+      console.error(`[handleSync] Error syncing calendar 1:`, error);
+      results.calendar1 = {
+        error: error.message || String(error),
+        synced: 0,
+        updated: 0,
+        errors: 0,
+        total: 0,
+      };
+    }
+  } else {
+    results.calendar1 = {
+      error: 'GOOGLE_CALENDAR_ID not configured',
+      synced: 0,
+      updated: 0,
+      errors: 0,
+      total: 0,
+    };
+  }
+
+  // Sync Calendar 2 (new)
+  if (calendarId2) {
+    try {
+      console.log(`[handleSync] Syncing calendar 2: ${calendarId2.substring(0, 20)}...`);
+      const result2 = await syncCalendar(calendarId2, 'events_calendar2', serviceAccount as { client_email: string; private_key: string }, calendar);
+      results.calendar2 = result2;
+    } catch (error: any) {
+      console.error(`[handleSync] Error syncing calendar 2:`, error);
+      results.calendar2 = {
+        error: error.message || String(error),
+        synced: 0,
+        updated: 0,
+        errors: 0,
+        total: 0,
+      };
+    }
+  } else {
+    // Calendar 2 not configured - this is OK, just log it
+    console.log(`[handleSync] GOOGLE_CALENDAR_ID_2 not configured, skipping calendar 2 sync`);
+  }
+
+  // Calculate combined totals
+  const totalSynced = (results.calendar1?.synced || 0) + (results.calendar2?.synced || 0);
+  const totalUpdated = (results.calendar1?.updated || 0) + (results.calendar2?.updated || 0);
+  const totalErrors = (results.calendar1?.errors || 0) + (results.calendar2?.errors || 0);
+  const totalEvents = (results.calendar1?.total || 0) + (results.calendar2?.total || 0);
+  const totalDbTotal = (results.calendar1?.dbTotal || 0) + (results.calendar2?.dbTotal || 0);
+
+  return res.status(200).json({
+    success: true,
+    synced: totalSynced,
+    updated: totalUpdated,
+    errors: totalErrors,
+    total: totalEvents,
+    dbTotal: totalDbTotal,
+    calendars: {
+      calendar1: results.calendar1,
+      calendar2: results.calendar2,
     },
     timestamp: new Date().toISOString(),
   });
@@ -864,85 +1025,292 @@ async function handleStats(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  // Get total count
-  const totalResult = await query<{ total: string }>(
-    'SELECT COUNT(*)::text as total FROM events'
-  );
-  const total = parseInt(totalResult[0]?.total || '0', 10);
+  // Helper to query from both tables with fallback
+  const queryBothTables = async <T>(queryFn: (tableName: string) => Promise<T[]>): Promise<T[]> => {
+    try {
+      const results1 = await queryFn('events');
+      const results2 = await queryFn('events_calendar2');
+      return [...results1, ...results2];
+    } catch (error: any) {
+      if (error?.message?.includes('does not exist') || error?.code === '42P01') {
+        // Fallback to single table
+        return await queryFn('events');
+      }
+      throw error;
+    }
+  };
 
-  // Get count by zone
-  const zoneResult = await query<{ strip_zone: string; count: string }>(
-    `SELECT 
-      COALESCE(strip_zone, 'unknown') as strip_zone,
-      COUNT(*) as count
-     FROM events
-     GROUP BY strip_zone
-     ORDER BY count DESC`
-  );
+  // Get total count from both tables
+  let total = 0;
+  try {
+    const totalResult1 = await query<{ total: string }>('SELECT COUNT(*)::text as total FROM events');
+    const total1 = parseInt(totalResult1[0]?.total || '0', 10);
+    const totalResult2 = await query<{ total: string }>('SELECT COUNT(*)::text as total FROM events_calendar2');
+    const total2 = parseInt(totalResult2[0]?.total || '0', 10);
+    total = total1 + total2;
+  } catch (error: any) {
+    if (error?.message?.includes('does not exist') || error?.code === '42P01') {
+      const totalResult = await query<{ total: string }>('SELECT COUNT(*)::text as total FROM events');
+      total = parseInt(totalResult[0]?.total || '0', 10);
+    } else {
+      throw error;
+    }
+  }
 
-  // Get count by date ranges
-  const dateRanges = await query<{ date_range: string; count: string }>(
-    `SELECT date_range, count
-     FROM (
-       SELECT 
-         CASE
-           WHEN start_time < NOW() THEN 'past'
-           WHEN start_time >= NOW() AND start_time < NOW() + INTERVAL '7 days' THEN 'next_7_days'
-           WHEN start_time >= NOW() + INTERVAL '7 days' AND start_time < NOW() + INTERVAL '30 days' THEN 'next_30_days'
-           WHEN start_time >= NOW() + INTERVAL '30 days' AND start_time < NOW() + INTERVAL '90 days' THEN 'next_90_days'
-           ELSE 'future'
-         END as date_range,
-         COUNT(*) as count
+  // Get count by zone from both tables
+  let zoneResult: { strip_zone: string; count: string }[] = [];
+  try {
+    const zoneResult1 = await query<{ strip_zone: string; count: string }>(
+      `SELECT 
+        COALESCE(strip_zone, 'unknown') as strip_zone,
+        COUNT(*) as count
        FROM events
-       GROUP BY 
-         CASE
-           WHEN start_time < NOW() THEN 'past'
-           WHEN start_time >= NOW() AND start_time < NOW() + INTERVAL '7 days' THEN 'next_7_days'
-           WHEN start_time >= NOW() + INTERVAL '7 days' AND start_time < NOW() + INTERVAL '30 days' THEN 'next_30_days'
-           WHEN start_time >= NOW() + INTERVAL '30 days' AND start_time < NOW() + INTERVAL '90 days' THEN 'next_90_days'
-           ELSE 'future'
-         END
-     ) as ranges
-     ORDER BY 
-       CASE date_range
-         WHEN 'past' THEN 1
-         WHEN 'next_7_days' THEN 2
-         WHEN 'next_30_days' THEN 3
-         WHEN 'next_90_days' THEN 4
-         WHEN 'future' THEN 5
-       END`
-  );
+       GROUP BY strip_zone`
+    );
+    const zoneResult2 = await query<{ strip_zone: string; count: string }>(
+      `SELECT 
+        COALESCE(strip_zone, 'unknown') as strip_zone,
+        COUNT(*) as count
+       FROM events_calendar2
+       GROUP BY strip_zone`
+    );
+    // Combine and sum by zone
+    const zoneMap = new Map<string, number>();
+    [...zoneResult1, ...zoneResult2].forEach(row => {
+      const count = parseInt(row.count);
+      zoneMap.set(row.strip_zone, (zoneMap.get(row.strip_zone) || 0) + count);
+    });
+    zoneResult = Array.from(zoneMap.entries()).map(([zone, count]) => ({
+      strip_zone: zone,
+      count: count.toString(),
+    })).sort((a, b) => parseInt(b.count) - parseInt(a.count));
+  } catch (error: any) {
+    if (error?.message?.includes('does not exist') || error?.code === '42P01') {
+      zoneResult = await query<{ strip_zone: string; count: string }>(
+        `SELECT 
+          COALESCE(strip_zone, 'unknown') as strip_zone,
+          COUNT(*) as count
+         FROM events
+         GROUP BY strip_zone
+         ORDER BY count DESC`
+      );
+    } else {
+      throw error;
+    }
+  }
 
-  // Get recent events (next 5)
-  const recentEvents = await query<{ title: string; start_time: Date; location: string }>(
-    `SELECT title, start_time, location
-     FROM events
-     WHERE start_time >= NOW()
-     ORDER BY start_time ASC
-     LIMIT 5`
-  );
+  // Get count by date ranges from both tables
+  let dateRanges: { date_range: string; count: string }[] = [];
+  try {
+    const dateRanges1 = await query<{ date_range: string; count: string }>(
+      `SELECT date_range, count
+       FROM (
+         SELECT 
+           CASE
+             WHEN start_time < NOW() THEN 'past'
+             WHEN start_time >= NOW() AND start_time < NOW() + INTERVAL '7 days' THEN 'next_7_days'
+             WHEN start_time >= NOW() + INTERVAL '7 days' AND start_time < NOW() + INTERVAL '30 days' THEN 'next_30_days'
+             WHEN start_time >= NOW() + INTERVAL '30 days' AND start_time < NOW() + INTERVAL '90 days' THEN 'next_90_days'
+             ELSE 'future'
+           END as date_range,
+           COUNT(*) as count
+         FROM events
+         GROUP BY 
+           CASE
+             WHEN start_time < NOW() THEN 'past'
+             WHEN start_time >= NOW() AND start_time < NOW() + INTERVAL '7 days' THEN 'next_7_days'
+             WHEN start_time >= NOW() + INTERVAL '7 days' AND start_time < NOW() + INTERVAL '30 days' THEN 'next_30_days'
+             WHEN start_time >= NOW() + INTERVAL '30 days' AND start_time < NOW() + INTERVAL '90 days' THEN 'next_90_days'
+             ELSE 'future'
+           END
+       ) as ranges`
+    );
+    const dateRanges2 = await query<{ date_range: string; count: string }>(
+      `SELECT date_range, count
+       FROM (
+         SELECT 
+           CASE
+             WHEN start_time < NOW() THEN 'past'
+             WHEN start_time >= NOW() AND start_time < NOW() + INTERVAL '7 days' THEN 'next_7_days'
+             WHEN start_time >= NOW() + INTERVAL '7 days' AND start_time < NOW() + INTERVAL '30 days' THEN 'next_30_days'
+             WHEN start_time >= NOW() + INTERVAL '30 days' AND start_time < NOW() + INTERVAL '90 days' THEN 'next_90_days'
+             ELSE 'future'
+           END as date_range,
+           COUNT(*) as count
+         FROM events_calendar2
+         GROUP BY 
+           CASE
+             WHEN start_time < NOW() THEN 'past'
+             WHEN start_time >= NOW() AND start_time < NOW() + INTERVAL '7 days' THEN 'next_7_days'
+             WHEN start_time >= NOW() + INTERVAL '7 days' AND start_time < NOW() + INTERVAL '30 days' THEN 'next_30_days'
+             WHEN start_time >= NOW() + INTERVAL '30 days' AND start_time < NOW() + INTERVAL '90 days' THEN 'next_90_days'
+             ELSE 'future'
+           END
+       ) as ranges`
+    );
+    // Combine and sum by date range
+    const rangeMap = new Map<string, number>();
+    [...dateRanges1, ...dateRanges2].forEach(row => {
+      const count = parseInt(row.count);
+      rangeMap.set(row.date_range, (rangeMap.get(row.date_range) || 0) + count);
+    });
+    dateRanges = Array.from(rangeMap.entries()).map(([range, count]) => ({
+      date_range: range,
+      count: count.toString(),
+    })).sort((a, b) => {
+      const order: Record<string, number> = { past: 1, next_7_days: 2, next_30_days: 3, next_90_days: 4, future: 5 };
+      return (order[a.date_range] || 99) - (order[b.date_range] || 99);
+    });
+  } catch (error: any) {
+    if (error?.message?.includes('does not exist') || error?.code === '42P01') {
+      dateRanges = await query<{ date_range: string; count: string }>(
+        `SELECT date_range, count
+         FROM (
+           SELECT 
+             CASE
+               WHEN start_time < NOW() THEN 'past'
+               WHEN start_time >= NOW() AND start_time < NOW() + INTERVAL '7 days' THEN 'next_7_days'
+               WHEN start_time >= NOW() + INTERVAL '7 days' AND start_time < NOW() + INTERVAL '30 days' THEN 'next_30_days'
+               WHEN start_time >= NOW() + INTERVAL '30 days' AND start_time < NOW() + INTERVAL '90 days' THEN 'next_90_days'
+               ELSE 'future'
+             END as date_range,
+             COUNT(*) as count
+           FROM events
+           GROUP BY 
+             CASE
+               WHEN start_time < NOW() THEN 'past'
+               WHEN start_time >= NOW() AND start_time < NOW() + INTERVAL '7 days' THEN 'next_7_days'
+               WHEN start_time >= NOW() + INTERVAL '7 days' AND start_time < NOW() + INTERVAL '30 days' THEN 'next_30_days'
+               WHEN start_time >= NOW() + INTERVAL '30 days' AND start_time < NOW() + INTERVAL '90 days' THEN 'next_90_days'
+               ELSE 'future'
+             END
+         ) as ranges
+         ORDER BY 
+           CASE date_range
+             WHEN 'past' THEN 1
+             WHEN 'next_7_days' THEN 2
+             WHEN 'next_30_days' THEN 3
+             WHEN 'next_90_days' THEN 4
+             WHEN 'future' THEN 5
+           END`
+      );
+    } else {
+      throw error;
+    }
+  }
 
-  // Check for events with missing data
-  const missingLocation = await query<{ count: string }>(
-    "SELECT COUNT(*) as count FROM events WHERE location IS NULL OR location = ''"
-  );
-  const missingCoords = await query<{ count: string }>(
-    'SELECT COUNT(*) as count FROM events WHERE lat IS NULL OR lng IS NULL'
-  );
+  // Get recent events (next 5) from both tables
+  let recentEvents: { title: string; start_time: Date; location: string }[] = [];
+  try {
+    const recentEvents1 = await query<{ title: string; start_time: Date; location: string }>(
+      `SELECT title, start_time, location
+       FROM events
+       WHERE start_time >= NOW()
+       ORDER BY start_time ASC
+       LIMIT 5`
+    );
+    const recentEvents2 = await query<{ title: string; start_time: Date; location: string }>(
+      `SELECT title, start_time, location
+       FROM events_calendar2
+       WHERE start_time >= NOW()
+       ORDER BY start_time ASC
+       LIMIT 5`
+    );
+    recentEvents = [...recentEvents1, ...recentEvents2]
+      .sort((a, b) => a.start_time.getTime() - b.start_time.getTime())
+      .slice(0, 5);
+  } catch (error: any) {
+    if (error?.message?.includes('does not exist') || error?.code === '42P01') {
+      recentEvents = await query<{ title: string; start_time: Date; location: string }>(
+        `SELECT title, start_time, location
+         FROM events
+         WHERE start_time >= NOW()
+         ORDER BY start_time ASC
+         LIMIT 5`
+      );
+    } else {
+      throw error;
+    }
+  }
 
-  // Check last sync time
+  // Check for events with missing data from both tables
+  let missingLocation = 0;
+  let missingCoords = 0;
+  try {
+    const missingLocation1 = await query<{ count: string }>(
+      "SELECT COUNT(*) as count FROM events WHERE location IS NULL OR location = ''"
+    );
+    const missingLocation2 = await query<{ count: string }>(
+      "SELECT COUNT(*) as count FROM events_calendar2 WHERE location IS NULL OR location = ''"
+    );
+    missingLocation = parseInt(missingLocation1[0]?.count || '0') + parseInt(missingLocation2[0]?.count || '0');
+    
+    const missingCoords1 = await query<{ count: string }>(
+      'SELECT COUNT(*) as count FROM events WHERE lat IS NULL OR lng IS NULL'
+    );
+    const missingCoords2 = await query<{ count: string }>(
+      'SELECT COUNT(*) as count FROM events_calendar2 WHERE lat IS NULL OR lng IS NULL'
+    );
+    missingCoords = parseInt(missingCoords1[0]?.count || '0') + parseInt(missingCoords2[0]?.count || '0');
+  } catch (error: any) {
+    if (error?.message?.includes('does not exist') || error?.code === '42P01') {
+      const missingLocationResult = await query<{ count: string }>(
+        "SELECT COUNT(*) as count FROM events WHERE location IS NULL OR location = ''"
+      );
+      missingLocation = parseInt(missingLocationResult[0]?.count || '0');
+      const missingCoordsResult = await query<{ count: string }>(
+        'SELECT COUNT(*) as count FROM events WHERE lat IS NULL OR lng IS NULL'
+      );
+      missingCoords = parseInt(missingCoordsResult[0]?.count || '0');
+    } else {
+      throw error;
+    }
+  }
+
+  // Check last sync time from both tables
   let syncInfo = null;
   if (total > 0) {
-    const syncResult = await query<{ oldest_update: Date; newest_update: Date }>(
-      `SELECT 
-        MIN(updated_at) as oldest_update,
-        MAX(updated_at) as newest_update
-       FROM events`
-    );
-    syncInfo = syncResult[0] ? {
-      oldestUpdate: syncResult[0].oldest_update,
-      newestUpdate: syncResult[0].newest_update,
-    } : null;
+    try {
+      const syncResult1 = await query<{ oldest_update: Date; newest_update: Date }>(
+        `SELECT 
+          MIN(updated_at) as oldest_update,
+          MAX(updated_at) as newest_update
+         FROM events`
+      );
+      const syncResult2 = await query<{ oldest_update: Date; newest_update: Date }>(
+        `SELECT 
+          MIN(updated_at) as oldest_update,
+          MAX(updated_at) as newest_update
+         FROM events_calendar2`
+      );
+      const allUpdates = [
+        syncResult1[0]?.oldest_update,
+        syncResult1[0]?.newest_update,
+        syncResult2[0]?.oldest_update,
+        syncResult2[0]?.newest_update,
+      ].filter(Boolean) as Date[];
+      if (allUpdates.length > 0) {
+        syncInfo = {
+          oldestUpdate: new Date(Math.min(...allUpdates.map(d => d.getTime()))),
+          newestUpdate: new Date(Math.max(...allUpdates.map(d => d.getTime()))),
+        };
+      }
+    } catch (error: any) {
+      if (error?.message?.includes('does not exist') || error?.code === '42P01') {
+        const syncResult = await query<{ oldest_update: Date; newest_update: Date }>(
+          `SELECT 
+            MIN(updated_at) as oldest_update,
+            MAX(updated_at) as newest_update
+           FROM events`
+        );
+        syncInfo = syncResult[0] ? {
+          oldestUpdate: syncResult[0].oldest_update,
+          newestUpdate: syncResult[0].newest_update,
+        } : null;
+      } else {
+        throw error;
+      }
+    }
   }
 
   return res.status(200).json({
@@ -961,8 +1329,8 @@ async function handleStats(req: VercelRequest, res: VercelResponse) {
       startTime: event.start_time,
     })),
     missingData: {
-      location: parseInt(missingLocation[0]?.count || '0'),
-      coordinates: parseInt(missingCoords[0]?.count || '0'),
+      location: missingLocation,
+      coordinates: missingCoords,
     },
     lastSync: syncInfo,
   });
@@ -974,9 +1342,22 @@ async function handleCompareCounts(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  // Get database count
-  const dbResult = await query<{ count: string }>('SELECT COUNT(*) as count FROM events');
-  const dbCount = parseInt(dbResult[0]?.count || '0');
+  // Get database count from both tables
+  let dbCount = 0;
+  try {
+    const dbResult1 = await query<{ count: string }>('SELECT COUNT(*) as count FROM events');
+    const dbCount1 = parseInt(dbResult1[0]?.count || '0');
+    const dbResult2 = await query<{ count: string }>('SELECT COUNT(*) as count FROM events_calendar2');
+    const dbCount2 = parseInt(dbResult2[0]?.count || '0');
+    dbCount = dbCount1 + dbCount2;
+  } catch (error: any) {
+    if (error?.message?.includes('does not exist') || error?.code === '42P01') {
+      const dbResult = await query<{ count: string }>('SELECT COUNT(*) as count FROM events');
+      dbCount = parseInt(dbResult[0]?.count || '0');
+    } else {
+      throw error;
+    }
+  }
 
   // Get Google Calendar count
   let googleCount = 0;
@@ -1136,54 +1517,154 @@ async function handleDiagnostic(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  // Get total events count
-  const totalResult = await query<{ count: string }>('SELECT COUNT(*) as count FROM events');
-  const total = parseInt(totalResult[0]?.count || '0');
+  // Get total events count from both tables
+  let total = 0;
+  let allEvents = 0;
+  let dateRanges: { date_range: string; count: string }[] = [];
+  let recentEvents: { count: string; min_updated: Date; max_updated: Date }[] = [];
+  let sampleEvents: { title: string; start_time: Date; google_event_id: string }[] = [];
   
-  const allEventsCount = await query<{ count: string }>('SELECT COUNT(*) as count FROM events');
-  const allEvents = parseInt(allEventsCount[0]?.count || '0');
+  try {
+    const totalResult1 = await query<{ count: string }>('SELECT COUNT(*) as count FROM events');
+    const total1 = parseInt(totalResult1[0]?.count || '0');
+    const totalResult2 = await query<{ count: string }>('SELECT COUNT(*) as count FROM events_calendar2');
+    const total2 = parseInt(totalResult2[0]?.count || '0');
+    total = total1 + total2;
+    allEvents = total;
 
-  // Get events by date range
-  const dateRanges = await query<{ date_range: string; count: string }>(`
-    SELECT 
-      CASE
-        WHEN start_time < NOW() THEN 'past'
-        WHEN start_time >= NOW() AND start_time < NOW() + INTERVAL '7 days' THEN 'next_7_days'
-        WHEN start_time >= NOW() + INTERVAL '7 days' AND start_time < NOW() + INTERVAL '30 days' THEN 'next_30_days'
-        WHEN start_time >= NOW() + INTERVAL '30 days' AND start_time < NOW() + INTERVAL '90 days' THEN 'next_90_days'
-        WHEN start_time >= NOW() + INTERVAL '90 days' AND start_time < NOW() + INTERVAL '180 days' THEN 'next_180_days'
-        ELSE 'future'
-      END as date_range,
-      COUNT(*) as count
-    FROM events
-    GROUP BY date_range
-    ORDER BY 
-      CASE date_range
-        WHEN 'past' THEN 1
-        WHEN 'next_7_days' THEN 2
-        WHEN 'next_30_days' THEN 3
-        WHEN 'next_90_days' THEN 4
-        WHEN 'next_180_days' THEN 5
-        WHEN 'future' THEN 6
-      END
-  `);
+    // Get events by date range from both tables
+    const dateRanges1 = await query<{ date_range: string; count: string }>(`
+      SELECT 
+        CASE
+          WHEN start_time < NOW() THEN 'past'
+          WHEN start_time >= NOW() AND start_time < NOW() + INTERVAL '7 days' THEN 'next_7_days'
+          WHEN start_time >= NOW() + INTERVAL '7 days' AND start_time < NOW() + INTERVAL '30 days' THEN 'next_30_days'
+          WHEN start_time >= NOW() + INTERVAL '30 days' AND start_time < NOW() + INTERVAL '90 days' THEN 'next_90_days'
+          WHEN start_time >= NOW() + INTERVAL '90 days' AND start_time < NOW() + INTERVAL '180 days' THEN 'next_180_days'
+          ELSE 'future'
+        END as date_range,
+        COUNT(*) as count
+      FROM events
+      GROUP BY date_range
+    `);
+    const dateRanges2 = await query<{ date_range: string; count: string }>(`
+      SELECT 
+        CASE
+          WHEN start_time < NOW() THEN 'past'
+          WHEN start_time >= NOW() AND start_time < NOW() + INTERVAL '7 days' THEN 'next_7_days'
+          WHEN start_time >= NOW() + INTERVAL '7 days' AND start_time < NOW() + INTERVAL '30 days' THEN 'next_30_days'
+          WHEN start_time >= NOW() + INTERVAL '30 days' AND start_time < NOW() + INTERVAL '90 days' THEN 'next_90_days'
+          WHEN start_time >= NOW() + INTERVAL '90 days' AND start_time < NOW() + INTERVAL '180 days' THEN 'next_180_days'
+          ELSE 'future'
+        END as date_range,
+        COUNT(*) as count
+      FROM events_calendar2
+      GROUP BY date_range
+    `);
+    // Combine and sum by date range
+    const rangeMap = new Map<string, number>();
+    [...dateRanges1, ...dateRanges2].forEach(row => {
+      const count = parseInt(row.count);
+      rangeMap.set(row.date_range, (rangeMap.get(row.date_range) || 0) + count);
+    });
+    dateRanges = Array.from(rangeMap.entries()).map(([range, count]) => ({
+      date_range: range,
+      count: count.toString(),
+    })).sort((a, b) => {
+      const order: Record<string, number> = { past: 1, next_7_days: 2, next_30_days: 3, next_90_days: 4, next_180_days: 5, future: 6 };
+      return (order[a.date_range] || 99) - (order[b.date_range] || 99);
+    });
 
-  // Get recent sync info
-  const recentEvents = await query<{ count: string; min_updated: Date; max_updated: Date }>(`
-    SELECT 
-      COUNT(*) as count,
-      MIN(updated_at) as min_updated,
-      MAX(updated_at) as max_updated
-    FROM events
-  `);
+    // Get recent sync info from both tables
+    const recentEvents1 = await query<{ count: string; min_updated: Date; max_updated: Date }>(`
+      SELECT 
+        COUNT(*) as count,
+        MIN(updated_at) as min_updated,
+        MAX(updated_at) as max_updated
+      FROM events
+    `);
+    const recentEvents2 = await query<{ count: string; min_updated: Date; max_updated: Date }>(`
+      SELECT 
+        COUNT(*) as count,
+        MIN(updated_at) as min_updated,
+        MAX(updated_at) as max_updated
+      FROM events_calendar2
+    `);
+    const combinedCount = parseInt(recentEvents1[0]?.count || '0') + parseInt(recentEvents2[0]?.count || '0');
+    const allUpdates = [
+      recentEvents1[0]?.min_updated,
+      recentEvents1[0]?.max_updated,
+      recentEvents2[0]?.min_updated,
+      recentEvents2[0]?.max_updated,
+    ].filter(Boolean) as Date[];
+    recentEvents = [{
+      count: combinedCount.toString(),
+      min_updated: allUpdates.length > 0 ? new Date(Math.min(...allUpdates.map(d => d.getTime()))) : new Date(),
+      max_updated: allUpdates.length > 0 ? new Date(Math.max(...allUpdates.map(d => d.getTime()))) : new Date(),
+    }];
 
-  // Get sample of event titles
-  const sampleEvents = await query<{ title: string; start_time: Date; google_event_id: string }>(`
-    SELECT title, start_time, google_event_id
-    FROM events
-    ORDER BY start_time ASC
-    LIMIT 20
-  `);
+    // Get sample of event titles from both tables
+    const sampleEvents1 = await query<{ title: string; start_time: Date; google_event_id: string }>(`
+      SELECT title, start_time, google_event_id
+      FROM events
+      ORDER BY start_time ASC
+      LIMIT 20
+    `);
+    const sampleEvents2 = await query<{ title: string; start_time: Date; google_event_id: string }>(`
+      SELECT title, start_time, google_event_id
+      FROM events_calendar2
+      ORDER BY start_time ASC
+      LIMIT 20
+    `);
+    sampleEvents = [...sampleEvents1, ...sampleEvents2]
+      .sort((a, b) => a.start_time.getTime() - b.start_time.getTime())
+      .slice(0, 20);
+  } catch (error: any) {
+    // Fallback to single table if events_calendar2 doesn't exist
+    if (error?.message?.includes('does not exist') || error?.code === '42P01') {
+      const totalResult = await query<{ count: string }>('SELECT COUNT(*) as count FROM events');
+      total = parseInt(totalResult[0]?.count || '0');
+      allEvents = total;
+      dateRanges = await query<{ date_range: string; count: string }>(`
+        SELECT 
+          CASE
+            WHEN start_time < NOW() THEN 'past'
+            WHEN start_time >= NOW() AND start_time < NOW() + INTERVAL '7 days' THEN 'next_7_days'
+            WHEN start_time >= NOW() + INTERVAL '7 days' AND start_time < NOW() + INTERVAL '30 days' THEN 'next_30_days'
+            WHEN start_time >= NOW() + INTERVAL '30 days' AND start_time < NOW() + INTERVAL '90 days' THEN 'next_90_days'
+            WHEN start_time >= NOW() + INTERVAL '90 days' AND start_time < NOW() + INTERVAL '180 days' THEN 'next_180_days'
+            ELSE 'future'
+          END as date_range,
+          COUNT(*) as count
+        FROM events
+        GROUP BY date_range
+        ORDER BY 
+          CASE date_range
+            WHEN 'past' THEN 1
+            WHEN 'next_7_days' THEN 2
+            WHEN 'next_30_days' THEN 3
+            WHEN 'next_90_days' THEN 4
+            WHEN 'next_180_days' THEN 5
+            WHEN 'future' THEN 6
+          END
+      `);
+      recentEvents = await query<{ count: string; min_updated: Date; max_updated: Date }>(`
+        SELECT 
+          COUNT(*) as count,
+          MIN(updated_at) as min_updated,
+          MAX(updated_at) as max_updated
+        FROM events
+      `);
+      sampleEvents = await query<{ title: string; start_time: Date; google_event_id: string }>(`
+        SELECT title, start_time, google_event_id
+        FROM events
+        ORDER BY start_time ASC
+        LIMIT 20
+      `);
+    } else {
+      throw error;
+    }
+  }
 
   // Get skipped events count per user
   const skippedByUser = await query<{ user_id: string; skipped_count: string }>(`
@@ -1199,15 +1680,38 @@ async function handleDiagnostic(req: VercelRequest, res: VercelResponse) {
   const totalSkipped = await query<{ count: string }>('SELECT COUNT(*) as count FROM user_skipped_events');
   const totalSkippedCount = parseInt(totalSkipped[0]?.count || '0');
 
-  // Get events not skipped by any user
-  const notSkipped = await query<{ count: string }>(`
-    SELECT COUNT(*) as count
-    FROM events e
-    WHERE NOT EXISTS (
-      SELECT 1 FROM user_skipped_events use WHERE use.event_id = e.id
-    )
-  `);
-  const notSkippedCount = parseInt(notSkipped[0]?.count || '0');
+  // Get events not skipped by any user from both tables
+  let notSkippedCount = 0;
+  try {
+    const notSkipped1 = await query<{ count: string }>(`
+      SELECT COUNT(*) as count
+      FROM events e
+      WHERE NOT EXISTS (
+        SELECT 1 FROM user_skipped_events use WHERE use.event_id = e.id
+      )
+    `);
+    const notSkipped2 = await query<{ count: string }>(`
+      SELECT COUNT(*) as count
+      FROM events_calendar2 e
+      WHERE NOT EXISTS (
+        SELECT 1 FROM user_skipped_events use WHERE use.event_id = e.id
+      )
+    `);
+    notSkippedCount = parseInt(notSkipped1[0]?.count || '0') + parseInt(notSkipped2[0]?.count || '0');
+  } catch (error: any) {
+    if (error?.message?.includes('does not exist') || error?.code === '42P01') {
+      const notSkipped = await query<{ count: string }>(`
+        SELECT COUNT(*) as count
+        FROM events e
+        WHERE NOT EXISTS (
+          SELECT 1 FROM user_skipped_events use WHERE use.event_id = e.id
+        )
+      `);
+      notSkippedCount = parseInt(notSkipped[0]?.count || '0');
+    } else {
+      throw error;
+    }
+  }
 
   return res.status(200).json({
     totalEvents: total,

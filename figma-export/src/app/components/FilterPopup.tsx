@@ -166,7 +166,7 @@ export function FilterPopup({
             <p className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-2">Category</p>
             <div className="flex flex-wrap gap-1.5">
               <FilterChip
-                label="Food"
+                label="Food/Drink"
                 active={localShowFoodOnly}
                 onClick={() => setLocalShowFoodOnly(!localShowFoodOnly)}
               />

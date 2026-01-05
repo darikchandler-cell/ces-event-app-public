@@ -5,7 +5,6 @@ import { getRouteEventIds, saveRouteEventIds, clearRouteEventIds } from '../util
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEvents } from '../hooks/useEvents';
 import { useTheme } from '../contexts/ThemeContext';
-import { useColorScheme } from 'react-native';
 
 // Mock dependencies
 jest.mock('../hooks/useEvents');

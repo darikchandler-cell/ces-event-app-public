@@ -97,6 +97,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const checkAuth = async () => {
     console.log('🔐 [checkAuth] Starting authentication check...');
     
+    // Declare tokens outside try block so they're accessible in catch block
+    let token: string | null = null;
+    let refreshToken: string | null = null;
+    
     try {
       // Check storage availability first
       console.log('🔍 [checkAuth] Checking storage availability...');
@@ -115,8 +119,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       
       // Get tokens from storage
       console.log('🔍 [checkAuth] Retrieving tokens from storage...');
-      let token: string | null = null;
-      let refreshToken: string | null = null;
       
       try {
         token = await storage.getItem('authToken');

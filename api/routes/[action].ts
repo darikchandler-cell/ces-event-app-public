@@ -162,13 +162,31 @@ async function handleOptimize(req: VercelRequest, res: VercelResponse) {
     return res.status(400).json({ error: 'No valid events to optimize' });
   }
 
-  // Get events from database
-  const events = await query(
-    `SELECT id, title, location, lat, lng, start_time, end_time 
-     FROM events 
-     WHERE id = ANY($1::uuid[])`,
-    [validEventIds]
-  );
+  // Get events from database (both tables)
+  let events: any[] = [];
+  try {
+    events = await query(
+      `SELECT id, title, location, lat, lng, start_time, end_time 
+       FROM (
+         SELECT id, title, location, lat, lng, start_time, end_time FROM events WHERE id = ANY($1::uuid[])
+         UNION ALL
+         SELECT id, title, location, lat, lng, start_time, end_time FROM events_calendar2 WHERE id = ANY($1::uuid[])
+       ) AS combined_events`,
+      [validEventIds]
+    );
+  } catch (error: any) {
+    // Fallback to single table if events_calendar2 doesn't exist
+    if (error?.message?.includes('does not exist') || error?.code === '42P01') {
+      events = await query(
+        `SELECT id, title, location, lat, lng, start_time, end_time 
+         FROM events 
+         WHERE id = ANY($1::uuid[])`,
+        [validEventIds]
+      );
+    } else {
+      throw error;
+    }
+  }
 
   if (events.length === 0) {
     return res.status(404).json({ error: 'Events not found' });
@@ -270,23 +288,52 @@ async function handleNearby(req: VercelRequest, res: VercelResponse) {
     }
   }
 
-  // Get all upcoming events
+  // Get all upcoming events from both tables
+  let events: any[] = [];
+  const queryParams: any[] = [];
+  let paramCount = 1;
+  
   let queryString = `
     SELECT 
       id, title, location, address, lat, lng, start_time, end_time, strip_zone
-    FROM events
-    WHERE start_time > NOW()
+    FROM (
+      SELECT 
+        id, title, location, address, lat, lng, start_time, end_time, strip_zone
+      FROM events
+      WHERE start_time > NOW()
+      ${skippedEventIds.length > 0 ? `AND id != ALL($${paramCount}::uuid[])` : ''}
+      UNION ALL
+      SELECT 
+        id, title, location, address, lat, lng, start_time, end_time, strip_zone
+      FROM events_calendar2
+      WHERE start_time > NOW()
+      ${skippedEventIds.length > 0 ? `AND id != ALL($${paramCount}::uuid[])` : ''}
+    ) AS combined_events
+    ORDER BY start_time ASC LIMIT 100
   `;
-  const queryParams: any[] = [];
   
   if (skippedEventIds.length > 0) {
-    queryString += ` AND id != ALL($1::uuid[])`;
     queryParams.push(skippedEventIds);
   }
   
-  queryString += ` ORDER BY start_time ASC LIMIT 100`;
-  
-  const events = await query(queryString, queryParams.length > 0 ? queryParams : []);
+  try {
+    events = await query(queryString, queryParams.length > 0 ? queryParams : []);
+  } catch (error: any) {
+    // Fallback to single table if events_calendar2 doesn't exist
+    if (error?.message?.includes('does not exist') || error?.code === '42P01') {
+      queryString = `
+        SELECT 
+          id, title, location, address, lat, lng, start_time, end_time, strip_zone
+        FROM events
+        WHERE start_time > NOW()
+        ${skippedEventIds.length > 0 ? `AND id != ALL($1::uuid[])` : ''}
+        ORDER BY start_time ASC LIMIT 100
+      `;
+      events = await query(queryString, queryParams.length > 0 ? queryParams : []);
+    } else {
+      throw error;
+    }
+  }
 
   // Calculate distances and filter by radius
   const nearbyEvents = events

@@ -6,7 +6,6 @@ import {
   FlatList,
   TouchableOpacity,
   RefreshControl,
-  ActivityIndicator,
   TextInput,
   Image,
   Platform,
@@ -54,7 +53,7 @@ export default function EventsListScreen() {
   const searchInputRef = useRef<TextInput>(null);
   const [previewEvent, setPreviewEvent] = useState<Event | null>(null);
   const [showPreviewPopup, setShowPreviewPopup] = useState(false);
-  const skipEventDebounceRef = useRef<{ [key: string]: NodeJS.Timeout }>({});
+  const skipEventDebounceRef = useRef<{ [key: string]: ReturnType<typeof setTimeout> }>({});
   const { theme } = useTheme();
   const { showToast } = useToast();
   const systemColorScheme = useColorScheme();
@@ -406,7 +405,7 @@ export default function EventsListScreen() {
           icon={showSkippedEvents ? "eye" : "eye-off-outline"}
           activeIconColor="#3b82f6"
         />
-      </View>
+      </Animated.View>
     </View>
   );
 

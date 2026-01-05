@@ -49,7 +49,8 @@ export default function EventCard({
         return zoneColors['convention'];
       }
     }
-    return zoneColors[zone] || zoneColors['off-strip'];
+    // Use type assertion to allow string indexing with fallback
+    return (zoneColors as Record<string, string>)[zone] || zoneColors['off-strip'];
   };
   // Use location or address field (some events might have location in address)
   const locationString = event.location || event.address || '';
@@ -142,8 +143,7 @@ export default function EventCard({
     }
     return zoneNames[zone] || 'Off-Strip';
   };
-  // Use location or address field (some events might have location in address)
-  const locationString = event.location || event.address || '';
+  // Reuse locationString declared above
   const zoneName = getZoneDisplayName(event.zone, locationString, event.lat, event.lng);
   const translateX = React.useRef(new Animated.Value(0)).current;
   const [swipeDirection, setSwipeDirection] = React.useState<'left' | 'right' | null>(null);
@@ -483,7 +483,6 @@ export default function EventCard({
                 </Text>
               </View>
             )}
-          </TouchableOpacity>
 
           {/* Actions */}
           {showActions && (onSkip || onAddToRoute) && (
@@ -563,7 +562,7 @@ function AnimatedStarButton({ starred, onPress, style }: { starred: boolean; onP
       {...pressHandlers}
     >
       <AnimatedReanimated.View style={[style, animatedStyle]}>
-        <AnimatedReanimated.View style={iconAnimatedStyle}>
+        <AnimatedReanimated.View style={iconAnimatedStyle as any}>
           <Ionicons
             name={starred ? "star" : "star-outline"}
             size={22}

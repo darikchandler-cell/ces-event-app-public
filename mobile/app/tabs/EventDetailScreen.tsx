@@ -15,7 +15,6 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { format, formatDistanceToNow } from 'date-fns';
-import * as Location from 'expo-location';
 import { locationService } from '../../services/location';
 
 // Conditionally import react-native-maps only on native platforms
@@ -56,7 +55,7 @@ export default function EventDetailScreen() {
   const [isStarred, setIsStarred] = useState(event?.starred || false);
   const [distance, setDistance] = useState<{ miles: number; driveTime: number; walkTime: number } | null>(null);
   const [isLoadingDistance, setIsLoadingDistance] = useState(false);
-  const skipEventDebounceRef = useRef<NodeJS.Timeout | null>(null);
+  const skipEventDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mapViewRef = useRef<any>(null);
 
   const isDark = theme.colors.background === '#111827' || (theme.mode === 'auto' && systemColorScheme === 'dark');
@@ -229,7 +228,8 @@ export default function EventDetailScreen() {
         return zoneColors['convention'];
       }
     }
-    return zoneColors[zone] || zoneColors['off-strip'];
+    // Use type assertion to allow string indexing with fallback
+    return (zoneColors as Record<string, string>)[zone] || zoneColors['off-strip'];
   };
   // Use location or address field (some events might have location in address)
   const locationString = event.location || event.address || '';
@@ -318,8 +318,7 @@ export default function EventDetailScreen() {
     }
     return zoneNames[zone] || 'Off-Strip';
   };
-  // Use location or address field (some events might have location in address)
-  const locationString = event.location || event.address || '';
+  // Reuse locationString declared above
   const zoneName = getZoneDisplayName(event.zone, locationString, event.lat, event.lng);
 
   // Use countdown for events starting within 1 hour
@@ -477,7 +476,7 @@ export default function EventDetailScreen() {
           {mapRegion && Platform.OS !== 'web' ? (
             <View style={[styles.mapContainer, dynamicStyles.mapContainer]}>
               <MapView
-                ref={(ref) => {
+                ref={(ref: any) => {
                   if (ref) {
                     (mapViewRef as any).current = ref;
                   }
@@ -669,6 +668,10 @@ function getDynamicStyles(isDark: boolean) {
     },
     distanceText: {
       color: isDark ? '#9ca3af' : '#4b5563',
+    },
+    mapControlButton: {
+      backgroundColor: isDark ? '#374151' : '#ffffff',
+      shadowColor: isDark ? '#000000' : '#000000',
     },
   };
 }

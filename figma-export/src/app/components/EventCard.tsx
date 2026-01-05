@@ -194,26 +194,6 @@ export function EventCard({
             <h3 className={`${compact ? 'text-base' : 'text-lg'} font-semibold text-gray-900 dark:text-white ${isSkipped ? 'line-through' : ''} truncate`}>
               {event.title}
             </h3>
-            <div className="flex items-start gap-2 mt-1.5 min-w-0 overflow-hidden">
-              <MapPin className="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5" />
-              <a
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  // On mobile, prevent opening blank tab - let the native app handle it
-                  if (isMobileDevice()) {
-                    e.preventDefault();
-                    window.location.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`;
-                  }
-                }}
-                target={isMobileDevice() ? undefined : '_blank'}
-                rel="noopener noreferrer"
-                className="text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:underline transition-colors truncate flex-1 min-w-0"
-                title={event.location}
-              >
-                {event.location}
-              </a>
-            </div>
           </div>
 
           {/* Zone Badge and Star */}
@@ -273,17 +253,40 @@ export function EventCard({
           </div>
         </div>
 
-        {/* Time & Distance Info */}
-        <div className="flex items-center gap-4 text-sm flex-nowrap min-w-0 overflow-hidden">
-          <div className="flex items-center gap-1.5 flex-shrink-0">
-            <Clock className="w-4 h-4 text-blue-500 flex-shrink-0" />
-            <span className="text-blue-600 dark:text-gray-400 font-medium whitespace-nowrap">
+        {/* Location & Time Info - Aligned */}
+        <div className="flex flex-col gap-2 mt-1.5">
+          {/* Address */}
+          <div className="flex items-start gap-2 min-w-0 overflow-hidden">
+            <MapPin className="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5" />
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                // On mobile, prevent opening blank tab - let the native app handle it
+                if (isMobileDevice()) {
+                  e.preventDefault();
+                  window.location.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`;
+                }
+              }}
+              target={isMobileDevice() ? undefined : '_blank'}
+              rel="noopener noreferrer"
+              className="text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:underline transition-colors truncate flex-1 min-w-0"
+              title={event.location}
+            >
+              {event.location}
+            </a>
+          </div>
+          
+          {/* Time & Distance Info */}
+          <div className="flex items-center gap-2 min-w-0 overflow-hidden">
+            <Clock className="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5" />
+            <span className="text-sm text-blue-600 dark:text-gray-400 font-medium whitespace-nowrap">
               {getTimeUntil(event.startTime)}
             </span>
+            <span className="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap truncate">
+              {formatEventTime(event.startTime)}
+            </span>
           </div>
-          <span className="text-gray-500 dark:text-gray-400 whitespace-nowrap truncate">
-            {formatEventTime(event.startTime)}
-          </span>
         </div>
 
         {distance && (

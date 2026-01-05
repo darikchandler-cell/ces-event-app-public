@@ -15,20 +15,55 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const hasDbUrl = !!dbUrl;
     const dbUrlPreview = dbUrl ? `${dbUrl.substring(0, 20)}...` : 'NOT SET';
 
-    // Get total events count
-    const totalResult = await query<{ count: string }>('SELECT COUNT(*) as count FROM events');
-    const total = parseInt(totalResult[0]?.count || '0');
+    // Get total events count from both tables
+    let total = 0;
+    let upcoming = 0;
+    let sampleEvents: { id: string; title: string; start_time: Date }[] = [];
+    
+    try {
+      const totalResult1 = await query<{ count: string }>('SELECT COUNT(*) as count FROM events');
+      const total1 = parseInt(totalResult1[0]?.count || '0');
+      const totalResult2 = await query<{ count: string }>('SELECT COUNT(*) as count FROM events_calendar2');
+      const total2 = parseInt(totalResult2[0]?.count || '0');
+      total = total1 + total2;
 
-    // Get sample events
-    const sampleEvents = await query<{ id: string; title: string; start_time: Date }>(
-      'SELECT id, title, start_time FROM events ORDER BY start_time ASC LIMIT 10'
-    );
+      // Get sample events from both tables
+      const sampleEvents1 = await query<{ id: string; title: string; start_time: Date }>(
+        'SELECT id, title, start_time FROM events ORDER BY start_time ASC LIMIT 10'
+      );
+      const sampleEvents2 = await query<{ id: string; title: string; start_time: Date }>(
+        'SELECT id, title, start_time FROM events_calendar2 ORDER BY start_time ASC LIMIT 10'
+      );
+      sampleEvents = [...sampleEvents1, ...sampleEvents2]
+        .sort((a, b) => a.start_time.getTime() - b.start_time.getTime())
+        .slice(0, 10);
 
-    // Get events by date
-    const upcomingCount = await query<{ count: string }>(
-      "SELECT COUNT(*) as count FROM events WHERE start_time > NOW()"
-    );
-    const upcoming = parseInt(upcomingCount[0]?.count || '0');
+      // Get events by date from both tables
+      const upcomingCount1 = await query<{ count: string }>(
+        "SELECT COUNT(*) as count FROM events WHERE start_time > NOW()"
+      );
+      const upcoming1 = parseInt(upcomingCount1[0]?.count || '0');
+      const upcomingCount2 = await query<{ count: string }>(
+        "SELECT COUNT(*) as count FROM events_calendar2 WHERE start_time > NOW()"
+      );
+      const upcoming2 = parseInt(upcomingCount2[0]?.count || '0');
+      upcoming = upcoming1 + upcoming2;
+    } catch (error: any) {
+      // Fallback to single table if events_calendar2 doesn't exist
+      if (error?.message?.includes('does not exist') || error?.code === '42P01') {
+        const totalResult = await query<{ count: string }>('SELECT COUNT(*) as count FROM events');
+        total = parseInt(totalResult[0]?.count || '0');
+        sampleEvents = await query<{ id: string; title: string; start_time: Date }>(
+          'SELECT id, title, start_time FROM events ORDER BY start_time ASC LIMIT 10'
+        );
+        const upcomingCount = await query<{ count: string }>(
+          "SELECT COUNT(*) as count FROM events WHERE start_time > NOW()"
+        );
+        upcoming = parseInt(upcomingCount[0]?.count || '0');
+      } else {
+        throw error;
+      }
+    }
 
     return res.status(200).json({
       database: {

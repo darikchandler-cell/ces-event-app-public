@@ -78,6 +78,14 @@ export function EventsListScreen({
     const restaurantKeywords = ['restaurant', 'cafe', 'café', 'bistro', 'eatery', 'bar & grill', 'grill', 'steakhouse', 'buffet', 'diner', 'tavern', 'pub'];
     
     const searchText = `${event.title} ${event.location} ${event.description || ''} ${event.address || ''}`.toLowerCase();
+    const titleLower = event.title.toLowerCase();
+    
+    // Check if title contains specific drink/food-related keywords
+    const hasLoungeInTitle = titleLower.includes('lounge');
+    const hasHappyHourInTitle = titleLower.includes('happy hour') || titleLower.includes('happyhour');
+    const hasDrinkInTitle = titleLower.includes('drink') || titleLower.includes('drinks');
+    const hasCocktailsInTitle = titleLower.includes('cocktails') || titleLower.includes('cocktail');
+    const hasDrinkKeywordInTitle = hasLoungeInTitle || hasHappyHourInTitle || hasDrinkInTitle || hasCocktailsInTitle;
     
     // Check if any food keywords appear in title, description, or location
     const hasFoodKeyword = foodKeywords.some(keyword => searchText.includes(keyword));
@@ -88,7 +96,7 @@ export function EventsListScreen({
       (event.address && event.address.toLowerCase().includes(keyword))
     );
     
-    return hasFoodKeyword || isRestaurant;
+    return hasDrinkKeywordInTitle || hasFoodKeyword || isRestaurant;
   };
 
   // Helper function to check if an event is past (ended)
