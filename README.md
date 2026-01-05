@@ -80,9 +80,20 @@ npm start
 
 ### API (Local)
 ```bash
+# Quick start
+./start-api.sh
+
+# Or manually
 cd api
-vercel dev
+vercel dev --listen 3000
 ```
+
+**Verify localhost is working:**
+```bash
+./scripts/verify-localhost.sh
+```
+
+See [LOCALHOST_CONFIRMED.md](./LOCALHOST_CONFIRMED.md) for detailed localhost setup.
 
 ### Database
 ```bash
@@ -92,7 +103,21 @@ neon query "SELECT * FROM users"
 ## Deployment
 
 ### Backend
+
+**⚠️ Important: Vercel Function Limit**
+
+Before deploying, validate function count:
 ```bash
+npm run validate:vercel
+```
+
+The Vercel Hobby plan has a **12 function limit**. Current count: **10 functions** ✅
+
+See [DEPLOYMENT_LIMITS.md](./DEPLOYMENT_LIMITS.md) for details.
+
+**Deploy:**
+```bash
+npm run predeploy  # Validates before deploying
 cd api
 vercel deploy --prod
 ```
@@ -113,6 +138,7 @@ eas build --platform android
 - [Design Prompt](./FIGMA_DESIGN_PROMPT.md)
 - [Error Reporting Setup](./ERROR_REPORTING_SETUP.md) - Automatic bug detection & reporting
 - [Error Reporting Quick Start](./ERROR_REPORTING_QUICK_START.md) - 5-minute setup guide
+- [Deployment Limits](./DEPLOYMENT_LIMITS.md) - Vercel function limits and validation
 
 ## License
 

@@ -19,8 +19,9 @@
     "db:seed": "neon migrations apply database/migrations/002_seed_access_codes.sql",
     "lint": "cd mobile && npx eslint . --ext .ts,.tsx && cd ../api && npx eslint . --ext .ts",
     "type-check": "cd mobile && npx tsc --noEmit && cd ../api && npx tsc --noEmit",
-    "validate:functions": "bash scripts/validate-function-count.sh",
-    "predeploy": "npm run validate:functions && npm run type-check"
+    "validate:functions": "cd api && npx tsx ../scripts/validate-vercel-limits.ts",
+    "predeploy": "bash scripts/pre-deploy-check.sh && npm run type-check",
+    "validate:vercel": "cd api && npx tsx ../scripts/validate-vercel-limits.ts"
   },
   "keywords": [
     "react-native",
