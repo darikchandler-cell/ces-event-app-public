@@ -250,10 +250,26 @@ async function handleEvents(req: VercelRequest, res: VercelResponse) {
   let total = 0;
   let dbTotal = 0;
   let events: any[] = [];
+  let hasCalendar2 = false;
+  
+  // Check if events_calendar2 table exists
+  try {
+    await query('SELECT 1 FROM events_calendar2 LIMIT 1');
+    hasCalendar2 = true;
+  } catch (error: any) {
+    if (error?.message?.includes('does not exist') || error?.code === '42P01') {
+      hasCalendar2 = false;
+      console.log('[handleEvents] events_calendar2 table does not exist, using events table only');
+    } else {
+      // Unexpected error - log and continue with single table
+      console.warn('[handleEvents] Error checking events_calendar2 table:', error?.message);
+      hasCalendar2 = false;
+    }
+  }
   
   try {
     // Build UNION query - if no filters, it's simple
-    if (filters.length === 0) {
+    if (hasCalendar2 && filters.length === 0) {
       // No filters - simple UNION
       const countQuery = `
         SELECT COUNT(*) as total FROM (
@@ -285,7 +301,7 @@ async function handleEvents(req: VercelRequest, res: VercelResponse) {
         LIMIT $${paramCount} OFFSET $${paramCount + 1}
       `;
       events = await query(queryString, [limit, offset]);
-    } else {
+    } else if (hasCalendar2 && filters.length > 0) {
       // Has filters - need to duplicate params for both tables
       // Build WHERE clause for second table with adjusted param numbers
       const secondTableFilters = filters.map((filter) => {
@@ -331,14 +347,43 @@ async function handleEvents(req: VercelRequest, res: VercelResponse) {
         LIMIT $${limitParam} OFFSET $${offsetParam}
       `;
       events = await query(queryString, [...params, ...params, limit, offset]);
+    } else {
+      // Single table query (no calendar2 or fallback)
+      // Single table count
+      const countQuery = `SELECT COUNT(*) as total FROM events ${whereClause}`;
+      const countResult = await query<{ total: string }>(countQuery, params);
+      total = parseInt(countResult[0]?.total || '0');
+      
+      // Single table total
+      const dbTotalResult = await query<{ count: string }>('SELECT COUNT(*) as count FROM events');
+      dbTotal = parseInt(dbTotalResult[0]?.count || '0');
+      
+      // Single table query
+      const singleTableParams = filters.length > 0 ? [...params, limit, offset] : [limit, offset];
+      const limitParam = filters.length > 0 ? paramCount + 1 : 1;
+      const offsetParam = filters.length > 0 ? paramCount + 2 : 2;
+      const queryString = `
+        SELECT 
+          id, google_event_id, title, location, address, 
+          start_time, end_time, description, strip_zone, lat, lng
+        FROM events
+        ${whereClause}
+        ORDER BY start_time ASC
+        LIMIT $${limitParam} OFFSET $${offsetParam}
+      `;
+      events = await query(queryString, singleTableParams);
     }
     
     // Get total events in database (no filters) for comparison from both tables
     const dbTotalResult1 = await query<{ count: string }>('SELECT COUNT(*) as count FROM events');
     const dbTotal1 = parseInt(dbTotalResult1[0]?.count || '0');
-    const dbTotalResult2 = await query<{ count: string }>('SELECT COUNT(*) as count FROM events_calendar2');
-    const dbTotal2 = parseInt(dbTotalResult2[0]?.count || '0');
-    dbTotal = dbTotal1 + dbTotal2;
+    if (hasCalendar2) {
+      const dbTotalResult2 = await query<{ count: string }>('SELECT COUNT(*) as count FROM events_calendar2');
+      const dbTotal2 = parseInt(dbTotalResult2[0]?.count || '0');
+      dbTotal = dbTotal1 + dbTotal2;
+    } else {
+      dbTotal = dbTotal1;
+    }
   } catch (error: any) {
     // Table doesn't exist yet - fallback to single table query
     if (error?.message?.includes('does not exist') || error?.code === '42P01') {
