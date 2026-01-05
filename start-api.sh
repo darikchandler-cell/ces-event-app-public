@@ -76,6 +76,10 @@ echo "      - Verify CORS headers are being sent (check Network tab)"
 echo ""
 
 # Start vercel dev and catch errors
+# Use --listen to specify port and skip port detection
+# Add --yes to skip prompts
+# Set VERCEL_DEV_PORT to avoid port detection timeout
+export VERCEL_DEV_PORT=3000
 if ! vercel dev --listen 3000 --yes; then
     echo ""
     echo "❌ Failed to start API server"
