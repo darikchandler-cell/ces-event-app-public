@@ -567,7 +567,7 @@ function App() {
         console.log(`[App] Fetched ${allEvents.length} total events across ${currentPage - 1} page(s)`);
         
         // #region agent log
-        fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:361',message:'Events fetched from API',data:{totalEvents:allEvents.length,pagesFetched:currentPage-1,totalPages,totalEvents},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+        fetch('http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:361',message:'Events fetched from API',data:{totalEvents:allEvents.length,pagesFetched:currentPage-1,totalPages},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
         // #endregion
 
         // Transform API events to match Event interface
