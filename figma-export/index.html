@@ -19,6 +19,29 @@
         }
       </style>
       <!-- Favicons -->
+      <!-- #region agent log -->
+      <script>
+        (function() {
+          const logEndpoint = 'http://127.0.0.1:7246/ingest/36511bec-ca59-42dc-becf-35fafbf11ef4';
+          const faviconPaths = ['/favicon.ico', '/favicon.png', '/favicon.svg', '/favicon-16x16.png', '/favicon-48x48.png', '/favicon-64x64.png', '/favicon-128x128.png', '/favicon-256x256.png', '/manifest.json', '/logo.png'];
+          const checkFavicons = () => {
+            const isProd = window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1';
+            faviconPaths.forEach(path => {
+              fetch(path, {method: 'HEAD', cache: 'no-cache'}).then(res => {
+                fetch(logEndpoint, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({location: 'index.html:favicon-check', message: 'Favicon request result', data: {path, status: res.status, statusText: res.statusText, contentType: res.headers.get('content-type'), isProd, hostname: window.location.hostname}, timestamp: Date.now(), sessionId: 'debug-session', runId: 'pre-fix', hypothesisId: 'A'})}).catch(() => {});
+              }).catch(err => {
+                fetch(logEndpoint, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({location: 'index.html:favicon-check', message: 'Favicon request failed', data: {path, error: err.message, isProd, hostname: window.location.hostname}, timestamp: Date.now(), sessionId: 'debug-session', runId: 'pre-fix', hypothesisId: 'A'})}).catch(() => {});
+              });
+            });
+          };
+          if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', checkFavicons);
+          } else {
+            checkFavicons();
+          }
+        })();
+      </script>
+      <!-- #endregion -->
       <link rel="icon" href="/favicon.ico" sizes="any" />
       <link rel="icon" type="image/png" href="/favicon.png" />
       <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
