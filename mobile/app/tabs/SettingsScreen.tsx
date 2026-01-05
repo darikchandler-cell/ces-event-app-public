@@ -13,6 +13,7 @@ import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import { useAuth } from '../../hooks/useAuth';
+import { useEvents } from '../../hooks/useEvents';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useToast } from '../../contexts/ToastContext';
 import { useColorScheme } from 'react-native';
@@ -26,6 +27,7 @@ export default function SettingsScreen() {
   const { showToast } = useToast();
   const systemColorScheme = useColorScheme();
   const { user, logout } = useAuth();
+  const { clearCache: clearEventsCache } = useEvents({ autoSync: false });
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [locationEnabled, setLocationEnabled] = useState(true);
   const [lastSync, setLastSync] = useState<Date | null>(null);
@@ -95,17 +97,18 @@ export default function SettingsScreen() {
   const handleClearCache = () => {
     Alert.alert(
       'Clear Cache',
-      'This will remove all cached events. You will need to sync again.',
+      'This will remove all cached events and refresh from the server. This may help if calendar names are not showing.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Clear',
+          text: 'Clear & Refresh',
           style: 'destructive',
           onPress: async () => {
             try {
-              await AsyncStorage.removeItem('events_cache');
-              showToast('Cache cleared', 'success');
+              await clearEventsCache();
+              showToast('Cache cleared and events refreshed', 'success');
             } catch (error) {
+              console.error('Error clearing cache:', error);
               showToast('Failed to clear cache', 'error');
             }
           },

@@ -4,8 +4,8 @@ import { toast } from 'sonner';
 import { zoneColors, getZoneColor, StripZone } from '../data/mockData';
 
 interface EventMapProps {
-  lat: number;
-  lng: number;
+  lat?: number;
+  lng?: number;
   title?: string;
   className?: string;
   zone?: StripZone;
@@ -123,16 +123,54 @@ export function EventMap({ lat, lng, title, className = '', zone, location, addr
     // Google Maps API key - can be moved to environment variable
     const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || 'REDACTED_GOOGLE_API_KEY';
 
-    function initializeMap() {
+    // Determine if we have valid event coordinates
+    const hasEventLocation = lat !== undefined && lng !== undefined && !isNaN(lat) && !isNaN(lng);
+
+    // Get user's current location if no event location is provided
+    function getUserLocation(callback: (location: { lat: number; lng: number }) => void) {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const userLat = position.coords.latitude;
+            const userLng = position.coords.longitude;
+            const location = { lat: userLat, lng: userLng };
+            setUserLocation(location);
+            callback(location);
+          },
+          (error) => {
+            console.log('Location error:', error);
+            if (error.code === 1) {
+              setLocationError('Location permission denied');
+            } else {
+              setLocationError('Location unavailable');
+            }
+            // Fallback to Las Vegas Strip if geolocation fails
+            const fallbackLocation = { lat: 36.1147, lng: -115.1728 };
+            callback(fallbackLocation);
+          },
+          {
+            enableHighAccuracy: false,
+            timeout: 10000,
+            maximumAge: 300000
+          }
+        );
+      } else {
+        // Fallback to Las Vegas Strip if geolocation is not supported
+        const fallbackLocation = { lat: 36.1147, lng: -115.1728 };
+        callback(fallbackLocation);
+      }
+    }
+
+    function initializeMap(center: { lat: number; lng: number }, showEventMarker: boolean) {
       if (!mapRef.current || !window.google) return;
 
       // Detect dark mode
       const isDarkMode = document.documentElement.classList.contains('dark') ||
         window.matchMedia('(prefers-color-scheme: dark)').matches;
 
-      // Create map centered on event location
+      // Create map centered on determined location
       const map = new window.google.maps.Map(mapRef.current, {
-        center: { lat, lng },
+        center: center,
         zoom: 15,
         mapTypeControl: false,
         streetViewControl: false,
@@ -147,28 +185,31 @@ export function EventMap({ lat, lng, title, className = '', zone, location, addr
 
       mapInstanceRef.current = map;
 
-      // Determine zone color for marker
-      const zoneColor = zone ? getZoneColor(zone, location || address) : '#ef4444'; // Default to red if no zone
-      
-      // Add marker for event location with zone color
-      const marker = new window.google.maps.Marker({
-        position: { lat, lng },
-        map: map,
-        title: title || 'Event Location',
-        animation: window.google.maps.Animation.DROP,
-        icon: {
-          path: window.google.maps.SymbolPath.CIRCLE,
-          scale: 10,
-          fillColor: zoneColor,
-          fillOpacity: 1,
-          strokeColor: '#FFFFFF',
-          strokeWeight: 2
-        }
-      });
+      // Only add event marker if we have valid event coordinates
+      if (showEventMarker) {
+        // Determine zone color for marker
+        const zoneColor = zone ? getZoneColor(zone, location || address) : '#ef4444'; // Default to red if no zone
+        
+        // Add marker for event location with zone color
+        const marker = new window.google.maps.Marker({
+          position: { lat: lat!, lng: lng! },
+          map: map,
+          title: title || 'Event Location',
+          animation: window.google.maps.Animation.DROP,
+          icon: {
+            path: window.google.maps.SymbolPath.CIRCLE,
+            scale: 10,
+            fillColor: zoneColor,
+            fillOpacity: 1,
+            strokeColor: '#FFFFFF',
+            strokeWeight: 2
+          }
+        });
 
-      markerRef.current = marker;
+        markerRef.current = marker;
+      }
 
-      // Get user's current location
+      // Always show user location marker if available
       if (navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(
           (position) => {
@@ -230,25 +271,55 @@ export function EventMap({ lat, lng, title, className = '', zone, location, addr
       observerRef.current = observer;
     }
 
-    // Check if Google Maps is already loaded
-    if (window.google && window.google.maps) {
-      initializeMap();
-    } else {
-      // Load Google Maps script if not already loaded
-      const existingScript = document.querySelector('script[src*="maps.googleapis.com"]');
-      if (existingScript) {
-        existingScript.addEventListener('load', initializeMap);
+    // Determine map center: use event location if available, otherwise get user location
+    if (hasEventLocation) {
+      // Use event location
+      const center = { lat: lat!, lng: lng! };
+      
+      // Check if Google Maps is already loaded
+      if (window.google && window.google.maps) {
+        initializeMap(center, true);
       } else {
-        const script = document.createElement('script');
-        script.src = `https://maps.googleapis.com/maps/api/js?key=${API_KEY}&libraries=places`;
-        script.async = true;
-        script.defer = true;
-        script.onload = initializeMap;
-        script.onerror = () => {
-          console.error('Failed to load Google Maps API');
-        };
-        document.head.appendChild(script);
+        // Load Google Maps script if not already loaded
+        const existingScript = document.querySelector('script[src*="maps.googleapis.com"]');
+        if (existingScript) {
+          existingScript.addEventListener('load', () => initializeMap(center, true));
+        } else {
+          const script = document.createElement('script');
+          script.src = `https://maps.googleapis.com/maps/api/js?key=${API_KEY}&libraries=places`;
+          script.async = true;
+          script.defer = true;
+          script.onload = () => initializeMap(center, true);
+          script.onerror = () => {
+            console.error('Failed to load Google Maps API');
+          };
+          document.head.appendChild(script);
+        }
       }
+    } else {
+      // No event location - get user location first, then initialize map
+      getUserLocation((center) => {
+        // Check if Google Maps is already loaded
+        if (window.google && window.google.maps) {
+          initializeMap(center, false);
+        } else {
+          // Load Google Maps script if not already loaded
+          const existingScript = document.querySelector('script[src*="maps.googleapis.com"]');
+          if (existingScript) {
+            existingScript.addEventListener('load', () => initializeMap(center, false));
+          } else {
+            const script = document.createElement('script');
+            script.src = `https://maps.googleapis.com/maps/api/js?key=${API_KEY}&libraries=places`;
+            script.async = true;
+            script.defer = true;
+            script.onload = () => initializeMap(center, false);
+            script.onerror = () => {
+              console.error('Failed to load Google Maps API');
+            };
+            document.head.appendChild(script);
+          }
+        }
+      });
     }
 
     return () => {

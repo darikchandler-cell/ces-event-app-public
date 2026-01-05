@@ -437,9 +437,15 @@ async function handleEvents(req: VercelRequest, res: VercelResponse) {
       // Determine calendar name based on which table the event came from
       const calendarName = event.calendar_name === 'events_calendar2' ? calendar2Name : calendar1Name;
       
-      // Debug: Log first event to verify calendar_name is present
-      if (events.indexOf(event) === 0) {
-        console.log('[handleEvents] First event calendar_name:', event.calendar_name, 'mapped to:', calendarName);
+      // Debug: Log first few events to verify calendar_name is present
+      const eventIndex = events.indexOf(event);
+      if (eventIndex < 3) {
+        console.log(`[handleEvents] Event ${eventIndex + 1} - calendar_name:`, event.calendar_name, 'mapped to:', calendarName, 'event.id:', event.id);
+      }
+      
+      // Warn if calendar_name is missing
+      if (!event.calendar_name) {
+        console.warn('[handleEvents] ⚠️ WARNING: Event missing calendar_name!', { id: event.id, title: event.title });
       }
       
       return {

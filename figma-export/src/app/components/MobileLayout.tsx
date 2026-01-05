@@ -229,7 +229,20 @@ export function MobileLayout({
                 className="flex-shrink-0 h-[38px] w-[38px] rounded-full bg-white dark:bg-white flex items-center justify-center overflow-hidden hover:opacity-80 transition-opacity cursor-pointer relative z-20"
                 style={{ height: '38px' }}
               >
-                <img src="/logo.png" alt="CES Navigator Logo" className="w-full h-full object-cover rounded-full" style={{ height: '38px' }} />
+                <img 
+                  src="/logo.png" 
+                  alt="CES Navigator Logo" 
+                  className="w-full h-full object-cover rounded-full" 
+                  style={{ height: '38px' }}
+                  onError={(e) => {
+                    const target = e.target as HTMLImageElement;
+                    // Fallback to favicon if logo fails
+                    if (target.src !== '/favicon-256x256.png') {
+                      target.src = '/favicon-256x256.png';
+                    }
+                  }}
+                  loading="eager"
+                />
               </button>
               {/* Camera Icon */}
               {onCameraClick && (
@@ -352,7 +365,19 @@ export function MobileLayout({
                   onTouchEnd={handleLongPressEnd}
                   className="flex-shrink-0 h-[38px] w-[38px] rounded-full bg-white dark:bg-white flex items-center justify-center overflow-hidden hover:opacity-80 transition-opacity cursor-pointer relative z-20"
                 >
-                  <img src="/logo.png" alt="CES Navigator Logo" className="w-full h-full object-cover rounded-full" />
+                  <img 
+                    src="/logo.png" 
+                    alt="CES Navigator Logo" 
+                    className="w-full h-full object-cover rounded-full"
+                    onError={(e) => {
+                      const target = e.target as HTMLImageElement;
+                      // Fallback to favicon if logo fails
+                      if (target.src !== '/favicon-256x256.png') {
+                        target.src = '/favicon-256x256.png';
+                      }
+                    }}
+                    loading="eager"
+                  />
                 </button>
                 <h1 className={`${headerTitleClassName || "text-xl font-semibold text-gray-900 dark:text-white"} transition-all duration-300 ease-in-out truncate min-w-0 flex-1`}>
                   {headerTitle || 'CES Navigator'}

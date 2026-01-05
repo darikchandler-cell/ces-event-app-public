@@ -66,6 +66,8 @@ export default function EventDetailScreen() {
       checkRouteStatus();
       setIsStarred(event.starred || false);
       getCurrentLocationAndDistance();
+      // Debug: Log calendar name
+      console.log('[EventDetailScreen] Event calendarName:', event.calendarName);
     }
   }, [event]);
 
@@ -587,6 +589,13 @@ export default function EventDetailScreen() {
               {formatEventDescription(event.description)}
             </Text>
           </View>
+
+          {/* Source - Calendar Name */}
+          <View style={styles.sourceSection}>
+            <Text style={[styles.sourceText, dynamicStyles.sourceText]}>
+              Synced from {event.calendarName || 'Google Calendar'}
+            </Text>
+          </View>
         </View>
       </ScrollView>
 
@@ -655,6 +664,12 @@ function getDynamicStyles(isDark: boolean) {
     },
     descriptionText: {
       color: isDark ? '#9ca3af' : '#4b5563',
+    },
+    sourceText: {
+      color: isDark ? '#6b7280' : '#9ca3af',
+    },
+    sourceSection: {
+      borderTopColor: isDark ? '#1f2937' : '#e5e7eb',
     },
     bottomActions: {
       backgroundColor: isDark ? '#1a1a24' : '#ffffff',
@@ -879,6 +894,17 @@ const styles = StyleSheet.create({
   descriptionText: {
     fontSize: 14,
     lineHeight: 20,
+  },
+  sourceSection: {
+    marginTop: 8,
+    marginBottom: 8,
+    paddingTop: 16,
+    borderTopWidth: 1,
+  },
+  sourceText: {
+    fontSize: 12,
+    color: '#9ca3af',
+    textAlign: 'center',
   },
   bottomActions: {
     position: 'absolute',

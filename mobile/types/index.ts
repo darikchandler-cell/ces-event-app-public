@@ -14,6 +14,7 @@ export interface Event {
   imageUrl?: string;
   googleEventId?: string;
   starred?: boolean;
+  calendarName?: string;
 }
 
 export interface User {

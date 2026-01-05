@@ -299,15 +299,31 @@ export function useEvents(options: UseEventsOptions = {}) {
             calendarName: e.calendarName,
           };
           
-          // Debug: Log first event's calendarName to verify it's coming through
-          if (transformedEvents.length === 0 && e.calendarName) {
-            console.log('[useEvents] First event calendarName:', e.calendarName, 'from API event:', e);
+          // Debug: Log first few events to verify calendarName is coming through
+          if (transformedEvents.length < 3) {
+            console.log(`[useEvents] Event ${transformedEvents.length + 1} - calendarName:`, e.calendarName, 'from API:', {
+              id: e.id,
+              title: e.title?.substring(0, 30),
+              hasCalendarName: !!e.calendarName,
+            });
           }
           
           return transformedEvent;
         });
 
       console.log(`[useEvents] Transformed ${transformedEvents.length} events, isRefresh: ${isRefresh}`);
+      
+      // Debug: Check how many events have calendarName
+      const eventsWithCalendarName = transformedEvents.filter(e => e.calendarName);
+      console.log(`[useEvents] Events with calendarName: ${eventsWithCalendarName.length}/${transformedEvents.length}`);
+      if (eventsWithCalendarName.length === 0 && transformedEvents.length > 0) {
+        console.warn('[useEvents] ⚠️ WARNING: No events have calendarName! API may not be returning it. Clearing cache to force refresh.');
+        try {
+          await AsyncStorage.removeItem(EVENTS_CACHE_KEY);
+        } catch (error) {
+          console.error('Error clearing cache:', error);
+        }
+      }
       
       setEvents(transformedEvents);
       setLastSync(new Date());
@@ -366,6 +382,18 @@ export function useEvents(options: UseEventsOptions = {}) {
       throw new Error(error.message || 'Failed to sync calendar');
     } finally {
       isSyncingRef.current = false;
+    }
+  };
+
+  const clearCache = async () => {
+    try {
+      await AsyncStorage.removeItem(EVENTS_CACHE_KEY);
+      console.log('[useEvents] Cache cleared');
+      // Force refresh after clearing cache
+      await fetchEvents(true);
+    } catch (error) {
+      console.error('[useEvents] Error clearing cache:', error);
+      throw error;
     }
   };
 
@@ -466,6 +494,7 @@ export function useEvents(options: UseEventsOptions = {}) {
     isOffline,
     refresh: () => fetchEvents(true),
     syncCalendar,
+    clearCache,
   };
 }
 

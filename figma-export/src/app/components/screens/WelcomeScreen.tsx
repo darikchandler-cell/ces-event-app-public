@@ -97,6 +97,14 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
                 repeat: Infinity,
                 ease: "easeInOut"
               }}
+              onError={(e) => {
+                const target = e.target as HTMLImageElement;
+                // Fallback to favicon if logo fails
+                if (target.src !== '/favicon-256x256.png') {
+                  target.src = '/favicon-256x256.png';
+                }
+              }}
+              loading="eager"
             />
           </motion.div>
         </motion.div>
