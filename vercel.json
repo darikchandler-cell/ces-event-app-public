@@ -6,7 +6,7 @@
   "devCommand": "cd api && npm install",
   "rewrites": [
     {
-      "source": "/((?!api|_next|favicon|logo\\.png|manifest\\.json|robots\\.txt|sitemap\\.xml|.*\\.(png|jpg|jpeg|gif|svg|ico|webp|woff|woff2|ttf|eot)).*)",
+      "source": "/(.*)",
       "destination": "/index.html"
     }
   ],
