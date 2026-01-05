@@ -6,10 +6,6 @@
   "devCommand": "cd api && npm install",
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": "/api/$1"
-    },
-    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
@@ -23,6 +19,5 @@
       "path": "/api/events/detect-changes",
       "schedule": "*/1 * * * *"
     }
-  ],
-  "_comment": "Vercel Hobby Plan Limit: Maximum 12 serverless functions per deployment. Current count: 9 functions. DO NOT add new function files - consolidate into existing [action].ts files instead. See DEPLOYMENT_LIMITS.md for details."
+  ]
 }
