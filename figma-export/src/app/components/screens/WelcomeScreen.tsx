@@ -1,5 +1,4 @@
 import { motion } from 'motion/react';
-import appLogo from '@/assets/701ba633f5b64b9f3ecc3834da078f839c192663.png';
 
 interface WelcomeScreenProps {
   onGetStarted: () => void;
@@ -86,7 +85,7 @@ export function WelcomeScreen({ onGetStarted }: WelcomeScreenProps) {
             transition={{ type: "spring", stiffness: 300, damping: 20 }}
           >
             <motion.img 
-              src={appLogo} 
+              src="/logo.png" 
               alt="CES Navigator Logo" 
               className="w-full h-full rounded-full object-cover" 
               style={{ objectPosition: 'center top' }}
