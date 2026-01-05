@@ -39,6 +39,29 @@ if ! command -v vercel &> /dev/null; then
     exit 1
 fi
 
+# Temporarily move public directory to prevent it from intercepting API routes
+PUBLIC_BACKUP=""
+if [ -d "public" ]; then
+    echo "📦 Temporarily moving public/ directory to prevent API route interception..."
+    PUBLIC_BACKUP="public.localhost-backup-$(date +%s)"
+    mv public "$PUBLIC_BACKUP"
+    echo "   Moved public/ to $PUBLIC_BACKUP"
+    echo ""
+fi
+
+# Function to restore public directory on exit
+cleanup() {
+    if [ -n "$PUBLIC_BACKUP" ] && [ -d "$PUBLIC_BACKUP" ]; then
+        echo ""
+        echo "📦 Restoring public/ directory..."
+        mv "$PUBLIC_BACKUP" public
+        echo "   Restored public/ directory"
+    fi
+}
+
+# Set trap to restore on exit
+trap cleanup EXIT INT TERM
+
 # Start vercel dev
 echo "📡 Starting Vercel dev server..."
 echo "   API will be available at: http://localhost:3000/api"
@@ -62,6 +85,8 @@ if ! vercel dev --listen 3000 --yes; then
     echo "   - Vercel CLI may need to be updated: npm install -g vercel@latest"
     echo "   - Check api/.env.local exists and has required environment variables"
     echo ""
+    # Restore public directory before exiting
+    cleanup
     exit 1
 fi
 
