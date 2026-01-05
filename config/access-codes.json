@@ -2,7 +2,8 @@
   "activeCodes": [
     "ERIC2026",
     "DARIK202",
-    "JAMIE202"
+    "JAMIE202",
+    "DAVID202"
   ],
   "revokedCodes": [],
   "notes": "Access codes for CES Event Navigator. Add new codes here or use environment variable ACCESS_CODES"
