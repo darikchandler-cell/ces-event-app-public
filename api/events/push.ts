@@ -155,7 +155,13 @@ async function sendPushNotification(
         continue;
       }
 
-      const result = await response.json();
+      const result = await response.json() as {
+        data?: Array<{
+          status: string;
+          to?: string;
+          message?: string;
+        }>;
+      };
       
       // Check for errors in response
       if (result.data) {
