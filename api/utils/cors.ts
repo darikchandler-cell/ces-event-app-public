@@ -29,6 +29,7 @@ export function setCorsHeaders(req: VercelRequest, res: VercelResponse): void {
   } else if (origin) {
     // Origin provided but not in allowed list - still allow it for development flexibility
     // In production, we should be more strict, but for now allow all localhost origins
+    // This allows localhost dev servers to connect to production API as fallback
     if (origin.includes('localhost') || origin.includes('127.0.0.1')) {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Access-Control-Allow-Credentials', 'true');
