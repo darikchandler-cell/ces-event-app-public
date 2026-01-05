@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigation } from 'lucide-react';
+import { toast } from 'sonner';
 import { zoneColors, getZoneColor, StripZone } from '../data/mockData';
 
 interface EventMapProps {
@@ -303,9 +304,9 @@ export function EventMap({ lat, lng, title, className = '', zone, location, addr
         },
         (error) => {
           if (error.code === 1) {
-            alert('Location permission denied. Please enable location access in your browser settings.');
+            toast.error('Location permission denied. Please enable location access in your browser settings.');
           } else {
-            alert('Unable to get your location. Please check your device settings.');
+            toast.error('Unable to get your location. Please check your device settings.');
           }
         },
         {
@@ -315,7 +316,7 @@ export function EventMap({ lat, lng, title, className = '', zone, location, addr
         }
       );
     } else {
-      alert('Geolocation is not supported by your browser.');
+      toast.error('Geolocation is not supported by your browser.');
     }
   };
 

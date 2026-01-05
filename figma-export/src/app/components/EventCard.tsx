@@ -77,10 +77,18 @@ export function EventCard({
     const now = new Date();
     const diff = date.getTime() - now.getTime();
     if (diff < 0) return 'Started';
-    if (diff < 60 * 60 * 1000) {
-      return `In ${Math.round(diff / (60 * 1000))} min`;
+    
+    const totalMinutes = Math.round(diff / (60 * 1000));
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    
+    if (hours === 0) {
+      // Less than 1 hour: show minutes only
+      return `In ${minutes}m`;
+    } else {
+      // 1 hour or more: show hours and minutes
+      return minutes > 0 ? `In ${hours}h ${minutes}m` : `In ${hours}h`;
     }
-    return `In ${Math.round(diff / (60 * 60 * 1000))}h`;
   };
 
   // Check if event is starting within the next 30 minutes

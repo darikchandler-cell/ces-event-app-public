@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { MapPin, Clock, Navigation, Share2, Car, User } from 'lucide-react';
+import { toast } from 'sonner';
 import { MobileLayout } from '../MobileLayout';
 import { Event, zoneColors, zoneNames, getZoneDisplayName, getZoneColor } from '../../data/mockData';
 import { format, formatDistanceToNow } from 'date-fns';
@@ -162,7 +163,7 @@ export function EventDetailScreen({
         // Fallback: Copy to clipboard
         const textToCopy = `${shareData.title}\n${shareData.text}\n${shareData.url}`;
         await navigator.clipboard.writeText(textToCopy);
-        alert('Event details copied to clipboard!');
+        toast.success('Event details copied to clipboard!');
       }
     } catch (error: any) {
       // User cancelled or error occurred
@@ -172,7 +173,7 @@ export function EventDetailScreen({
         try {
           const textToCopy = `${shareData.title}\n${shareData.text}\n${shareData.url}`;
           await navigator.clipboard.writeText(textToCopy);
-          alert('Event details copied to clipboard!');
+          toast.success('Event details copied to clipboard!');
         } catch (clipboardError) {
           console.error('Error copying to clipboard:', clipboardError);
         }
@@ -182,12 +183,12 @@ export function EventDetailScreen({
 
   const handleGetDirections = () => {
     if (!event) {
-      alert('Error: Event information is not available');
+      toast.error('Event information is not available');
       return;
     }
     
     if (!event.lat || !event.lng || isNaN(event.lat) || isNaN(event.lng)) {
-      alert('Error: Event location is not available');
+      toast.error('Event location is not available');
       return;
     }
 

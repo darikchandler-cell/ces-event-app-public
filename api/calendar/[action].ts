@@ -245,21 +245,6 @@ async function handleEvents(req: VercelRequest, res: VercelResponse) {
 
   const whereClause = filters.length > 0 ? `WHERE ${filters.join(' AND ')}` : '';
   
-  // Build parameterized filters for UNION query
-  // We need to duplicate params for each table in the UNION
-  const buildUnionWhereClause = (baseParamCount: number) => {
-    if (filters.length === 0) return '';
-    // Rebuild filters with adjusted parameter numbers for the second table
-    const adjustedFilters = filters.map((filter, idx) => {
-      // Extract parameter numbers and adjust them
-      return filter.replace(/\$(\d+)/g, (match, num) => {
-        const paramNum = parseInt(num);
-        return `$${baseParamCount + paramNum}`;
-      });
-    });
-    return `WHERE ${adjustedFilters.join(' AND ')}`;
-  };
-
   // Get total count for pagination from both tables
   // Check if events_calendar2 exists first
   let total = 0;
@@ -267,16 +252,86 @@ async function handleEvents(req: VercelRequest, res: VercelResponse) {
   let events: any[] = [];
   
   try {
-    // Try to query from both tables
-    const countQuery = `
-      SELECT COUNT(*) as total FROM (
-        SELECT id FROM events ${whereClause}
-        UNION ALL
-        SELECT id FROM events_calendar2 ${buildUnionWhereClause(paramCount)}
-      ) AS combined_events
-    `;
-    const countResult = await query<{ total: string }>(countQuery, [...params, ...params]);
-    total = parseInt(countResult[0]?.total || '0');
+    // Build UNION query - if no filters, it's simple
+    if (filters.length === 0) {
+      // No filters - simple UNION
+      const countQuery = `
+        SELECT COUNT(*) as total FROM (
+          SELECT id FROM events
+          UNION ALL
+          SELECT id FROM events_calendar2
+        ) AS combined_events
+      `;
+      const countResult = await query<{ total: string }>(countQuery);
+      total = parseInt(countResult[0]?.total || '0');
+      
+      // Note: paramCount is 1 when no filters, so limit/offset are $1 and $2
+      const queryString = `
+        SELECT 
+          id, google_event_id, title, location, address, 
+          start_time, end_time, description, strip_zone, lat, lng
+        FROM (
+          SELECT 
+            id, google_event_id, title, location, address, 
+            start_time, end_time, description, strip_zone, lat, lng
+          FROM events
+          UNION ALL
+          SELECT 
+            id, google_event_id, title, location, address, 
+            start_time, end_time, description, strip_zone, lat, lng
+          FROM events_calendar2
+        ) AS combined_events
+        ORDER BY start_time ASC
+        LIMIT $${paramCount} OFFSET $${paramCount + 1}
+      `;
+      events = await query(queryString, [limit, offset]);
+    } else {
+      // Has filters - need to duplicate params for both tables
+      // Build WHERE clause for second table with adjusted param numbers
+      const secondTableFilters = filters.map((filter) => {
+        return filter.replace(/\$(\d+)/g, (match, num) => {
+          const paramNum = parseInt(num);
+          return `$${paramCount + paramNum}`;
+        });
+      });
+      const secondTableWhereClause = `WHERE ${secondTableFilters.join(' AND ')}`;
+      
+      // Count query with filters
+      const countQuery = `
+        SELECT COUNT(*) as total FROM (
+          SELECT id FROM events ${whereClause}
+          UNION ALL
+          SELECT id FROM events_calendar2 ${secondTableWhereClause}
+        ) AS combined_events
+      `;
+      const countResult = await query<{ total: string }>(countQuery, [...params, ...params]);
+      total = parseInt(countResult[0]?.total || '0');
+      
+      // Query with filters
+      const limitParam = paramCount * 2 + 1;
+      const offsetParam = paramCount * 2 + 2;
+      const queryString = `
+        SELECT 
+          id, google_event_id, title, location, address, 
+          start_time, end_time, description, strip_zone, lat, lng
+        FROM (
+          SELECT 
+            id, google_event_id, title, location, address, 
+            start_time, end_time, description, strip_zone, lat, lng
+          FROM events
+          ${whereClause}
+          UNION ALL
+          SELECT 
+            id, google_event_id, title, location, address, 
+            start_time, end_time, description, strip_zone, lat, lng
+          FROM events_calendar2
+          ${secondTableWhereClause}
+        ) AS combined_events
+        ORDER BY start_time ASC
+        LIMIT $${limitParam} OFFSET $${offsetParam}
+      `;
+      events = await query(queryString, [...params, ...params, limit, offset]);
+    }
     
     // Get total events in database (no filters) for comparison from both tables
     const dbTotalResult1 = await query<{ count: string }>('SELECT COUNT(*) as count FROM events');
@@ -284,34 +339,6 @@ async function handleEvents(req: VercelRequest, res: VercelResponse) {
     const dbTotalResult2 = await query<{ count: string }>('SELECT COUNT(*) as count FROM events_calendar2');
     const dbTotal2 = parseInt(dbTotalResult2[0]?.count || '0');
     dbTotal = dbTotal1 + dbTotal2;
-
-    // Query from both tables using UNION
-    const limitParam = paramCount * 2 + 1;
-    const offsetParam = paramCount * 2 + 2;
-    const queryParams = [...params, ...params, limit, offset];
-    
-    const queryString = `
-      SELECT 
-        id, google_event_id, title, location, address, 
-        start_time, end_time, description, strip_zone, lat, lng
-      FROM (
-        SELECT 
-          id, google_event_id, title, location, address, 
-          start_time, end_time, description, strip_zone, lat, lng
-        FROM events
-        ${whereClause}
-        UNION ALL
-        SELECT 
-          id, google_event_id, title, location, address, 
-          start_time, end_time, description, strip_zone, lat, lng
-        FROM events_calendar2
-        ${buildUnionWhereClause(paramCount)}
-      ) AS combined_events
-      ORDER BY start_time ASC
-      LIMIT $${limitParam} OFFSET $${offsetParam}
-    `;
-    
-    events = await query(queryString, queryParams);
   } catch (error: any) {
     // Table doesn't exist yet - fallback to single table query
     if (error?.message?.includes('does not exist') || error?.code === '42P01') {
@@ -327,7 +354,9 @@ async function handleEvents(req: VercelRequest, res: VercelResponse) {
       dbTotal = parseInt(dbTotalResult[0]?.count || '0');
       
       // Single table query
-      const singleTableParams = [...params, limit, offset];
+      const singleTableParams = filters.length > 0 ? [...params, limit, offset] : [limit, offset];
+      const limitParam = filters.length > 0 ? paramCount + 1 : 1;
+      const offsetParam = filters.length > 0 ? paramCount + 2 : 2;
       const queryString = `
         SELECT 
           id, google_event_id, title, location, address, 
@@ -335,10 +364,11 @@ async function handleEvents(req: VercelRequest, res: VercelResponse) {
         FROM events
         ${whereClause}
         ORDER BY start_time ASC
-        LIMIT $${paramCount + 1} OFFSET $${paramCount + 2}
+        LIMIT $${limitParam} OFFSET $${offsetParam}
       `;
       events = await query(queryString, singleTableParams);
     } else {
+      console.error('[handleEvents] Error querying events:', error);
       throw error;
     }
   }

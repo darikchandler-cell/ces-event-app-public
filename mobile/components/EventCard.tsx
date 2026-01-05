@@ -341,10 +341,18 @@ export default function EventCard({
 
     if (diff < 0) {
       return 'Started';
-    } else if (diff < 60 * 60 * 1000) {
-      return `In ${Math.round(diff / (60 * 1000))} min`;
     } else if (diff < 24 * 60 * 60 * 1000) {
-      return `In ${Math.round(diff / (60 * 60 * 1000))}h`;
+      const totalMinutes = Math.round(diff / (60 * 1000));
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      
+      if (hours === 0) {
+        // Less than 1 hour: show minutes only
+        return `In ${minutes}m`;
+      } else {
+        // 1 hour or more: show hours and minutes
+        return minutes > 0 ? `In ${hours}h ${minutes}m` : `In ${hours}h`;
+      }
     } else {
       return formatDistanceToNow(startTime, { addSuffix: false });
     }

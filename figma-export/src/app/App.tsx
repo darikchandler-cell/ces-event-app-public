@@ -171,6 +171,7 @@ function App() {
   const [apiEvents, setApiEvents] = useState<Event[]>([]);
   const [isLoadingEvents, setIsLoadingEvents] = useState(false);
   const [eventsError, setEventsError] = useState<string | null>(null);
+  const loadingToastIdRef = useRef<string | number | null>(null);
 
   // Check for existing authentication tokens on mount to restore session
   useEffect(() => {
@@ -527,6 +528,20 @@ function App() {
       }
     };
 
+  // Show/hide loading toast when isLoadingEvents changes
+  useEffect(() => {
+    if (isLoadingEvents) {
+      // Show loading toast at bottom with standard colors
+      loadingToastIdRef.current = toast.loading('Loading events...');
+    } else {
+      // Dismiss loading toast when done
+      if (loadingToastIdRef.current) {
+        toast.dismiss(loadingToastIdRef.current);
+        loadingToastIdRef.current = null;
+      }
+    }
+  }, [isLoadingEvents]);
+
   useEffect(() => {
     if (!isAuthenticated) {
       setApiEvents([]);
@@ -823,13 +838,6 @@ function App() {
     <ThemeProvider attribute="class" defaultTheme="dark">
       {currentScreen === 'events' && (
         <>
-          {isLoadingEvents && (
-            <div className="fixed top-4 left-4 right-4 z-50 bg-blue-50 dark:bg-gray-900/20 border border-blue-200 dark:border-gray-700 rounded-lg p-3">
-              <p className="text-sm font-medium text-blue-800 dark:text-gray-200">
-                ⏳ Loading events from API...
-              </p>
-            </div>
-          )}
           <EventsListScreen
             events={availableEvents}
             onEventClick={handleEventClick}
