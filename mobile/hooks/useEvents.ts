@@ -6,6 +6,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { notificationService } from '../services/notifications';
 import { useAuth } from './useAuth';
 import { config } from '../constants/config';
+import { usePushNotifications } from './usePushNotifications';
+import * as Notifications from 'expo-notifications';
 
 const EVENTS_CACHE_KEY = 'events_cache';
 const CACHE_EXPIRY = 15 * 60 * 1000; // 15 minutes
@@ -24,6 +26,7 @@ interface UseEventsOptions {
 export function useEvents(options: UseEventsOptions = {}) {
   const { autoSync = true, filters } = options;
   const { user } = useAuth();
+  const { isInitialized: pushInitialized } = usePushNotifications();
   const [events, setEvents] = useState<Event[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -281,7 +284,7 @@ export function useEvents(options: UseEventsOptions = {}) {
           const validStartTime = isNaN(startTime.getTime()) ? new Date() : startTime;
           const validEndTime = isNaN(endTime.getTime()) ? new Date() : endTime;
           
-          return {
+          const transformedEvent = {
             id: e.id,
             title: e.title || 'Untitled Event',
             location: e.location || 'Location TBD',
@@ -293,7 +296,15 @@ export function useEvents(options: UseEventsOptions = {}) {
             lat: e.lat && !isNaN(parseFloat(e.lat)) ? parseFloat(e.lat) : 0,
             lng: e.lng && !isNaN(parseFloat(e.lng)) ? parseFloat(e.lng) : 0,
             starred: e.starred || false,
+            calendarName: e.calendarName,
           };
+          
+          // Debug: Log first event's calendarName to verify it's coming through
+          if (transformedEvents.length === 0 && e.calendarName) {
+            console.log('[useEvents] First event calendarName:', e.calendarName, 'from API event:', e);
+          }
+          
+          return transformedEvent;
         });
 
       console.log(`[useEvents] Transformed ${transformedEvents.length} events, isRefresh: ${isRefresh}`);
@@ -424,6 +435,27 @@ export function useEvents(options: UseEventsOptions = {}) {
       subscription.remove();
     };
   }, [autoSync, fetchEvents]);
+
+  // Listen for push notifications about event changes
+  useEffect(() => {
+    if (!pushInitialized) return;
+
+    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+      const data = response.notification.request.content.data;
+      
+      // If notification is about event changes, refresh events
+      if (data?.type === 'event-changes') {
+        console.log('[useEvents] Push notification received for event changes, refreshing...');
+        fetchEvents(true).catch((error) => {
+          console.error('[useEvents] Error refreshing after push notification:', error);
+        });
+      }
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, [pushInitialized, fetchEvents]);
 
   return {
     events,

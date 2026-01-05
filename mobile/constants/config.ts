@@ -34,7 +34,7 @@ export const config = {
   googleAnalyticsId: process.env.EXPO_PUBLIC_GOOGLE_ANALYTICS_ID || '',
   defaultNotificationMinutes: 30,
   defaultProximityRadiusMiles: 5,
-  calendarSyncInterval: 15 * 60 * 1000, // 15 minutes
+  calendarSyncInterval: 2 * 60 * 1000, // 2 minutes (reduced from 15 for better real-time updates)
   offlineCacheExpiry: 24 * 60 * 60 * 1000, // 24 hours
 };
 

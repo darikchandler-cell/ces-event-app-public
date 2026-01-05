@@ -285,16 +285,16 @@ async function handleEvents(req: VercelRequest, res: VercelResponse) {
       const queryString = `
         SELECT 
           id, google_event_id, title, location, address, 
-          start_time, end_time, description, strip_zone, lat, lng
+          start_time, end_time, description, strip_zone, lat, lng, calendar_name
         FROM (
           SELECT 
             id, google_event_id, title, location, address, 
-            start_time, end_time, description, strip_zone, lat, lng
+            start_time, end_time, description, strip_zone, lat, lng, 'events' as calendar_name
           FROM events
           UNION ALL
           SELECT 
             id, google_event_id, title, location, address, 
-            start_time, end_time, description, strip_zone, lat, lng
+            start_time, end_time, description, strip_zone, lat, lng, 'events_calendar2' as calendar_name
           FROM events_calendar2
         ) AS combined_events
         ORDER BY start_time ASC
@@ -329,17 +329,17 @@ async function handleEvents(req: VercelRequest, res: VercelResponse) {
       const queryString = `
         SELECT 
           id, google_event_id, title, location, address, 
-          start_time, end_time, description, strip_zone, lat, lng
+          start_time, end_time, description, strip_zone, lat, lng, calendar_name
         FROM (
           SELECT 
             id, google_event_id, title, location, address, 
-            start_time, end_time, description, strip_zone, lat, lng
+            start_time, end_time, description, strip_zone, lat, lng, 'events' as calendar_name
           FROM events
           ${whereClause}
           UNION ALL
           SELECT 
             id, google_event_id, title, location, address, 
-            start_time, end_time, description, strip_zone, lat, lng
+            start_time, end_time, description, strip_zone, lat, lng, 'events_calendar2' as calendar_name
           FROM events_calendar2
           ${secondTableWhereClause}
         ) AS combined_events
@@ -365,7 +365,7 @@ async function handleEvents(req: VercelRequest, res: VercelResponse) {
       const queryString = `
         SELECT 
           id, google_event_id, title, location, address, 
-          start_time, end_time, description, strip_zone, lat, lng
+          start_time, end_time, description, strip_zone, lat, lng, 'events' as calendar_name
         FROM events
         ${whereClause}
         ORDER BY start_time ASC
@@ -405,7 +405,7 @@ async function handleEvents(req: VercelRequest, res: VercelResponse) {
       const queryString = `
         SELECT 
           id, google_event_id, title, location, address, 
-          start_time, end_time, description, strip_zone, lat, lng
+          start_time, end_time, description, strip_zone, lat, lng, 'events' as calendar_name
         FROM events
         ${whereClause}
         ORDER BY start_time ASC
@@ -420,6 +420,10 @@ async function handleEvents(req: VercelRequest, res: VercelResponse) {
   const totalPages = Math.ceil(total / limit);
   const hasMore = total > offset + events.length;
 
+  // Get calendar names from environment variables or use defaults
+  const calendar1Name = process.env.GOOGLE_CALENDAR_NAME || 'Google Calendar';
+  const calendar2Name = process.env.GOOGLE_CALENDAR_NAME_2 || 'Google Calendar 2';
+
   return res.status(200).json({
     events: events.map((event) => {
       // Convert database timestamps to ISO strings for API response
@@ -429,6 +433,14 @@ async function handleEvents(req: VercelRequest, res: VercelResponse) {
       const endTime = event.end_time instanceof Date
         ? toISOStringForAPI(event.end_time)
         : toISOStringForAPI(new Date(event.end_time));
+      
+      // Determine calendar name based on which table the event came from
+      const calendarName = event.calendar_name === 'events_calendar2' ? calendar2Name : calendar1Name;
+      
+      // Debug: Log first event to verify calendar_name is present
+      if (events.indexOf(event) === 0) {
+        console.log('[handleEvents] First event calendar_name:', event.calendar_name, 'mapped to:', calendarName);
+      }
       
       return {
         id: event.id,
@@ -443,6 +455,7 @@ async function handleEvents(req: VercelRequest, res: VercelResponse) {
         lat: parseFloat(event.lat) || null,
         lng: parseFloat(event.lng) || null,
         starred: starredEventIds.includes(event.id),
+        calendarName,
       };
     }),
     count: events.length,
@@ -910,6 +923,21 @@ async function handleSync(req: VercelRequest, res: VercelResponse) {
   const totalErrors = (results.calendar1?.errors || 0) + (results.calendar2?.errors || 0);
   const totalEvents = (results.calendar1?.total || 0) + (results.calendar2?.total || 0);
   const totalDbTotal = (results.calendar1?.dbTotal || 0) + (results.calendar2?.dbTotal || 0);
+
+  // Trigger change detection if there were updates (non-blocking)
+  if (totalSynced > 0 || totalUpdated > 0) {
+    // Fire and forget - don't wait for change detection
+    // This ensures sync completes quickly while change detection runs in background
+    fetch(`${process.env.VERCEL_URL || 'http://localhost:3000'}/api/events/detect-changes`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    }).catch((error) => {
+      // Log but don't fail the sync if change detection fails
+      console.error('[handleSync] Error triggering change detection:', error);
+    });
+  }
 
   return res.status(200).json({
     success: true,

@@ -293,6 +293,14 @@ class ApiService {
     return this.request(`/routes/nearby?lat=${lat}&lng=${lng}&radius=${radius}`);
   }
 
+  // Push notification registration
+  async registerPushToken(expoPushToken: string, deviceId: string, platform: 'ios' | 'android' | 'web'): Promise<void> {
+    return this.request('/events/push?action=register', {
+      method: 'POST',
+      body: JSON.stringify({ expoPushToken, deviceId, platform }),
+    });
+  }
+
   // User actions
   async skipEvent(eventId: string): Promise<void> {
     return this.request('/user/skip-event', {

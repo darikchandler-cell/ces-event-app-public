@@ -22,6 +22,8 @@ const ALLOWED_TABLES = new Set([
   'user_skipped_events',
   'user_starred_events',
   'schema_migrations',
+  'event_changes',
+  'user_push_tokens',
 ]);
 
 /**

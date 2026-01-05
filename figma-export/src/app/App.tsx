@@ -350,6 +350,113 @@ function App() {
     checkAuthTokens();
   }, []); // Run only once on mount
 
+  // SSE connection for real-time updates
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    const token = localStorage.getItem('authToken') || localStorage.getItem('token');
+    if (!token) return;
+
+    const apiUrl = typeof window !== 'undefined' && 
+      (window.location.hostname.includes('vercel.app') || 
+       window.location.hostname.includes('thecesbible.com'))
+      ? '/api'
+      : 'http://localhost:3000/api';
+
+    let eventSource: EventSource | null = null;
+    let reconnectTimeout: NodeJS.Timeout | null = null;
+    let reconnectAttempts = 0;
+    const maxReconnectAttempts = 10;
+
+    const connectSSE = () => {
+      try {
+        // EventSource doesn't support custom headers, so we use query parameter
+        const url = `${apiUrl}/events/stream?token=${encodeURIComponent(token)}`;
+        console.log('[SSE] Connecting to event stream');
+        
+        eventSource = new EventSource(url);
+
+        eventSource.onopen = () => {
+          console.log('[SSE] Connected to event stream');
+          reconnectAttempts = 0;
+        };
+
+        eventSource.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            console.log('[SSE] Received message:', data);
+            
+            if (data.message === 'Connected to event stream') {
+              // Connection established
+              return;
+            }
+          } catch (e) {
+            console.error('[SSE] Error parsing message:', e);
+          }
+        };
+
+        eventSource.addEventListener('connected', (event: any) => {
+          console.log('[SSE] Connection confirmed');
+        });
+
+        eventSource.addEventListener('event-change', (event: any) => {
+          try {
+            const change = JSON.parse(event.data);
+            console.log('[SSE] Event change received:', change);
+            
+            // Refresh events when changes are detected
+            if (change.changeType === 'insert' || change.changeType === 'update' || change.changeType === 'delete') {
+              toast.info(
+                change.changeType === 'insert' ? 'New event added' :
+                change.changeType === 'update' ? 'Event updated' :
+                'Event removed',
+                { duration: 3000 }
+              );
+              
+              // Trigger custom event to refresh events (fetchEvents is defined later)
+              window.dispatchEvent(new CustomEvent('refreshEvents'));
+            }
+          } catch (e) {
+            console.error('[SSE] Error parsing event-change:', e);
+          }
+        });
+
+        eventSource.onerror = (error) => {
+          console.error('[SSE] Connection error:', error);
+          eventSource?.close();
+          
+          // Reconnect with exponential backoff
+          if (reconnectAttempts < maxReconnectAttempts) {
+            const delay = Math.min(1000 * Math.pow(2, reconnectAttempts), 30000);
+            reconnectAttempts++;
+            console.log(`[SSE] Reconnecting in ${delay}ms (attempt ${reconnectAttempts})`);
+            
+            reconnectTimeout = setTimeout(() => {
+              connectSSE();
+            }, delay);
+          } else {
+            console.error('[SSE] Max reconnect attempts reached');
+          }
+        };
+      } catch (error) {
+        console.error('[SSE] Error setting up connection:', error);
+      }
+    };
+
+    // Start connection
+    connectSSE();
+
+    // Cleanup on unmount
+    return () => {
+      if (reconnectTimeout) {
+        clearTimeout(reconnectTimeout);
+      }
+      if (eventSource) {
+        eventSource.close();
+      }
+    };
+  }, [isAuthenticated]);
+
   // Fetch events from API when authenticated
   const fetchEvents = async () => {
       setIsLoadingEvents(true);
