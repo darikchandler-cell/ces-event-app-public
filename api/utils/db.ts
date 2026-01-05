@@ -119,7 +119,7 @@ export async function query<T = any>(queryString: string, params?: any[]): Promi
       }
     } catch (error: any) {
       // Mask connection string in error logs
-      const maskedUrl = maskConnectionString(databaseUrl);
+      const maskedUrl = maskConnectionString(databaseUrl ?? '');
       console.error('Database query error:', {
         message: error?.message,
         code: error?.code,
