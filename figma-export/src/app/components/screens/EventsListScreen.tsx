@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { RefreshCw, WifiOff, Star, Eye, EyeOff, Filter, ArrowUpDown, Clock } from 'lucide-react';
+import { toast } from 'sonner';
 import { MobileLayout } from '../MobileLayout';
 import { EventCard } from '../EventCard';
 import { Event, StripZone } from '../../data/mockData';
@@ -55,12 +56,23 @@ export function EventsListScreen({
   const [selectedZones, setSelectedZones] = useState<StripZone[]>([]);
   const [selectedTimeFilter, setSelectedTimeFilter] = useState<'all' | 'today' | 'tomorrow' | 'week'>('all');
   const [selectedHourFilter, setSelectedHourFilter] = useState<'all' | 'morning' | 'afternoon' | 'evening' | 'night'>('all');
+  const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
   const [showFoodOnly, setShowFoodOnly] = useState(false);
   const [showFilterPopup, setShowFilterPopup] = useState(false);
   const [selectedSort, setSelectedSort] = useState<SortOption>('start-time');
   const [showSortPopup, setShowSortPopup] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showPastEvents, setShowPastEvents] = useState(false);
+  const [currentTime, setCurrentTime] = useState(new Date());
+
+  // Update current time every minute to trigger re-renders for expired events
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 60000); // Update every minute
+    
+    return () => clearInterval(interval);
+  }, []);
 
   const handleRefresh = () => {
     setIsRefreshing(true);
@@ -100,9 +112,9 @@ export function EventsListScreen({
   };
 
   // Helper function to check if an event is past (ended)
+  // Use currentTime state which updates every minute to automatically detect expired events
   const isPastEvent = (event: Event): boolean => {
-    const now = new Date();
-    return event.endTime < now;
+    return event.endTime < currentTime;
   };
 
   // Combine events with skipped events if showing skipped
@@ -141,10 +153,16 @@ export function EventsListScreen({
   } else if (selectedTimeFilter === 'tomorrow') {
     filteredEvents = filteredEvents.filter(event => isTomorrow(event.startTime));
   } else if (selectedTimeFilter === 'week') {
-    const weekFromNow = new Date();
+    const weekFromNow = new Date(currentTime);
     weekFromNow.setDate(weekFromNow.getDate() + 7);
     filteredEvents = filteredEvents.filter(event => event.startTime <= weekFromNow);
   }
+
+  // Apply year filter
+  filteredEvents = filteredEvents.filter(event => {
+    const eventYear = new Date(event.startTime).getFullYear();
+    return eventYear === selectedYear;
+  });
 
   // Apply hour filter
   if (selectedHourFilter !== 'all') {
@@ -189,18 +207,44 @@ export function EventsListScreen({
     setSelectedZones([]);
     setSelectedTimeFilter('all');
     setSelectedHourFilter('all');
+    setSelectedYear(new Date().getFullYear());
     setShowFoodOnly(false);
     setShowStarredOnly(false);
   };
 
-  const handleApplyFilters = (zones: StripZone[], timeFilter: 'all' | 'today' | 'tomorrow' | 'week', hourFilter: 'all' | 'morning' | 'afternoon' | 'evening' | 'night', showFoodOnlyFilter: boolean) => {
+  const handleApplyFilters = (zones: StripZone[], timeFilter: 'all' | 'today' | 'tomorrow' | 'week', hourFilter: 'all' | 'morning' | 'afternoon' | 'evening' | 'night', showFoodOnlyFilter: boolean, year: number) => {
     setSelectedZones(zones);
     setSelectedTimeFilter(timeFilter);
     setSelectedHourFilter(hourFilter);
+    setSelectedYear(year);
     setShowFoodOnly(showFoodOnlyFilter);
   };
 
-  const hasActiveFilters = selectedZones.length > 0 || selectedTimeFilter !== 'all' || selectedHourFilter !== 'all' || showFoodOnly || showStarredOnly;
+  const hasActiveFilters = selectedZones.length > 0 || selectedTimeFilter !== 'all' || selectedHourFilter !== 'all' || showFoodOnly || showStarredOnly || selectedYear !== new Date().getFullYear();
+
+  // Function to get events from Jan 1 - Jan 30 of current year
+  const getJanuaryEventsCount = () => {
+    const currentYear = new Date().getFullYear();
+    const janStart = new Date(currentYear, 0, 1); // January 1, current year
+    const janEnd = new Date(currentYear, 0, 30, 23, 59, 59, 999); // January 30, current year, end of day
+    
+    // Filter events that start or overlap with Jan 1-30
+    const januaryEvents = allEvents.filter(event => {
+      const eventStart = new Date(event.startTime);
+      const eventEnd = new Date(event.endTime);
+      
+      // Event overlaps with Jan 1-30 if:
+      // - Event starts before or during Jan 1-30 AND ends after or during Jan 1-30
+      return eventStart <= janEnd && eventEnd >= janStart;
+    });
+    
+    return januaryEvents.length;
+  };
+
+  const handleEventCountClick = () => {
+    const janCount = getJanuaryEventsCount();
+    toast.info(`${janCount} events`);
+  };
 
   return (
     <MobileLayout
@@ -237,7 +281,11 @@ export function EventsListScreen({
         <div className="space-y-3">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-2">
-              <p className="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
+              <p 
+                onClick={handleEventCountClick}
+                className="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap cursor-pointer hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+                title="Click to see events from January 1-30 of current year"
+              >
                 {sortedEvents.length} {showStarredOnly ? 'priority' : searchQuery ? 'results' : 'events'}
               </p>
             </div>
@@ -389,6 +437,7 @@ export function EventsListScreen({
         selectedZones={selectedZones}
         selectedTimeFilter={selectedTimeFilter}
         selectedHourFilter={selectedHourFilter}
+        selectedYear={selectedYear}
         showFoodOnly={showFoodOnly}
         onApplyFilters={handleApplyFilters}
         onClearFilters={clearFilters}

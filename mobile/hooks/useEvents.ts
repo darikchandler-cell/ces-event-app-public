@@ -311,12 +311,23 @@ export function useEvents(options: UseEventsOptions = {}) {
           return transformedEvent;
         });
 
-      console.log(`[useEvents] Transformed ${transformedEvents.length} events, isRefresh: ${isRefresh}`);
+      // CRITICAL FIX: Deduplicate events by ID to prevent duplicates
+      // This prevents issues when skipping events causes refresh() to be called multiple times
+      const uniqueEventsMap = new Map<string, Event>();
+      transformedEvents.forEach(event => {
+        // Keep the first occurrence of each event ID
+        if (!uniqueEventsMap.has(event.id)) {
+          uniqueEventsMap.set(event.id, event);
+        }
+      });
+      const deduplicatedEvents = Array.from(uniqueEventsMap.values());
+
+      console.log(`[useEvents] Transformed ${transformedEvents.length} events, deduplicated to ${deduplicatedEvents.length} unique events, isRefresh: ${isRefresh}`);
       
       // Debug: Check how many events have calendarName
-      const eventsWithCalendarName = transformedEvents.filter(e => e.calendarName);
-      console.log(`[useEvents] Events with calendarName: ${eventsWithCalendarName.length}/${transformedEvents.length}`);
-      if (eventsWithCalendarName.length === 0 && transformedEvents.length > 0) {
+      const eventsWithCalendarName = deduplicatedEvents.filter(e => e.calendarName);
+      console.log(`[useEvents] Events with calendarName: ${eventsWithCalendarName.length}/${deduplicatedEvents.length}`);
+      if (eventsWithCalendarName.length === 0 && deduplicatedEvents.length > 0) {
         console.warn('[useEvents] ⚠️ WARNING: No events have calendarName! API may not be returning it. Clearing cache to force refresh.');
         try {
           await AsyncStorage.removeItem(EVENTS_CACHE_KEY);
@@ -325,10 +336,10 @@ export function useEvents(options: UseEventsOptions = {}) {
         }
       }
       
-      setEvents(transformedEvents);
+      setEvents(deduplicatedEvents);
       setLastSync(new Date());
       setIsOffline(false);
-      await cacheEvents(transformedEvents);
+      await cacheEvents(deduplicatedEvents);
 
       // Schedule notifications for upcoming events
       if (user) {

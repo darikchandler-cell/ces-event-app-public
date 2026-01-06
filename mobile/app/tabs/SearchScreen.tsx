@@ -38,6 +38,13 @@ export default function SearchScreen() {
   });
 
   const filteredEvents = events.filter((event) => {
+    // Filter out past events (endTime < now)
+    const now = new Date();
+    const endTime = event.endTime instanceof Date ? event.endTime : new Date(event.endTime);
+    if (endTime < now) {
+      return false;
+    }
+    
     if (selectedDate === 'today') {
       const today = new Date().toDateString();
       return new Date(event.startTime).toDateString() === today;

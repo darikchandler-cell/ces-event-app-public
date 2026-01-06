@@ -54,6 +54,7 @@ export default function EventsListScreen() {
   const [previewEvent, setPreviewEvent] = useState<Event | null>(null);
   const [showPreviewPopup, setShowPreviewPopup] = useState(false);
   const skipEventDebounceRef = useRef<{ [key: string]: ReturnType<typeof setTimeout> }>({});
+  const [currentTime, setCurrentTime] = useState(new Date());
   const { theme } = useTheme();
   const { showToast } = useToast();
   const systemColorScheme = useColorScheme();
@@ -78,6 +79,15 @@ export default function EventsListScreen() {
   // Load recent searches on mount
   useEffect(() => {
     loadRecentSearches();
+  }, []);
+
+  // Update current time every minute to trigger re-renders for expired events
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 60000); // Update every minute
+    
+    return () => clearInterval(interval);
   }, []);
 
   // Load route event IDs on mount and when screen comes into focus
@@ -180,6 +190,23 @@ export default function EventsListScreen() {
   // Filter events based on active filters
   let filteredEvents = events;
 
+  // CRITICAL FIX: Deduplicate events by ID first to prevent duplicates
+  // This prevents issues when skipping events causes refresh() to be called multiple times
+  const uniqueEventsMap = new Map<string, Event>();
+  filteredEvents.forEach(event => {
+    if (!uniqueEventsMap.has(event.id)) {
+      uniqueEventsMap.set(event.id, event);
+    }
+  });
+  filteredEvents = Array.from(uniqueEventsMap.values());
+
+  // Filter out past events (endTime < now)
+  // Use currentTime state which updates every minute to automatically remove expired events
+  filteredEvents = filteredEvents.filter(event => {
+    const endTime = event.endTime instanceof Date ? event.endTime : new Date(event.endTime);
+    return endTime >= currentTime;
+  });
+
   // Apply starred filter
   if (showStarredOnly) {
     filteredEvents = filteredEvents.filter(event => event.starred);
@@ -187,8 +214,7 @@ export default function EventsListScreen() {
 
   // Apply today filter - show only today's events
   if (showTodayOnly) {
-    const today = new Date();
-    filteredEvents = filteredEvents.filter(event => isSameDay(new Date(event.startTime), today));
+    filteredEvents = filteredEvents.filter(event => isSameDay(new Date(event.startTime), currentTime));
   }
 
   // Apply route filter - show only events in the current route
@@ -226,7 +252,19 @@ export default function EventsListScreen() {
         await apiService.skipEvent(eventId);
         analytics.trackEventInteraction(eventId, 'skip');
         showToast('Event skipped', 'success');
-        refresh();
+        
+        // CRITICAL FIX: Only refresh if not already refreshing to prevent race conditions
+        // This prevents duplicate events and filter issues when skipping events
+        if (!isRefreshing) {
+          refresh();
+        } else {
+          // If already refreshing, wait a bit then refresh again to ensure we get the updated state
+          setTimeout(() => {
+            if (!isRefreshing) {
+              refresh();
+            }
+          }, 500);
+        }
       } catch (error) {
         console.error('Error skipping event:', error);
         if (Platform.OS !== 'web') {

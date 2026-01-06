@@ -8,8 +8,9 @@ interface FilterPopupProps {
   selectedZones: StripZone[];
   selectedTimeFilter: 'all' | 'today' | 'tomorrow' | 'week';
   selectedHourFilter: 'all' | 'morning' | 'afternoon' | 'evening' | 'night';
+  selectedYear?: number;
   showFoodOnly?: boolean;
-  onApplyFilters: (zones: StripZone[], timeFilter: 'all' | 'today' | 'tomorrow' | 'week', hourFilter: 'all' | 'morning' | 'afternoon' | 'evening' | 'night', showFoodOnly: boolean) => void;
+  onApplyFilters: (zones: StripZone[], timeFilter: 'all' | 'today' | 'tomorrow' | 'week', hourFilter: 'all' | 'morning' | 'afternoon' | 'evening' | 'night', showFoodOnly: boolean, year: number) => void;
   onClearFilters: () => void;
 }
 
@@ -19,13 +20,21 @@ export function FilterPopup({
   selectedZones,
   selectedTimeFilter,
   selectedHourFilter,
+  selectedYear,
   showFoodOnly = false,
   onApplyFilters,
   onClearFilters
 }: FilterPopupProps) {
+  const currentYear = new Date().getFullYear();
+  const defaultYear = selectedYear ?? currentYear;
+  
+  // Generate last 3 years
+  const availableYears = [currentYear, currentYear - 1, currentYear - 2];
+  
   const [localZones, setLocalZones] = useState<StripZone[]>(selectedZones);
   const [localTimeFilter, setLocalTimeFilter] = useState<'all' | 'today' | 'tomorrow' | 'week'>(selectedTimeFilter);
   const [localHourFilter, setLocalHourFilter] = useState<'all' | 'morning' | 'afternoon' | 'evening' | 'night'>(selectedHourFilter);
+  const [localSelectedYear, setLocalSelectedYear] = useState<number>(defaultYear);
   const [localShowFoodOnly, setLocalShowFoodOnly] = useState<boolean>(showFoodOnly);
 
   // Update local state when props change
@@ -33,8 +42,9 @@ export function FilterPopup({
     setLocalZones(selectedZones);
     setLocalTimeFilter(selectedTimeFilter);
     setLocalHourFilter(selectedHourFilter);
+    setLocalSelectedYear(selectedYear ?? currentYear);
     setLocalShowFoodOnly(showFoodOnly);
-  }, [selectedZones, selectedTimeFilter, selectedHourFilter, showFoodOnly, isOpen]);
+  }, [selectedZones, selectedTimeFilter, selectedHourFilter, selectedYear, showFoodOnly, isOpen, currentYear]);
 
   if (!isOpen) return null;
 
@@ -50,16 +60,17 @@ export function FilterPopup({
     setLocalZones([]);
     setLocalTimeFilter('all');
     setLocalHourFilter('all');
+    setLocalSelectedYear(currentYear);
     setLocalShowFoodOnly(false);
     onClearFilters();
   };
 
   const handleApply = () => {
-    onApplyFilters(localZones, localTimeFilter, localHourFilter, localShowFoodOnly);
+    onApplyFilters(localZones, localTimeFilter, localHourFilter, localShowFoodOnly, localSelectedYear);
     onClose();
   };
 
-  const hasActiveFilters = localZones.length > 0 || localTimeFilter !== 'all' || localHourFilter !== 'all' || localShowFoodOnly;
+  const hasActiveFilters = localZones.length > 0 || localTimeFilter !== 'all' || localHourFilter !== 'all' || localShowFoodOnly || localSelectedYear !== currentYear;
 
   return (
     <div
@@ -86,6 +97,21 @@ export function FilterPopup({
 
         {/* Content */}
         <div className="px-4 py-3 space-y-3">
+          {/* Year Filters */}
+          <div>
+            <p className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-2">Year</p>
+            <div className="flex flex-wrap gap-1.5">
+              {availableYears.map((year) => (
+                <FilterChip
+                  key={year}
+                  label={year.toString()}
+                  active={localSelectedYear === year}
+                  onClick={() => setLocalSelectedYear(year)}
+                />
+              ))}
+            </div>
+          </div>
+
           {/* Date Filters */}
           <div>
             <p className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-2">Date</p>

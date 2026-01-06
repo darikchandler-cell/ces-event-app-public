@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { MapPin, Clock, Navigation, Share2, Car, User } from 'lucide-react';
+import { MapPin, Clock, Navigation, Share2, Car, User, SkipForward, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { MobileLayout } from '../MobileLayout';
 import { Event, zoneColors, zoneNames, getZoneDisplayName, getZoneColor } from '../../data/mockData';
@@ -359,31 +359,33 @@ export function EventDetailScreen({
           </div>
         </div>
 
-        {/* Fixed Bottom Actions */}
-        <div className="fixed bottom-0 left-0 right-0 w-full bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 p-3 shadow-lg">
-          <div className="flex gap-2">
-            {!isInRoute ? (
-              <button
-                onClick={onAddToRoute}
-                className="flex-1 bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-1.5 px-3 rounded-md text-sm font-medium hover:from-indigo-700 hover:to-purple-700 transition-all shadow-md hover:shadow-lg"
-              >
-                Add to Route
-              </button>
-            ) : (
-              <div className="flex-1 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-md py-1.5 px-3 text-center flex items-center justify-center">
-                <p className="text-sm font-medium text-green-800 dark:text-green-200">
-                  ✓ In route
-                </p>
-              </div>
-            )}
-            <button
-              onClick={onSkip}
-              className="flex-1 border border-gray-500 text-gray-500 py-1.5 px-3 rounded-md text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-900/20 transition-colors"
-            >
-              Skip Event
-            </button>
+        {/* Floating Button Pair */}
+        {!isInRoute ? (
+          <button
+            onClick={onAddToRoute}
+            className="fixed bottom-4 left-1/2 -translate-x-8 z-50 w-8 h-8 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-l-lg shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-center active:scale-95 border border-indigo-500 dark:border-indigo-500 border-r-0"
+            aria-label="Add to Route"
+            title="Add to Route"
+          >
+            <Plus className="w-4 h-4" />
+          </button>
+        ) : (
+          <div
+            className="fixed bottom-4 left-1/2 -translate-x-8 z-50 w-8 h-8 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-l-lg shadow-lg flex items-center justify-center border-r-0"
+            aria-label="In route"
+            title="In route"
+          >
+            <span className="text-green-800 dark:text-green-200 text-xs font-bold">✓</span>
           </div>
-        </div>
+        )}
+        <button
+          onClick={onSkip}
+          className="fixed bottom-4 left-1/2 z-50 w-8 h-8 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-r-lg shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-center active:scale-95 border border-gray-200 dark:border-gray-700 border-l-0"
+          aria-label="Skip Event"
+          title="Skip Event"
+        >
+          <SkipForward className="w-4 h-4" />
+        </button>
       </div>
     </MobileLayout>
   );

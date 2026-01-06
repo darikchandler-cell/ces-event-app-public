@@ -142,6 +142,13 @@ export default function RoutePlanningScreen() {
   const filteredAndGroupedEvents = useMemo(() => {
     let filtered = events;
 
+    // Filter out past events (endTime < now)
+    const now = new Date();
+    filtered = filtered.filter((e) => {
+      const endTime = e.endTime instanceof Date ? e.endTime : new Date(e.endTime);
+      return endTime >= now;
+    });
+
     // Search filter
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
