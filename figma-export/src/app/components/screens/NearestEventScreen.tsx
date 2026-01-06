@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Navigation, MapPin, Clock, Locate } from 'lucide-react';
 import { MobileLayout } from '../MobileLayout';
 import { Event, zoneColors, zoneNames, getZoneDisplayName, getZoneColor } from '../../data/mockData';
@@ -41,13 +41,38 @@ export function NearestEventScreen({
   // Filter by proximity radius
   const nearbyEvents = eventsWithDistance.filter(e => e.distance <= proximityRadius);
 
-  // Helper function to check if event is starting within the next 30 minutes
-  const isStartingSoon = (event: Event) => {
-    const now = new Date();
-    const diff = event.startTime.getTime() - now.getTime();
+  // State for current time to detect ongoing events
+  const [currentTime, setCurrentTime] = React.useState(new Date());
+  
+  React.useEffect(() => {
+    // Update immediately on mount
+    setCurrentTime(new Date());
+    
+    // Then update every 10 seconds
+    const interval = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 10000); // Update every 10 seconds for more responsive detection
+    
+    return () => clearInterval(interval);
+  }, []);
+
+  // Helper function to check event status: ongoing or starting soon
+  const getEventStatus = (event: Event) => {
+    const now = currentTime.getTime();
+    const startTime = event.startTime instanceof Date ? event.startTime : new Date(event.startTime);
+    const endTime = event.endTime instanceof Date ? event.endTime : new Date(event.endTime);
+    const startTimeMs = startTime.getTime();
+    const endTimeMs = endTime.getTime();
+    
+    // Check if event is currently ongoing
+    const isOngoing = startTimeMs <= now && now < endTimeMs;
+    
+    // Check if event is starting within the next 30 minutes (but not yet started)
+    const diff = startTimeMs - now;
     const minutesUntil = diff / (60 * 1000);
-    // Pulse if event starts within the next 30 minutes and hasn't started yet
-    return minutesUntil > 0 && minutesUntil <= 30;
+    const isStartingSoon = diff > 0 && minutesUntil <= 30;
+    
+    return { isOngoing, isStartingSoon };
   };
 
   return (
@@ -153,7 +178,41 @@ export function NearestEventScreen({
             ) : (
               <div className="space-y-3">
                 {nearbyEvents.map((event, idx) => {
-                  const shouldPulse = isStartingSoon(event);
+                  const eventStatus = getEventStatus(event);
+                  const shouldPulse = eventStatus.isOngoing || eventStatus.isStartingSoon;
+                  
+                  // Determine pulsing border styles (top, right, bottom only - not left to avoid interfering with zone color)
+                  const getPulsingStyles = () => {
+                    if (eventStatus.isOngoing) {
+                      // Ongoing events: yellow border with pulse
+                      return {
+                        borderTopWidth: '2px',
+                        borderRightWidth: '2px',
+                        borderBottomWidth: '2px',
+                        borderLeftWidth: '0px',
+                        borderTopColor: '#fbbf24', // yellow-400
+                        borderRightColor: '#fbbf24',
+                        borderBottomColor: '#fbbf24',
+                        animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                      };
+                    } else if (eventStatus.isStartingSoon) {
+                      // Starting soon events: orange border with pulse
+                      return {
+                        borderTopWidth: '2px',
+                        borderRightWidth: '2px',
+                        borderBottomWidth: '2px',
+                        borderLeftWidth: '0px',
+                        borderTopColor: '#f97316', // orange-500
+                        borderRightColor: '#f97316',
+                        borderBottomColor: '#f97316',
+                        animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                      };
+                    }
+                    return {};
+                  };
+
+                  const pulsingStyles = getPulsingStyles();
+                  
                   return (
                   <div
                     key={event.id}
@@ -161,9 +220,8 @@ export function NearestEventScreen({
                       setPreviewEvent(event);
                       setShowPreviewPopup(true);
                     }}
-                    className={`bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4 relative overflow-hidden cursor-pointer hover:shadow-md transition-shadow w-full max-w-full box-border ${
-                      shouldPulse ? 'animate-pulse ring-2 ring-orange-500 dark:ring-orange-400 shadow-orange-500/50' : ''
-                    }`}
+                    className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4 relative overflow-hidden cursor-pointer hover:shadow-md transition-shadow w-full max-w-full box-border"
+                    style={pulsingStyles}
                   >
                     {/* Rank Badge */}
                     <div className="absolute top-3 right-3 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-bold">

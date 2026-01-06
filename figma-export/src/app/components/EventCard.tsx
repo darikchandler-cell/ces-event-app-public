@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, Clock, Navigation, Star, Car } from 'lucide-react';
+import { MapPin, Clock, Navigation, Star, Car, SkipForward } from 'lucide-react';
 import { Event, zoneColors, zoneNames, getZoneDisplayName, getZoneColor } from '../data/mockData';
 import { formatDistanceToNow, format, isTomorrow, isToday } from 'date-fns';
 import { apiFetch } from '../../utils/api';
@@ -65,7 +65,7 @@ export function EventCard({
 }: EventCardProps) {
   const formatEventTime = (date: Date) => {
     if (isToday(date)) {
-      return `Starts at ${format(date, 'h:mm a')}`;
+      return `Today at ${format(date, 'h:mm a')}`;
     } else if (isTomorrow(date)) {
       return `Tomorrow at ${format(date, 'h:mm a')}`;
     } else {
@@ -91,25 +91,40 @@ export function EventCard({
     }
   };
 
-  // Check if event is starting within the next 30 minutes
-  // Update every minute to recalculate as time passes
+  // Check if event is ongoing or starting soon
+  // Update every 10 seconds to recalculate as time passes (more responsive detection)
   const [currentTime, setCurrentTime] = React.useState(new Date());
   
   React.useEffect(() => {
+    // Update immediately on mount
+    setCurrentTime(new Date());
+    
+    // Then update every 10 seconds
     const interval = setInterval(() => {
       setCurrentTime(new Date());
-    }, 60000); // Update every minute
+    }, 10000); // Update every 10 seconds for more responsive detection
     
     return () => clearInterval(interval);
   }, []);
   
-  const shouldPulse = React.useMemo(() => {
+  // Detect event status: ongoing, starting soon, or normal
+  const eventStatus = React.useMemo(() => {
+    const now = currentTime.getTime();
     const startTime = event.startTime instanceof Date ? event.startTime : new Date(event.startTime);
-    const diff = startTime.getTime() - currentTime.getTime();
+    const endTime = event.endTime instanceof Date ? event.endTime : new Date(event.endTime);
+    const startTimeMs = startTime.getTime();
+    const endTimeMs = endTime.getTime();
+    
+    // Check if event is currently ongoing
+    const isOngoing = startTimeMs <= now && now < endTimeMs;
+    
+    // Check if event is starting within the next 30 minutes (but not yet started)
+    const diff = startTimeMs - now;
     const minutesUntil = diff / (60 * 1000);
-    // Pulse if event starts within the next 30 minutes and hasn't started yet
-    return minutesUntil > 0 && minutesUntil <= 30;
-  }, [event.startTime, currentTime]);
+    const isStartingSoon = diff > 0 && minutesUntil <= 30;
+    
+    return { isOngoing, isStartingSoon };
+  }, [event.startTime, event.endTime, currentTime]);
 
   // Parking information state
   const [parkingInfo, setParkingInfo] = React.useState<{
@@ -177,6 +192,40 @@ export function EventCard({
   // Use location or address field (some events might have location in address)
   const locationString = event.location || event.address || '';
   const zoneColor = getZoneColor(event.zone, locationString);
+  const timeUntil = getTimeUntil(event.startTime);
+
+  // Determine pulsing border styles (top, right, bottom only - not left to avoid interfering with zone color)
+  const getPulsingStyles = () => {
+    if (eventStatus.isOngoing) {
+      // Ongoing events: yellow border with pulse
+      return {
+        borderTopWidth: '2px',
+        borderRightWidth: '2px',
+        borderBottomWidth: '2px',
+        borderLeftWidth: '0px',
+        borderTopColor: '#fbbf24', // yellow-400
+        borderRightColor: '#fbbf24',
+        borderBottomColor: '#fbbf24',
+        animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+      };
+    } else if (eventStatus.isStartingSoon) {
+      // Starting soon events: orange border with pulse
+      return {
+        borderTopWidth: '2px',
+        borderRightWidth: '2px',
+        borderBottomWidth: '2px',
+        borderLeftWidth: '0px',
+        borderTopColor: '#f97316', // orange-500
+        borderRightColor: '#f97316',
+        borderBottomColor: '#f97316',
+        animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+      };
+    }
+    return {};
+  };
+
+  const pulsingStyles = getPulsingStyles();
+  const shouldPulse = eventStatus.isOngoing || eventStatus.isStartingSoon;
 
   return (
     <div
@@ -191,9 +240,11 @@ export function EventCard({
         transition-all duration-200 shadow-sm hover:shadow-md dark:shadow-gray-900/50 
         border-l-4
         ${isStarred ? 'border-r-4 border-r-amber-400 dark:border-r-amber-500' : ''}
-        ${shouldPulse ? 'animate-pulse ring-2 ring-orange-500 dark:ring-orange-400 shadow-orange-500/50' : ''}
       `}
-      style={{ borderLeftColor: zoneColor }}
+      style={{ 
+        borderLeftColor: zoneColor,
+        ...pulsingStyles
+      }}
     >
       <div className="w-full max-w-full box-border overflow-hidden">
         {/* Header */}
@@ -287,9 +338,17 @@ export function EventCard({
           
           {/* Time & Distance Info */}
           <div className="flex items-center gap-2 min-w-0 overflow-hidden">
-            <Clock className="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5" />
-            <span className="text-sm text-blue-600 dark:text-gray-400 font-medium whitespace-nowrap">
-              {getTimeUntil(event.startTime)}
+            <Clock className={`w-4 h-4 flex-shrink-0 mt-0.5 ${
+              timeUntil === 'Started' 
+                ? 'text-yellow-500 dark:text-yellow-400' 
+                : 'text-blue-500'
+            }`} />
+            <span className={`text-sm font-medium whitespace-nowrap ${
+              timeUntil === 'Started' 
+                ? 'text-yellow-500 dark:text-yellow-400' 
+                : 'text-blue-600 dark:text-gray-400'
+            }`}>
+              {timeUntil}
             </span>
             <span className="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap truncate">
               {formatEventTime(event.startTime)}
@@ -324,9 +383,11 @@ export function EventCard({
                   e.stopPropagation();
                   onSkip();
                 }}
-                className="px-3 py-1.5 border border-gray-500 text-gray-500 rounded-md text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-900/20 transition-colors"
+                className="px-3 py-1.5 border border-gray-500 text-gray-500 rounded-md text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-900/20 transition-colors flex items-center justify-center"
+                aria-label="Skip"
+                title="Skip"
               >
-                Skip
+                <SkipForward className="w-4 h-4" />
               </button>
             )}
           </div>

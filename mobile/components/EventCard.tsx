@@ -155,33 +155,49 @@ export default function EventCard({
     isMGM: boolean;
   } | null>(null);
   
-  // Pulse animation for events starting in 30 minutes
+  // Pulse animation for events starting in 30 minutes and ongoing events
   const pulseAnim = React.useRef(new Animated.Value(1)).current;
   const pulseOpacity = React.useRef(new Animated.Value(0.8)).current;
   
-  // Check if event is starting within the next 30 minutes
-  // Update every minute to recalculate as time passes
+  // Update every 10 seconds to recalculate as time passes (more frequent for better detection)
   const [currentTime, setCurrentTime] = React.useState(new Date());
   
   React.useEffect(() => {
+    // Update immediately on mount
+    setCurrentTime(new Date());
+    
+    // Then update every 10 seconds
     const interval = setInterval(() => {
       setCurrentTime(new Date());
-    }, 60000); // Update every minute
+    }, 10000); // Update every 10 seconds for more responsive detection
     
     return () => clearInterval(interval);
   }, []);
   
-  const isStartingSoon = React.useMemo(() => {
+  // Detect event status: ongoing, starting soon, or normal
+  const eventStatus = React.useMemo(() => {
+    const now = currentTime.getTime();
     const startTime = event.startTime instanceof Date ? event.startTime : new Date(event.startTime);
-    const diff = startTime.getTime() - currentTime.getTime();
+    const endTime = event.endTime instanceof Date ? event.endTime : new Date(event.endTime);
+    const startTimeMs = startTime.getTime();
+    const endTimeMs = endTime.getTime();
+    
+    // Check if event is currently ongoing
+    const isOngoing = startTimeMs <= now && now < endTimeMs;
+    
+    // Check if event is starting within the next 30 minutes (but not yet started)
+    const diff = startTimeMs - now;
     const minutesUntil = diff / (60 * 1000);
-    // Pulse if event starts within the next 30 minutes and hasn't started yet
-    return minutesUntil > 0 && minutesUntil <= 30;
-  }, [event.startTime, currentTime]);
+    const isStartingSoon = diff > 0 && minutesUntil <= 30;
+    
+    return { isOngoing, isStartingSoon };
+  }, [event.startTime, event.endTime, currentTime]);
   
-  // Start pulse animation if event is starting soon
+  // Start pulse animation for ongoing events (yellow) or starting soon events (orange)
   React.useEffect(() => {
-    if (isStartingSoon) {
+    const shouldPulse = eventStatus.isOngoing || eventStatus.isStartingSoon;
+    
+    if (shouldPulse) {
       const pulse = Animated.loop(
         Animated.parallel([
           Animated.sequence([
@@ -216,8 +232,12 @@ export default function EventCard({
         pulseAnim.setValue(1);
         pulseOpacity.setValue(0.8);
       };
+    } else {
+      // Reset animation values when not pulsing
+      pulseAnim.setValue(1);
+      pulseOpacity.setValue(0.8);
     }
-  }, [isStartingSoon, pulseAnim, pulseOpacity]);
+  }, [eventStatus, pulseAnim, pulseOpacity]);
 
   // Fetch closest parking when event coordinates or address are available
   React.useEffect(() => {
@@ -360,7 +380,7 @@ export default function EventCard({
 
   const formatEventTime = (date: Date) => {
     if (isToday(date)) {
-      return `Starts at ${format(date, 'h:mm a')}`;
+      return `Today at ${format(date, 'h:mm a')}`;
     } else if (isTomorrow(date)) {
       return `Tomorrow at ${format(date, 'h:mm a')}`;
     } else {
@@ -395,19 +415,42 @@ export default function EventCard({
         style={[
           styles.card,
           isSelected && styles.selectedCard,
-          isStartingSoon && {
-            borderWidth: 2,
-            borderColor: '#f97316', // orange-500
+          // Ongoing events: yellow border with pulse (priority)
+          // Only top, right, and bottom borders to avoid interfering with zone color on left
+          eventStatus.isOngoing && {
+            borderTopWidth: 2,
+            borderRightWidth: 2,
+            borderBottomWidth: 2,
+            borderLeftWidth: 0,
+            borderTopColor: '#fbbf24', // yellow-400
+            borderRightColor: '#fbbf24',
+            borderBottomColor: '#fbbf24',
+            shadowColor: '#fbbf24',
+            shadowOffset: { width: 0, height: 0 },
+            shadowOpacity: pulseOpacity,
+            shadowRadius: 8,
+            elevation: 8,
+          },
+          // Starting soon events: orange border with pulse (only if not ongoing)
+          // Only top, right, and bottom borders to avoid interfering with zone color on left
+          !eventStatus.isOngoing && eventStatus.isStartingSoon && {
+            borderTopWidth: 2,
+            borderRightWidth: 2,
+            borderBottomWidth: 2,
+            borderLeftWidth: 0,
+            borderTopColor: '#f97316', // orange-500
+            borderRightColor: '#f97316',
+            borderBottomColor: '#f97316',
             shadowColor: '#f97316',
             shadowOffset: { width: 0, height: 0 },
-            shadowOpacity: isStartingSoon ? pulseOpacity : 0.3,
+            shadowOpacity: pulseOpacity,
             shadowRadius: 8,
             elevation: 8,
           },
           {
             transform: [
               { translateX },
-              { scale: isStartingSoon ? pulseAnim : 1 },
+              { scale: (eventStatus.isOngoing || eventStatus.isStartingSoon) ? pulseAnim : 1 },
             ],
           },
         ]}
