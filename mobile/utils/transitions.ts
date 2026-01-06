@@ -78,6 +78,8 @@ export const modalTransition = {
       },
     },
   },
+  gestureEnabled: true,
+  gestureDirection: 'horizontal' as const,
 };
 
 /**

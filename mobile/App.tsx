@@ -205,7 +205,6 @@ function AppNavigator() {
               component={MainTabs}
               options={{
                 ...fadeTransition,
-                gestureEnabled: false,
               }}
             />
             <Stack.Screen 
