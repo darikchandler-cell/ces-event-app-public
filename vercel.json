@@ -4,11 +4,6 @@
   "installCommand": "cd figma-export && npm install && cd ../api && npm install",
   "outputDirectory": "public",
   "devCommand": "cd api && npm install",
-  "functions": {
-    "api/**/*.ts": {
-      "runtime": "nodejs22.x"
-    }
-  },
   "rewrites": [
     {
       "source": "/((?!api/|favicon|manifest|logo|assets/).*)",
