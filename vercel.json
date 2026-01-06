@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "buildCommand": "cd api && npm install && npx tsc --noEmit --skipLibCheck && cd ../figma-export && npm install && npm run build && mkdir -p ../public && cp -r dist/* ../public/ && cp -f public/favicon*.png public/favicon*.ico public/favicon*.svg public/logo.png public/manifest.json ../public/ 2>/dev/null || cp -f dist/favicon*.png dist/favicon*.ico dist/favicon*.svg dist/logo.png dist/manifest.json ../public/ 2>/dev/null || true",
+  "buildCommand": "bash scripts/vercel-build.sh",
   "installCommand": "cd figma-export && npm install && cd ../api && npm install",
   "outputDirectory": "public",
   "devCommand": "cd api && npm install",
