@@ -31,7 +31,10 @@
     "las-vegas"
   ],
   "author": "",
-  "license": "PRIVATE"
+  "license": "PRIVATE",
+  "engines": {
+    "node": "22.x"
+  }
 }
 
 
