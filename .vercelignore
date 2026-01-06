@@ -1,5 +1,5 @@
 # Ignore public directory in local development
 # This prevents the frontend build from intercepting API routes
-public/
+# Note: public/ is NOT ignored so Vercel can serve the build output
 public.backup/
 figma-export/dist/
