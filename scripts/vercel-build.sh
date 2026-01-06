@@ -21,9 +21,29 @@ echo "📁 Copying build output..."
 mkdir -p public
 cp -r figma-export/dist/* public/
 
-# Copy favicon and logo files (try from public first, then dist)
-cp -f figma-export/public/favicon*.png figma-export/public/favicon*.ico figma-export/public/favicon*.svg figma-export/public/logo.png figma-export/public/manifest.json public/ 2>/dev/null || \
-cp -f figma-export/dist/favicon*.png figma-export/dist/favicon*.ico figma-export/dist/favicon*.svg figma-export/dist/logo.png figma-export/dist/manifest.json public/ 2>/dev/null || true
+# Ensure favicon and logo files are copied (they should be in dist, but verify)
+echo "📋 Verifying favicon files..."
+if [ -d "figma-export/dist" ]; then
+  # Copy all favicon files explicitly
+  cp -f figma-export/dist/favicon*.png public/ 2>/dev/null || true
+  cp -f figma-export/dist/favicon*.ico public/ 2>/dev/null || true
+  cp -f figma-export/dist/favicon*.svg public/ 2>/dev/null || true
+  cp -f figma-export/dist/logo.png public/ 2>/dev/null || true
+  cp -f figma-export/dist/manifest.json public/ 2>/dev/null || true
+fi
+
+# Also try from public directory if dist doesn't have them
+if [ -d "figma-export/public" ]; then
+  cp -f figma-export/public/favicon*.png public/ 2>/dev/null || true
+  cp -f figma-export/public/favicon*.ico public/ 2>/dev/null || true
+  cp -f figma-export/public/favicon*.svg public/ 2>/dev/null || true
+  cp -f figma-export/public/logo.png public/ 2>/dev/null || true
+  cp -f figma-export/public/manifest.json public/ 2>/dev/null || true
+fi
+
+# Verify favicon files exist
+echo "✅ Favicon files in public/:"
+ls -la public/favicon* public/logo.png public/manifest.json 2>/dev/null || echo "⚠️  Some favicon files may be missing"
 
 echo "✅ Build complete!"
 
